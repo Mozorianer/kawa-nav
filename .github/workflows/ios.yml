@@ -20,8 +20,9 @@ concurrency:
 jobs:
   build:
     name: Core tests, app build
-    # pinned: macos-latest moves to a new macOS release on its own schedule
-    runs-on: macos-15
+    # pinned: macos-latest moves to a new macOS release on its own schedule. The Intel image: the
+    # arm64 runners are often short, and a job that gets none in 15 minutes is cancelled.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,7 +62,7 @@ jobs:
             for name in home bike navigation settings; do
               xcrun simctl launch --terminate-running-process "$sim" "$id" \
                 -demo YES -tab $tab -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
-              sleep 10
+              sleep 20
               xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
               tab=$((tab + 1))
             done
