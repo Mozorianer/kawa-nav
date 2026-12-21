@@ -74,4 +74,5 @@ your own phone is not affected.
 
 Started with the launch arguments `-demo YES`, the app shows sample values instead of a bike and sends
 nothing; `-tab 0`…`3` opens it on that tab. The `iOS` workflow uses both to take a screenshot of each
-tab on a simulator and uploads them as the artifact `ios-screenshots`.
+tab on a simulator in both themes, uploads them as the artifact `ios-screenshots` and, for a push to
+`main`, puts them on the branch `screenshots-ios` (the Android ones are on `screenshots-android`).
