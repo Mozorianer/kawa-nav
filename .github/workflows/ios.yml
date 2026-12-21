@@ -9,9 +9,9 @@ on:
     paths: ['ios/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
-# Least privilege: the build only reads the repository.
+# Reads the repository; a push to main also writes the screenshots to their own branch.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -72,3 +72,18 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
           retention-days: 14
+
+      # the pictures also go to a branch of their own (one commit, replaced each time): to look at
+      # them without downloading the artifact
+      - name: Publish screenshots to the branch screenshots-ios
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd screenshots
+          git init -q -b screenshots-ios
+          git add ./*.png
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Screenshots of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots-ios

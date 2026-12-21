@@ -8,8 +8,9 @@ on:
     paths: ['app/**', '.github/workflows/screenshots.yml']
   workflow_dispatch:
 
+# Reads the repository and writes the screenshots to their own branch.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -50,6 +51,9 @@ jobs:
       - name: Start the emulator
         run: |
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # avdmanager and the emulator must agree on where the device lives
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-34;default;x86_64'
           yes | "$tools/sdkmanager" --install "$image" emulator platform-tools > /dev/null
           echo no | "$tools/avdmanager" create avd -n shots -k "$image" -d pixel_6
@@ -94,3 +98,18 @@ jobs:
             emulator.log
           if-no-files-found: warn
           retention-days: 14
+
+      # the pictures also go to a branch of their own (one commit, replaced each time): to look at
+      # them without downloading the artifact
+      - name: Publish screenshots to the branch screenshots-android
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd screenshots
+          git init -q -b screenshots-android
+          git add ./*.png
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Screenshots of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots-android
