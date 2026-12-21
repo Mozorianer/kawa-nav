@@ -66,6 +66,24 @@ final class BikeSession: ObservableObject {
         bikeName = link.bikeName
         UIDevice.current.isBatteryMonitoringEnabled = true
         link.delegate = self
+        if BikeSession.demo { loadDemo() }
+    }
+
+    // MARK: demo
+
+    /// Started with `-demo YES`: sample values instead of a bike, for screenshots and for looking at
+    /// the app without a motorcycle next to it. Nothing is sent or saved.
+    static let demo = UserDefaults.standard.bool(forKey: "demo")
+
+    private func loadDemo() {
+        state = .ready
+        bikeName = "Kawasaki Z900"
+        snapshot = BikeSnapshot(model: "Z900", odometerKm: 4218, rangeKm: 186, fuelBars: 4, batteryV: 14.1,
+                                avgMileageKmL: 19.6, tripAKm: 127.4, tripBKm: 812.0, totalTimeMin: 5230,
+                                lowFuel: false, readAt: Date())
+        live = BikeLive(speedKmh: 74, rpm: 5200, gear: 4, throttlePct: 23, leanDeg: 12, waterC: 82, intakeC: 21)
+        onDash = DashArbiter.Output(turn: KawaProtocol.turnNames.firstIndex(of: "Left") ?? 1, distanceM: 300,
+                                    source: "Nav")
     }
 
     // MARK: pairing
@@ -87,7 +105,7 @@ final class BikeSession: ObservableObject {
 
     /// Sends what the dash should show this second, and the status icons when they are due.
     func tick(_ output: DashArbiter.Output?) {
-        guard link.isReady else { return }
+        guard !BikeSession.demo, link.isReady else { return }
         let now = Date()
         if now.timeIntervalSince(iconsAt) >= BikeSession.iconsEvery,
            BikeFrames.GeneralCaps.allowed(decoder.caps, supported: { $0.statusIcons }) {
@@ -126,6 +144,7 @@ final class BikeSession: ObservableObject {
     }
 
     private func save() {
+        if BikeSession.demo { return }
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: BikeSession.snapshotKey)
         }
@@ -140,6 +159,7 @@ final class BikeSession: ObservableObject {
 extension BikeSession: BikeLinkDelegate {
 
     func link(_ link: BikeLink, changed state: BikeLink.State) {
+        if BikeSession.demo { return }
         self.state = state
         requests.clear()
         if state == .ready {

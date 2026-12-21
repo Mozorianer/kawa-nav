@@ -37,16 +37,23 @@ struct KawaNavApp: App {
 }
 
 struct RootView: View {
+    /// `-tab 2` opens on that tab (the screenshots in CI use it).
+    @State private var tab = UserDefaults.standard.integer(forKey: "tab")
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             HomeView()
                 .tabItem { Label("Home", systemImage: "house") }
+                .tag(0)
             BikeView()
                 .tabItem { Label("Bike", systemImage: "gauge.with.dots.needle.67percent") }
+                .tag(1)
             NavView()
                 .tabItem { Label("Navigation", systemImage: "location.north.line") }
+                .tag(2)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(3)
         }
     }
 }

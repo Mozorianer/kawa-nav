@@ -41,4 +41,34 @@ jobs:
       - name: Build the app for the simulator
         run: >
           xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav
-          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+
+      # the app with its sample values (-demo YES) on a simulator, one picture per tab
+      - name: Screenshots
+        run: |
+          app=build/Build/Products/Debug-iphonesimulator/KawaNav.app
+          id=io.github.darthbob.kawanav
+          sim=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$sim"
+          xcrun simctl bootstatus "$sim" -b
+          xcrun simctl ui "$sim" appearance dark
+          xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$sim" "$app"
+          xcrun simctl privacy "$sim" grant location "$id"
+          mkdir -p screenshots
+          tab=0
+          for name in home bike navigation settings; do
+            xcrun simctl launch --terminate-running-process "$sim" "$id" \
+              -demo YES -tab $tab -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
+            sleep 10
+            xcrun simctl io "$sim" screenshot "screenshots/$name.png"
+            tab=$((tab + 1))
+          done
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
