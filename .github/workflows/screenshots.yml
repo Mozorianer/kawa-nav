@@ -84,6 +84,15 @@ jobs:
               adb shell am force-stop $id
               adb shell am start -W -n "$id/.${screen}Activity"
               sleep 6
+              # the note of the first start: tap its button away, the screen behind it is the picture
+              adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
+              box=$(adb shell cat /sdcard/ui.xml | grep -o 'resource-id="android:id/button1"[^>]*' \
+                | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1 | tr -c '0-9' ' ' || true)
+              if [ -n "$box" ]; then
+                set -- $box
+                adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+                sleep 2
+              fi
               adb exec-out screencap -p > "screenshots/$(echo $screen | tr A-Z a-z)-$theme.png"
             done
           done
