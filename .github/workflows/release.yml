@@ -59,7 +59,8 @@ jobs:
   release:
     name: Signed APKs and GitHub release
     needs: check
-    if: needs.check.outputs.release == 'true'
+    # only where the release key is: a fork has no secrets and would fail on every push to main
+    if: needs.check.outputs.release == 'true' && github.repository == 'Darthbob/kawa-nav'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # the release key is in this environment's secrets, which only main may use
