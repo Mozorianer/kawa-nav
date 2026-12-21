@@ -51,18 +51,20 @@ jobs:
           sim=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$sim"
           xcrun simctl bootstatus "$sim" -b
-          xcrun simctl ui "$sim" appearance dark
           xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$sim" "$app"
           xcrun simctl privacy "$sim" grant location "$id"
           mkdir -p screenshots
-          tab=0
-          for name in home bike navigation settings; do
-            xcrun simctl launch --terminate-running-process "$sim" "$id" \
-              -demo YES -tab $tab -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
-            sleep 10
-            xcrun simctl io "$sim" screenshot "screenshots/$name.png"
-            tab=$((tab + 1))
+          for theme in dark light; do
+            xcrun simctl ui "$sim" appearance $theme
+            tab=0
+            for name in home bike navigation settings; do
+              xcrun simctl launch --terminate-running-process "$sim" "$id" \
+                -demo YES -tab $tab -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
+              sleep 10
+              xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
+              tab=$((tab + 1))
+            done
           done
 
       - name: Upload screenshots
