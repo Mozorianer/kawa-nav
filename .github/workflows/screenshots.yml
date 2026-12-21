@@ -55,12 +55,16 @@ jobs:
           echo no | "$tools/avdmanager" create avd -n shots -k "$image" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
+          # ten minutes to come up, then the emulator's own log says why it did not
+          if ! timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done'; then
+            adb devices
+            tail -n 80 emulator.log
+            exit 1
+          fi
           # the image without Google Play allows root: the screens that are not exported can be opened
           adb root
-          sleep 3
-          adb wait-for-device
+          sleep 5
+          timeout 60 adb wait-for-device
 
       - name: Take the screenshots
         run: |

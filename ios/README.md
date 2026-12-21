@@ -69,3 +69,9 @@ Apple's approval.
 KawaNav is under the GNU GPL v3. The App Store's terms add restrictions the GPL does not allow, so
 publishing there needs the agreement of everyone who holds copyright in the code. Building it for
 your own phone is not affected.
+
+## Looking at the app without a bike
+
+Started with the launch arguments `-demo YES`, the app shows sample values instead of a bike and sends
+nothing; `-tab 0`…`3` opens it on that tab. The `iOS` workflow uses both to take a screenshot of each
+tab on a simulator and uploads them as the artifact `ios-screenshots`.
