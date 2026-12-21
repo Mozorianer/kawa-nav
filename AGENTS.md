@@ -73,6 +73,23 @@ change, and leave out the reasons and steps in between.
   are listed in `app/lint-baseline.xml` — fix them when you touch that code and remove the entry,
   never add to the baseline.
 
+## iOS port (`ios/`)
+
+A Swift port in progress, see [ios/README.md](ios/README.md). It is separate from the Android build
+and release: no entry in `changelog.json`, no version bump.
+
+- `ios/KawaNavCore` is a Swift package with no Apple framework but Foundation: the protocol, the frame
+  decoders, `DashArbiter` and the route geometry. It mirrors the Java classes of the same names; a
+  change to a frame or a rule goes into both, with the same test frames. Test with
+  `swift test --package-path ios/KawaNavCore` (macOS or Linux).
+- `ios/KawaNav` is the app (SwiftUI, CoreBluetooth, MapKit, CarPlay; no third-party packages). The Xcode
+  project is generated from `ios/project.yml` with XcodeGen and not committed. It builds on a Mac only;
+  the `iOS` workflow builds it for pull requests that touch `ios/`.
+- Texts are keys in `ios/KawaNav/Resources/Localizable.xcstrings` (English source, German so far): a new
+  text gets its German there, and the other languages of `Lang.CODES` as they are added.
+- The privacy rule holds here too: MapKit searches and routes go to Apple, so they wait for
+  `NavEngine.consent`.
+
 ## Never commit
 
 - `research/` (decompiled Rideology app: personal research only, never commit or distribute)

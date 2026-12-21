@@ -1,0 +1,55 @@
+# XcodeGen spec: `xcodegen generate` in this folder writes KawaNav.xcodeproj (not committed).
+name: KawaNav
+options:
+  bundleIdPrefix: io.github.darthbob
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  KawaNavCore:
+    path: KawaNavCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  KawaNav:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - KawaNav
+    dependencies:
+      - package: KawaNavCore
+    info:
+      path: KawaNav/Info.plist
+      properties:
+        CFBundleDisplayName: KawaNav
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [bluetooth-central, location, audio]
+        NSBluetoothAlwaysUsageDescription: KawaNav talks to your Kawasaki's dash over Bluetooth to show directions on it and to read the bike's data.
+        NSLocationWhenInUseUsageDescription: KawaNav uses your position to follow the route and to tell the dash how far the next turn is.
+        NSLocationAlwaysAndWhenInUseUsageDescription: KawaNav uses your position to follow the route while the phone is locked in your pocket.
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
+    entitlements:
+      path: KawaNav/KawaNav.entitlements
+      properties:
+        com.apple.developer.carplay-maps: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.darthbob.kawanav
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        DEVELOPMENT_TEAM: ""
+        SWIFT_EMIT_LOC_STRINGS: YES

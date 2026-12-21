@@ -36,7 +36,7 @@ Z900 (2026, "Kawasaki-ZR900S") with a Pixel 9. Free software under the
 [Diary](#-diary) ·
 [Settings on the bike](#-settings-on-the-bike) ·
 [Speed cameras](#-speed-cameras) ·
-[Known limitations](#-known-limitations) · [License](#-license)
+[Known limitations](#-known-limitations) · [iPhone and CarPlay](#-iphone-and-carplay) · [License](#-license)
 
 ## ✨ Features
 
@@ -997,6 +997,15 @@ it back on the moment the bike connects.
   not published. The exported CSV leaves that column empty.
 - The phone and the bike must be in range; while the bike is connected, **Rideology must stay closed**
   (the bike talks to one app at a time).
+
+## 🍏 iPhone and CarPlay
+
+A port to iOS is being written in [ios/](ios/README.md): the same dash protocol, the bike's data, and
+navigation with Apple Maps' directions on the dash, on the phone and on a CarPlay screen. It is not
+ready to use: it has not been built with Xcode or tried on a bike yet, and most of what the Android
+app does (offline maps and routes, free ride, ride recording, the diary, settings on the bike) is not
+ported. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
+app's notifications.
 
 ## 📜 License
 

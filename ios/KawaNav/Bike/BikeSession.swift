@@ -1,0 +1,232 @@
+import AVFoundation
+import Combine
+import Foundation
+import KawaNavCore
+import UIKit
+
+/// The bike's last values, kept so they are there with the ignition off.
+struct BikeSnapshot: Codable, Equatable {
+    var model: String?
+    var odometerKm: Int?
+    var rangeKm: Int?
+    var fuelBars: Int?
+    var batteryV: Double?
+    var avgMileageKmL: Double?
+    var tripAKm: Double?
+    var tripBKm: Double?
+    var totalTimeMin: Int?
+    var lowFuel: Bool?
+    var readAt: Date?
+}
+
+/// What is live while the engine runs.
+struct BikeLive: Equatable {
+    var speedKmh: Double?
+    var rpm: Int?
+    var gear: Int?
+    var throttlePct: Double?
+    var leanDeg: Double?
+    var waterC: Double?
+    var intakeC: Double?
+}
+
+/// One connection to the bike: the connect sequence, the decoded values, and the frames that go to
+/// the dash every second (arrow) and every five (status icons). What `BridgeService` does on
+/// Android, without its recording and settings parts. Main thread only.
+final class BikeSession: ObservableObject {
+    static let iconsEvery: TimeInterval = 5
+    static let infoEvery: TimeInterval = 20
+    private static let snapshotKey = "bikeSnapshot"
+
+    @Published private(set) var state: BikeLink.State = .noBike
+    @Published private(set) var bikeName: String?
+    @Published private(set) var snapshot = BikeSnapshot()
+    @Published private(set) var live = BikeLive()
+    @Published private(set) var found: [FoundBike] = []
+    /// What the dash shows now, nil for nothing.
+    @Published private(set) var onDash: DashArbiter.Output?
+    /// The dash says it shows no turn-by-turn arrows.
+    @Published private(set) var noTurnByTurn = false
+    @Published private(set) var logLines: [String] = []
+
+    private let link = BikeLink()
+    private lazy var requests = BikeRequests(io: self)
+    private var decoder = BikeFrames.Decoder()
+    private var battery = PhoneBattery()
+    private var iconsAt = Date.distantPast
+    private var infoAt = Date.distantPast
+    private var cleared = true
+    private let started = Date()
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: BikeSession.snapshotKey),
+           let saved = try? JSONDecoder().decode(BikeSnapshot.self, from: data) {
+            snapshot = saved
+        }
+        bikeName = link.bikeName
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        link.delegate = self
+    }
+
+    // MARK: pairing
+
+    func startScan() { link.startScan() }
+    func stopScan() { link.stopScan() }
+
+    func choose(_ bike: FoundBike) {
+        link.choose(bike)
+        bikeName = link.bikeName
+    }
+
+    func forget() {
+        link.forget()
+        bikeName = nil
+    }
+
+    // MARK: the dash, once a second
+
+    /// Sends what the dash should show this second, and the status icons when they are due.
+    func tick(_ output: DashArbiter.Output?) {
+        guard link.isReady else { return }
+        let now = Date()
+        if now.timeIntervalSince(iconsAt) >= BikeSession.iconsEvery,
+           BikeFrames.GeneralCaps.allowed(decoder.caps, supported: { $0.statusIcons }) {
+            iconsAt = now
+            link.write(iconsFrame(now), label: "status icons", urgent: true)
+        }
+        if now.timeIntervalSince(infoAt) >= BikeSession.infoEvery, !requests.unsupported(BikeFrames.vehicleInfo) {
+            infoAt = now
+            requests.submitIfIdle(.init(frame: KawaProtocol.readRequest(BikeFrames.vehicleInfo),
+                                        label: "vehicle info request", expect: .dataOrAck, priority: .poll))
+        }
+        guard BikeFrames.GeneralCaps.allowed(decoder.caps, supported: { $0.turnByTurn }) else { return }
+        if let output {
+            link.write(output.frame, label: output.description, urgent: true)
+            cleared = false
+        } else if !cleared {
+            link.write(KawaProtocol.clearFrame(), label: "clear", urgent: true)
+            cleared = true
+        }
+        if onDash != output { onDash = output }
+    }
+
+    private func iconsFrame(_ now: Date) -> [UInt8] {
+        let device = UIDevice.current
+        battery.accept(Int((device.batteryLevel * 100).rounded()), now: now.timeIntervalSince(started))
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        let level = battery.percent.map { KawaProtocol.batteryLevel(percent: Double($0), charging: charging) }
+            ?? KawaProtocol.batteryNone
+        return KawaProtocol.meterIndicationFrame(battery: level, headset: BikeSession.headsetConnected() ? 1 : 0)
+    }
+
+    /// A helmet intercom or headset is the audio output.
+    private static func headsetConnected() -> Bool {
+        let kinds: [AVAudioSession.Port] = [.bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
+        return AVAudioSession.sharedInstance().currentRoute.outputs.contains { kinds.contains($0.portType) }
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: BikeSession.snapshotKey)
+        }
+    }
+
+    private func add(_ line: String) {
+        logLines.append(line)
+        if logLines.count > 300 { logLines.removeFirst(logLines.count - 300) }
+    }
+}
+
+extension BikeSession: BikeLinkDelegate {
+
+    func link(_ link: BikeLink, changed state: BikeLink.State) {
+        self.state = state
+        requests.clear()
+        if state == .ready {
+            decoder = BikeFrames.Decoder()
+            noTurnByTurn = false
+            cleared = false // whatever the dash still shows from before goes away with the first tick
+            iconsAt = .distantPast
+            infoAt = Date()
+            // a moment for the meter to settle, as on Android
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, self.link.isReady else { return }
+                KawaProtocol.startup().forEach { self.requests.submit($0) }
+            }
+        } else {
+            live = BikeLive()
+            onDash = nil
+        }
+    }
+
+    func link(_ link: BikeLink, found bikes: [FoundBike]) {
+        found = bikes
+    }
+
+    func link(_ link: BikeLink, log line: String) {
+        add(line)
+    }
+
+    func link(_ link: BikeLink, received frame: [UInt8]) {
+        requests.onFrame(frame)
+        guard let decoded = decoder.decode(frame) else { return }
+        switch decoded {
+        case .modelInfo(let m):
+            // the VIN stays in the frame: only the model part is kept, and nothing of it is logged
+            if snapshot.model != m.model {
+                snapshot.model = m.model
+                save()
+            }
+        case .generalCaps(let caps):
+            noTurnByTurn = caps.valid && !caps.turnByTurn
+        case .vehicleInfo(let i):
+            var s = snapshot
+            s.odometerKm = i.odometerKm ?? s.odometerKm
+            s.rangeKm = i.rangeKm
+            s.fuelBars = i.fuelBars
+            s.batteryV = i.meterBatteryV ?? i.ecuBatteryV
+            s.avgMileageKmL = i.avgMileageKmL
+            s.tripAKm = i.tripAKm
+            s.tripBKm = i.tripBKm
+            s.totalTimeMin = i.totalTimeMin ?? s.totalTimeMin
+            s.lowFuel = i.lowFuel
+            s.readAt = Date()
+            snapshot = s
+            save()
+        case .logExt(let e):
+            if live.waterC != e.waterC { live.waterC = e.waterC }
+            if live.intakeC != e.intakeC { live.intakeC = e.intakeC }
+        case .telemetry(let t):
+            var l = live
+            l.speedKmh = t.speedKmh
+            l.rpm = t.rpm
+            l.gear = t.gear
+            l.throttlePct = t.throttlePct
+            l.leanDeg = t.leanDeg
+            if l != live { live = l }
+        case .ack, .infoConfig, .other:
+            break
+        }
+    }
+}
+
+extension BikeSession: BikeRequestsIo {
+
+    func send(_ frame: [UInt8], label: String) -> Bool {
+        link.write(frame, label: label)
+    }
+
+    func now() -> TimeInterval {
+        Date().timeIntervalSince(started)
+    }
+
+    func schedule(after delay: TimeInterval, _ work: @escaping () -> Void) -> () -> Void {
+        let item = DispatchWorkItem(block: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+        return { item.cancel() }
+    }
+
+    func log(_ line: String) {
+        add(line)
+    }
+}

@@ -1,0 +1,44 @@
+name: iOS
+
+# The iOS port (ios/): the core's tests, and a build of the app for the simulator, unsigned.
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+# Least privilege: the build only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Core tests, app build
+    # pinned: macos-latest moves to a new macOS release on its own schedule
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # protocol, frame decoders, dash rules, route progress: plain Swift, no simulator needed
+      - name: Core tests
+        run: swift test --package-path ios/KawaNavCore
+
+      # the project file is generated from ios/project.yml, not committed
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Build the app for the simulator
+        run: >
+          xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

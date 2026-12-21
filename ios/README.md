@@ -1,0 +1,71 @@
+# KawaNav for iPhone (work in progress)
+
+A port of KawaNav to iOS, with a CarPlay screen. It talks to the dash with the same protocol as the
+Android app ([docs/PROTOCOL.md](../docs/PROTOCOL.md)); the bytes on the wire are checked against the
+same frames in both apps' tests.
+
+> **State:** written without a Mac. Nothing here has been compiled with Xcode or tried on a bike yet.
+> The first build will need fixes; the [iOS workflow](../.github/workflows/ios.yml) runs the core's
+> tests and builds the app on a pull request that touches `ios/`.
+
+## What is there
+
+| Part | Where | State |
+|---|---|---|
+| Dash protocol: turn frame, status icons, read requests, connect sequence | `KawaNavCore` | ported, with the Android tests' frames |
+| Frame decoders: 0x03, 0x1A, 0x20, 0x40, 0x41, 0x45, 0x4A | `KawaNavCore` | ported; 0x4B, 0x1B, 0x1D, 0x1E, 0x47, 0x48 not yet |
+| Request queue (gap, timeout, three tries) | `KawaNavCore` | ported |
+| What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation only |
+| Route → arrows, position → distance (`RouteGuide`) | `KawaNavCore` | new for iOS |
+| Bluetooth link, waits for the ignition, also in the background | `KawaNav/Bike` | written, untested |
+| Navigation with Apple Maps' directions, spoken, new route when you leave it | `KawaNav/Nav` | written, untested |
+| Home, Bike, Navigation, Settings (English, German) | `KawaNav/UI` | written, untested |
+| CarPlay: map, route, next maneuver, recent places, search | `KawaNav/CarPlay` | written, untested |
+
+Not ported: KawaNav's own offline maps and router (curvy routes, round trips), free ride (upcoming
+curves), ride recording and its charts, the diary (refuels, battery, maintenance), settings on the
+bike, speed cameras, call and mail icons, and seven of the nine languages.
+
+## What iOS cannot do
+
+- **Google Maps' directions.** On Android KawaNav reads Google Maps' navigation notification. iOS
+  gives an app no way to read another app's notifications, so the route has to be KawaNav's own.
+  Here it comes from Apple Maps' directions service (MapKit).
+- **Arrows from the service.** MapKit gives each step a path and a sentence, but no maneuver type.
+  The arrow is worked out from the change of course between two steps; a roundabout's exit number is
+  read from the sentence (nine languages). To check on the road: that each sentence belongs to the
+  end of its step's path (`RouteGuide`).
+- **The dash as a CarPlay screen.** The Kawasaki TFT is not a CarPlay display and takes only an
+  arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
+  display made for motorcycles).
+
+MapKit needs the network and sends the search, the position and the destination to Apple. The app
+asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
+with the rule that KawaNav sends nothing off the phone unless the rider asks for it.
+
+## Build
+
+Needs a Mac with Xcode 16 or newer and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```
+swift test --package-path ios/KawaNavCore   # the core's tests (macOS or Linux)
+cd ios && xcodegen generate                 # writes KawaNav.xcodeproj from project.yml
+open KawaNav.xcodeproj
+```
+
+In Xcode, pick your team under Signing & Capabilities, and change the bundle identifier to one of
+your own. Bluetooth does not work in the simulator: the link to the bike needs an iPhone.
+
+### CarPlay
+
+A navigation app on CarPlay needs the entitlement `com.apple.developer.carplay-maps`. Apple grants
+it on request (developer.apple.com/contact/carplay); until then the app does not install on a phone
+with the entitlement in place. To run on a phone without it, remove the `entitlements` block from
+`project.yml`. The CarPlay simulator (Xcode → I/O → External Displays → CarPlay) works without
+Apple's approval.
+
+### Distribution
+
+KawaNav is under the GNU GPL v3. The App Store's terms add restrictions the GPL does not allow, so
+publishing there needs the agreement of everyone who holds copyright in the code. Building it for
+your own phone is not affected.
