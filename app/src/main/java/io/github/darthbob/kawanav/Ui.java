@@ -61,22 +61,22 @@ public final class Ui {
 
     /** Page background. */
     public static int bg(boolean night) {
-        return night ? 0xFF111111 : 0xFFF2F2F2;
+        return night ? 0xFF0E0F10 : 0xFFF3F4F6;
     }
 
     /** Grouped list and card background. */
     public static int surface(boolean night) {
-        return night ? 0xFF1C1C1C : 0xFFFFFFFF;
+        return night ? 0xFF1A1C1E : 0xFFFFFFFF;
     }
 
     /** Inset wells: the dash panel, stat tiles, chart and track area. */
     public static int surfaceSunken(boolean night) {
-        return night ? 0xFF000000 : 0xFFEFEFEF;
+        return night ? 0xFF000000 : 0xFFECEEF1;
     }
 
     /** Hairline between rows of a group. */
     public static int divider(boolean night) {
-        return night ? 0xFF3C3C3C : 0xFFE3E3E3;
+        return night ? 0xFF2F3235 : 0xFFE4E6E9;
     }
 
     /** Outline of secondary buttons and of the dash panel. */
@@ -179,7 +179,12 @@ public final class Ui {
 
     /** The bottom tab bar. */
     public static int tabBar(boolean night) {
-        return night ? 0xFF000000 : 0xFFFFFFFF;
+        return night ? 0xFF0E0F10 : 0xFFFFFFFF;
+    }
+
+    /** The rounded mark behind the selected tab's icon: the accent, thinned out. */
+    public static int tabMark(boolean night) {
+        return night ? 0x3380EE2D : 0x2E4E9A1E;
     }
 
     /** An empty segment of a gauge (fuel). */
@@ -239,9 +244,9 @@ public final class Ui {
 
     public static final int SPACE1 = 4, SPACE2 = 8, SPACE3 = 12, SPACE4 = 16, SPACE5 = 20, SPACE6 = 24;
     public static final int CARD_PAD_H = 16, CARD_PAD_V = 14, CARD_GAP = 6, ROW_PAD_V = 12;
-    public static final int RADIUS_GROUP = 12, RADIUS_TILE = 10, RADIUS_BUTTON = 12;
+    public static final int RADIUS_GROUP = 20, RADIUS_TILE = 16, RADIUS_BUTTON = 28;
     /** The floor for anything the rider can tap, and the bigger one for the main actions. */
     public static final int TOUCH_MIN = 48, TOUCH_PRIMARY = 56;
     /** The bottom tab bar and its round record button. */
-    public static final int TAB_BAR = 64, RECORD_BUTTON = 60;
+    public static final int TAB_BAR = 68, RECORD_BUTTON = 60;
 }

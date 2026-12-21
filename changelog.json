@@ -1,6 +1,12 @@
 {
   "versions": [
     {
+      "version": "1.6.1",
+      "changes": [
+        "A fresher look: rounder cards and buttons, calmer greys, and the tab you are on is marked in the bar at the bottom"
+      ]
+    },
+    {
       "version": "1.6.0",
       "changes": [
         "The settings are grouped by what they are for, with shorter texts; a setting that only matters while another one is on sits under it and folds away while that one is off",

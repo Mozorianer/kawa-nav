@@ -172,7 +172,16 @@ public abstract class KawaActivity extends Activity {
         icon.setImageResource(drawable);
         icon.setColorFilter(color);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        item.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        // the selected tab's icon sits on a rounded mark, the others keep the same room
+        FrameLayout mark = new FrameLayout(this);
+        if (on) {
+            GradientDrawable markBg = new GradientDrawable();
+            markBg.setColor(Ui.tabMark(night));
+            markBg.setCornerRadius(dp(16));
+            mark.setBackground(markBg);
+        }
+        mark.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        item.addView(mark, new LinearLayout.LayoutParams(dp(56), dp(32)));
         TextView t = text(11, on);
         t.setText(label);
         t.setTextColor(color);

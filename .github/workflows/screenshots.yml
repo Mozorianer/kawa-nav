@@ -1,0 +1,91 @@
+name: Screenshots
+
+# The debug app on an emulator, one picture per main screen in both themes: to look at a change of
+# the interface without a phone at hand.
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/screenshots.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Emulator screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: '9.6.0'
+          cache-provider: basic
+
+      - name: Build the debug app
+        run: gradle assembleDebug
+
+      # hardware acceleration for the emulator on the hosted runner
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the emulator
+        run: |
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;default;x86_64'
+          yes | "$tools/sdkmanager" --install "$image" emulator platform-tools > /dev/null
+          echo no | "$tools/avdmanager" create avd -n shots -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
+          # the image without Google Play allows root: the screens that are not exported can be opened
+          adb root
+          sleep 3
+          adb wait-for-device
+
+      - name: Take the screenshots
+        run: |
+          id=io.github.darthbob.kawanav
+          adb install -r "$(ls app/build/outputs/apk/debug/*.apk | head -1)"
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          mkdir -p screenshots
+          for theme in dark light; do
+            adb shell cmd uimode night "$([ $theme = dark ] && echo yes || echo no)"
+            for screen in Main Bike Rides Settings Planner; do
+              adb shell am force-stop $id
+              adb shell am start -W -n "$id/.${screen}Activity"
+              sleep 6
+              adb exec-out screencap -p > "screenshots/$(echo $screen | tr A-Z a-z)-$theme.png"
+            done
+          done
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screenshots
+          path: |
+            screenshots/*.png
+            emulator.log
+          if-no-files-found: warn
+          retention-days: 14
