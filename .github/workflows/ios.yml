@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -90,7 +90,10 @@ jobs:
 
       # the app with its sample values (-demo YES) on a simulator, one picture per tab
       - name: Screenshots
+        timeout-minutes: 25
         run: |
+          # simctl hangs now and then on these runners: no single call may take the whole job
+          within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           app=build/Build/Products/Debug-iphonesimulator/KawaNav.app
           id=io.github.darthbob.kawanav
           sim=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}')
@@ -110,10 +113,11 @@ jobs:
               if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
               if [ $name = ride ]; then tab=4; ride=YES; fi
               if [ $name = track ]; then tab=1; track=YES; fi
-              xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE
+              echo "$name $theme"
+              within 60 xcrun simctl launch --terminate-running-process "$sim" "$id" \
+                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE || echo "::warning::$name $theme did not start"
               sleep $wait
-              xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
+              within 60 xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png" || echo "::warning::no picture of $name $theme"
               tab=$((tab + 1))
             done
           done

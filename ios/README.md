@@ -66,7 +66,8 @@ your own. Bluetooth does not work in the simulator: the link to the bike needs a
 ### CarPlay
 
 A navigation app on CarPlay needs the entitlement `com.apple.developer.carplay-maps`. Apple grants
-it on request (developer.apple.com/contact/carplay); until then the app does not install on a phone
+it on request (developer.apple.com/contact/carplay; texts for the form are in
+[CARPLAY_REQUEST.md](CARPLAY_REQUEST.md)); until then the app does not install on a phone
 with the entitlement in place. To run on a phone without it, remove the `entitlements` block from
 `project.yml`. The CarPlay simulator (Xcode → I/O → External Displays → CarPlay) works without
 Apple's approval.
