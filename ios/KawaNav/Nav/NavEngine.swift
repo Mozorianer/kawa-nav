@@ -61,7 +61,7 @@ final class NavEngine: NSObject, ObservableObject {
     @Published private(set) var progress: RouteGuide.Progress?
     @Published private(set) var location: CLLocation?
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
-    @Published private(set) var error: String?
+    @Published var error: String?
     @Published private(set) var recents: [SavedPlace] = []
     /// The rider agreed to searches and routes being asked from Apple.
     @Published var consent = UserDefaults.standard.bool(forKey: NavEngine.consentKey) {
