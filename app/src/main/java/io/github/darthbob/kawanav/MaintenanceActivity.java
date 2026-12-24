@@ -220,12 +220,14 @@ public class MaintenanceActivity extends KawaActivity {
         String[] items = MaintenanceLog.items();
         for (int i = 0; i < items.length; i += 2) {
             LinearLayout line = row();
+            line.setPadding(0, 0, 0, dp(Ui.SPACE2));
             for (int k = i; k < Math.min(i + 2, items.length); k++) {
                 String item = items[k];
-                Button b = button(item, v -> add(item));
+                Button b = secondaryButton(item, v -> add(item));
                 b.setTextSize(13);
-                b.setTextColor(Ui.accentText(night));
-                line.addView(b, weight());
+                LinearLayout.LayoutParams lp = weight();
+                if (k > i) lp.setMarginStart(dp(Ui.SPACE2));
+                line.addView(b, lp);
             }
             c.addView(line);
         }

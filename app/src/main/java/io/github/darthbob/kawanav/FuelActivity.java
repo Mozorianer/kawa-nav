@@ -104,7 +104,7 @@ public class FuelActivity extends KawaActivity {
         LinearLayout c = card();
         c.addView(cardTitle(Lang.t(R.string.fuel_add)));
         c.addView(secondary(Lang.t(R.string.fuel_add_note)));
-        Button add = button(Lang.t(R.string.fuel_add_by_hand), v -> askNumber(Lang.t(R.string.fuel_litres_added), Double.NaN, 0, 40, "%.1f", litres -> {
+        Button add = secondaryButton(Lang.t(R.string.fuel_add_by_hand), v -> askNumber(Lang.t(R.string.fuel_litres_added), Double.NaN, 0, 40, "%.1f", litres -> {
             if (litres != litres) return;                 // nothing typed: no entry
             FuelLog.Entry e = new FuelLog.Entry();
             e.at = System.currentTimeMillis();
