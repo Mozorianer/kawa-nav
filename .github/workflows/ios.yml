@@ -4,9 +4,9 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
   workflow_dispatch:
 
 # Reads the repository; a push to main also writes the screenshots to their own branch.
@@ -19,128 +19,14 @@ concurrency:
 
 jobs:
   build:
-    name: Core tests, app build
-    # pinned: macos-latest moves to a new macOS release on its own schedule. The Intel image: the
-    # arm64 runners are often short, and a job that gets none in 15 minutes is cancelled.
-    runs-on: macos-15-intel
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-15-intel
 
-      # protocol, frame decoders, dash rules, route progress: plain Swift, no simulator needed
-      - name: Core tests
-        run: swift test --package-path ios/KawaNavCore
-
-      # the project file is generated from ios/project.yml, not committed
-      - name: Generate the Xcode project
-        run: |
-          # XcodeGen's own build; Homebrew compiles it on Intel Macs, which takes many minutes
-          url=https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-          if curl -sfL --retry 3 -m 120 -o "$RUNNER_TEMP/xcodegen.zip" "$url" &&
-             unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
-             "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version; then
-            PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
-          else
-            brew install xcodegen
-          fi
-          cd ios && xcodegen generate
-
-      - name: Build the app for the simulator
-        run: >
-          xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=-
-
-      # The app for a real iPhone, not signed: a tool such as AltStore or Sideloadly signs it with the
-      # rider's own Apple ID when it installs it. Without Apple's CarPlay entitlement, which such a
-      # signature cannot carry.
-      - name: Build the unsigned IPA
-        run: |
-          xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO
-          mkdir -p ipa/Payload
-          cp -R build-device/Build/Products/Release-iphoneos/KawaNav.app ipa/Payload/
-          (cd ipa && zip -qry ../KawaNav-unsigned.ipa Payload)
-          ls -la KawaNav-unsigned.ipa
-
-      - name: Upload the IPA
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-ipa
-          path: KawaNav-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
-
-      # one pre-release, replaced by each push to main: the IPA to download without signing in
-      - name: Publish the IPA as the pre-release ios-preview
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # a newer commit is on main already: its own run publishes, and GitHub may refuse this one
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
-            echo "main has moved on: not published"
-            exit 0
-          fi
-          gh release delete ios-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create ios-preview KawaNav-unsigned.ipa --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "KawaNav for iPhone (preview)" \
-            --notes "Unsigned build of the iOS port from $GITHUB_SHA, for sideloading (AltStore, Sideloadly). Work in progress: not tested on a bike yet, no CarPlay in a sideloaded build. See ios/README.md."
-
-      # the app with its sample values (-demo YES) on a simulator, one picture per tab
-      - name: Screenshots
-        timeout-minutes: 25
-        run: |
-          # simctl hangs now and then on these runners: no single call may take the whole job
-          within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          app=build/Build/Products/Debug-iphonesimulator/KawaNav.app
-          id=io.github.darthbob.kawanav
-          sim=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$sim"
-          xcrun simctl bootstatus "$sim" -b
-          xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100
-          xcrun simctl install "$sim" "$app"
-          xcrun simctl privacy "$sim" grant location "$id"
-          xcrun simctl location "$sim" set 47.6560,11.3650
-          mkdir -p screenshots
-          for theme in dark light; do
-            xcrun simctl ui "$sim" appearance $theme
-            tab=0
-            for name in home bike navigation settings rides ride track gpx follow; do
-              track=NO ride=NO nav= wait=20
-              if [ $name = gpx ]; then tab=2; nav="-demoNav gpx" wait=60; fi
-              if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
-              if [ $name = ride ]; then tab=4; ride=YES; fi
-              if [ $name = track ]; then tab=1; track=YES; fi
-              echo "$name $theme"
-              within 60 xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE || echo "::warning::$name $theme did not start"
-              sleep $wait
-              within 60 xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png" || echo "::warning::no picture of $name $theme"
-              tab=$((tab + 1))
-            done
-          done
-
-      - name: Upload screenshots
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-screenshots
-          path: screenshots/*.png
-          if-no-files-found: error
-          retention-days: 14
-
-      # the pictures also go to a branch of their own (one commit, replaced each time): to look at
-      # them without downloading the artifact
-      - name: Publish screenshots to the branch screenshots-ios
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd screenshots
-          git init -q -b screenshots-ios
-          git add ./*.png
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -qm "Screenshots of $GITHUB_SHA"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots-ios
+  # GitHub gives up after a quarter of an hour without a free Mac of the kind asked for: another kind then
+  other-mac:
+    needs: build
+    if: ${{ always() && needs.build.outputs.started != 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-15
