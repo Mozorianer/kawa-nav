@@ -36,7 +36,15 @@ jobs:
       # the project file is generated from ios/project.yml, not committed
       - name: Generate the Xcode project
         run: |
-          brew install xcodegen
+          # XcodeGen's own build; Homebrew compiles it on Intel Macs, which takes many minutes
+          url=https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          if curl -sfL --retry 3 -m 120 -o "$RUNNER_TEMP/xcodegen.zip" "$url" &&
+             unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
+             "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version; then
+            PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
+          else
+            brew install xcodegen
+          fi
           cd ios && xcodegen generate
 
       - name: Build the app for the simulator
