@@ -62,9 +62,11 @@ public struct Maneuver: Equatable {
 /// Turns a directions service's steps into dash arrows, and a position into "which arrow, how far".
 ///
 /// Apple's MapKit gives each step a path and a sentence in the phone's language, but no maneuver
-/// type. The arrow therefore comes from the geometry: the change of course where one step's path
-/// ends and the next begins, with the Android app's thresholds (`Instructions.java`). The sentence
-/// is read only for roundabouts, whose exit number no geometry gives.
+/// type. The sentence belongs to the end of its step's path (measured on real routes). The arrow is
+/// read from the sentence (`ManeuverText`): Apple says "Turn right" also where the road bends by 20
+/// degrees only, which the geometry alone would show as straight on. Where the sentence says nothing
+/// this app knows, the change of course at the junction decides, with the Android app's thresholds
+/// (`Instructions.java`).
 public struct RouteGuide {
     /// Below this change of course (degrees) the road goes straight on.
     static let straight = 30.0
@@ -79,6 +81,8 @@ public struct RouteGuide {
     /// Metres from the start to each point of `path`.
     private let along: [Double]
     private var segment = 0
+    /// Metres along the route at the last position, nil before the first one.
+    private var last: Double?
 
     public init(steps: [RouteStep], leftHandTraffic: Bool = false) {
         var path: [Coordinate] = []
@@ -104,10 +108,8 @@ public struct RouteGuide {
             let inCourse = Geo.bearing(RouteGuide.point(path, along, at - RouteGuide.courseOver), path[end])
             let outCourse = Geo.bearing(path[end], RouteGuide.point(path, along, at + RouteGuide.courseOver))
             let angle = Geo.angleDiff(inCourse, outCourse)
-            let turn = RoundaboutText.exit(in: step.instruction).map { exit in
-                // driven anticlockwise where traffic keeps right, clockwise where it keeps left
-                (leftHandTraffic ? 17 : 29) + exit
-            } ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic)
+            let turn = ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
+                ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic)
             list.append(Maneuver(at: at, turn: turn, instruction: step.instruction))
         }
         if length > 0 {
@@ -164,6 +166,7 @@ public struct RouteGuide {
             if whole.off < best.off - 20 { best = whole }
         }
         segment = best.segment
+        last = best.along
         let remaining = max(0, length - best.along)
         let next = maneuvers.first { $0.at > best.along + 0.5 } ?? maneuvers.last
         return Progress(alongM: best.along, offRouteM: best.off, next: next,
@@ -173,6 +176,7 @@ public struct RouteGuide {
 
     private func nearest(_ p: Coordinate, from: Int, to: Int) -> (segment: Int, along: Double, off: Double) {
         var best = (segment: from, along: along[from], off: Double.infinity)
+        var bestCost = Double.infinity
         guard from <= to else { return best }
         // flat metres around the position: exact enough over the few hundred metres that matter
         let mLat = 111_320.0, mLon = 111_320.0 * cos(p.latitude * .pi / 180)
@@ -183,50 +187,15 @@ public struct RouteGuide {
             let len2 = dx * dx + dy * dy
             let t = len2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / len2)) : 0
             let off = ((ax + t * dx) * (ax + t * dx) + (ay + t * dy) * (ay + t * dy)).squareRoot()
-            if off < best.off {
-                best = (i, along[i] + t * (along[i + 1] - along[i]), off)
+            let at = along[i] + t * (along[i + 1] - along[i])
+            // where the route comes back along the same road, the nearer part of it is meant: a jump
+            // along the route counts as a little distance from it
+            let cost = off + (last.map { min(30, abs(at - $0) * 0.02) } ?? 0)
+            if cost < bestCost {
+                bestCost = cost
+                best = (i, at, off)
             }
         }
         return best
-    }
-}
-
-/// Reads a roundabout's exit number out of a directions sentence, in the app's nine languages:
-/// "At the roundabout, take the second exit" → 2. Nil when the sentence names no roundabout or no
-/// exit this table knows; the arrow then comes from the geometry.
-public enum RoundaboutText {
-    static let roundabout = ["roundabout", "traffic circle", "rotary", "kreisverkehr", "kreisel", "rotatoria", "rotonda",
-                             "rond-point", "giratoire", "glorieta", "rotonde", "rotunda", "rotatória", "rondo", "rondzie",
-                             "rondell", "cirkulationsplats"]
-
-    /// Ordinal stems per exit number, 1...8: en, de, it, fr, es, nl, pt, pl, sv.
-    static let ordinals: [[String]] = [
-        ["first", "1st", "erste", "prima", "premi", "primera", "eerste", "primeira", "pierwsz", "första"],
-        ["second", "2nd", "zweite", "seconda", "deuxième", "segunda", "tweede", "drug", "andra"],
-        ["third", "3rd", "dritte", "terza", "troisième", "tercera", "derde", "terceira", "trzeci", "tredje"],
-        ["fourth", "4th", "vierte", "quarta", "quatrième", "cuarta", "vierde", "czwart", "fjärde"],
-        ["fifth", "5th", "fünfte", "quinta", "cinquième", "vijfde", "piąt", "femte"],
-        ["sixth", "6th", "sechste", "sesta", "sixième", "sexta", "zesde", "szóst", "sjätte"],
-        ["seventh", "7th", "siebte", "settima", "septième", "séptima", "zevende", "sétima", "siódm", "sjunde"],
-        ["eighth", "8th", "achte", "ottava", "huitième", "octava", "achtste", "oitava", "ósm", "åttonde"],
-    ]
-
-    public static func exit(in sentence: String) -> Int? {
-        let s = sentence.lowercased()
-        guard roundabout.contains(where: { s.contains($0) }) else { return nil }
-        for (i, stems) in ordinals.enumerated() where stems.contains(where: { s.contains($0) }) {
-            return i + 1
-        }
-        // "take exit 3", "3. Ausfahrt", "3e afslag": the first number from 1 to 12 that stands alone
-        var digits = ""
-        for ch in s + " " {
-            if ch.isNumber {
-                digits.append(ch)
-            } else {
-                if let n = Int(digits), (1...12).contains(n) { return n }
-                digits = ""
-            }
-        }
-        return nil
     }
 }

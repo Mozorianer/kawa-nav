@@ -41,14 +41,28 @@ struct NavView: View {
                 MapCompass()
             }
             .onChange(of: nav.route?.polyline) { _, line in
-                if let line { camera = .rect(line.boundingMapRect.insetBy(dx: -2000, dy: -2000)) }
+                // a new route while riding must not take the map away from the rider
+                if let line, nav.phase != .navigating { camera = .rect(line.boundingMapRect.insetBy(dx: -2000, dy: -2000)) }
             }
             .onChange(of: nav.phase) { _, phase in
                 if phase == .navigating { camera = .userLocation(followsHeading: true, fallback: .automatic) }
+                keepScreenOn(phase == .navigating)
             }
             bottom
         }
-        .onAppear { nav.startLocating() }
+        .onAppear {
+            nav.watchPosition()
+            keepScreenOn(nav.phase == .navigating)
+        }
+        .onDisappear {
+            nav.unwatchPosition()
+            keepScreenOn(false)
+        }
+    }
+
+    /// The map stays visible on the handlebar while riding.
+    private func keepScreenOn(_ on: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = on
     }
 
     @ViewBuilder private var bottom: some View {

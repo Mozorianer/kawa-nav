@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ rpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ U/min"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "localizations": {
         "de": {
@@ -251,6 +261,16 @@
         }
       }
     },
+    "In %lld metres: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %1$lld Metern: %2$@"
+          }
+        }
+      }
+    },
     "Independent project, not affiliated with or endorsed by Kawasaki or Apple. A riding aid, not a safety system: directions can be late, missing or wrong. Ride by what you see on the road.": {
       "localizations": {
         "de": {
@@ -317,6 +337,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schräglage"
+          }
+        }
+      }
+    },
+    "Lean left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schräglage links"
+          }
+        }
+      }
+    },
+    "Lean right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schräglage rechts"
           }
         }
       }
@@ -541,6 +581,16 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
     "Routes come from Apple Maps": {
       "localizations": {
         "de": {
@@ -557,6 +607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Routen kommen von Apple Karten: Stimme dem dort einmal zu."
+          }
+        }
+      }
+    },
+    "rpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "U/min"
           }
         }
       }
@@ -597,6 +657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Shift light": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaltblitz"
+          }
+        }
+      }
+    },
+    "Shift light at %lld rpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaltblitz ab %lld U/min"
           }
         }
       }
@@ -731,6 +811,16 @@
         }
       }
     },
+    "Track display": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rennstrecken-Anzeige"
+          }
+        }
+      }
+    },
     "Trip A": {
       "localizations": {
         "de": {
@@ -767,6 +857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wartet"
+          }
+        }
+      }
+    },
+    "Waiting for the bike": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf das Motorrad"
           }
         }
       }

@@ -90,9 +90,11 @@ jobs:
           for theme in dark light; do
             xcrun simctl ui "$sim" appearance $theme
             tab=0
-            for name in home bike navigation settings; do
+            for name in home bike navigation settings track; do
+              track=NO
+              if [ $name = track ]; then tab=1; track=YES; fi
               xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
+                -demo YES -tab $tab -track $track -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
               sleep 20
               xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
               tab=$((tab + 1))

@@ -10,11 +10,11 @@ enum Theme {
     }
 
     /// Page background.
-    static let bg = pair(0xF2F2F2, 0x111111)
+    static let bg = pair(0xF3F4F6, 0x0E0F10)
     /// Grouped list and card background.
-    static let surface = pair(0xFFFFFF, 0x1C1C1C)
+    static let surface = pair(0xFFFFFF, 0x1A1C1E)
     /// Inset wells: the dash panel, stat tiles.
-    static let sunken = pair(0xEFEFEF, 0x000000)
+    static let sunken = pair(0xECEEF1, 0x000000)
     static let outline = pair(0xD9D9D9, 0x545454)
     static let ink = pair(0x171717, 0xFFFFFF)
     static let inkSecondary = pair(0x646464, 0xC2C2C2)
@@ -33,7 +33,7 @@ enum Theme {
         .system(size: size, weight: .bold).width(.condensed).monospacedDigit()
     }
 
-    static let radius: CGFloat = 14
+    static let radius: CGFloat = 20
 }
 
 extension UIColor {
@@ -81,7 +81,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(Theme.accent.opacity(configuration.isPressed ? 0.75 : 1),
-                        in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+                        in: Capsule())
     }
 }
 
@@ -216,7 +216,7 @@ struct TurnIcon: View {
 enum Format {
     /// "250 m", "1.2 km", "12 km": metres as the dash shows them.
     static func distance(_ metres: Double) -> String {
-        if metres < 1000 { return "\(Int((metres / 10).rounded()) * 10) m" }
+        if metres < 995 { return "\(DashArbiter.roundDistance(max(0, metres))) m" }
         let km = metres / 1000
         return km < 10 ? "\(km.formatted(.number.precision(.fractionLength(1)))) km" : "\(Int(km.rounded())) km"
     }

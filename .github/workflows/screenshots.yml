@@ -36,6 +36,16 @@ jobs:
           gradle-version: '9.6.0'
           cache-provider: basic
 
+      # Maven Central turns shared runners away now and then (429): fetch the plugins with a second and
+      # third try before the build itself
+      - name: Fetch the build plugins
+        run: |
+          for wait in 30 90 0; do
+            gradle --quiet help > /dev/null && exit 0
+            sleep $wait
+          done
+          exit 1
+
       - name: Build the debug app
         run: gradle assembleDebug
 
@@ -81,7 +91,7 @@ jobs:
           mkdir -p screenshots
           for theme in dark light; do
             adb shell cmd uimode night "$([ $theme = dark ] && echo yes || echo no)"
-            for screen in Main Bike Rides Settings Planner; do
+            for screen in Main Bike Rides Settings Fuel Maintenance; do
               adb shell am force-stop $id
               adb shell am start -W -n "$id/.${screen}Activity"
               sleep 6

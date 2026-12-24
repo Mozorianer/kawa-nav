@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
 
 @main
 struct KawaNavApp: App {
+    @UIApplicationDelegateAdaptor(Orientation.self) private var orientation
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {

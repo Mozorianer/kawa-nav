@@ -42,6 +42,8 @@ final class BikeSession: ObservableObject {
     @Published private(set) var bikeName: String?
     @Published private(set) var snapshot = BikeSnapshot()
     @Published private(set) var live = BikeLive()
+    /// The highest values since the app started or the rider last reset them.
+    @Published private(set) var peaks = LivePeaks()
     @Published private(set) var found: [FoundBike] = []
     /// What the dash shows now, nil for nothing.
     @Published private(set) var onDash: DashArbiter.Output?
@@ -82,6 +84,8 @@ final class BikeSession: ObservableObject {
                                 avgMileageKmL: 19.6, tripAKm: 127.4, tripBKm: 812.0, totalTimeMin: 5230,
                                 lowFuel: false, readAt: Date())
         live = BikeLive(speedKmh: 74, rpm: 5200, gear: 4, throttlePct: 23, leanDeg: 12, waterC: 82, intakeC: 21)
+        peaks.add(speedKmh: 187, rpm: 9800, leanDeg: -41)
+        peaks.add(speedKmh: nil, rpm: nil, leanDeg: 44)
         onDash = DashArbiter.Output(turn: KawaProtocol.turnNames.firstIndex(of: "Left") ?? 1, distanceM: 300,
                                     source: "Nav")
     }
@@ -99,7 +103,13 @@ final class BikeSession: ObservableObject {
     func forget() {
         link.forget()
         bikeName = nil
+        // the next bike does not start with this one's values
+        snapshot = BikeSnapshot()
+        peaks = LivePeaks()
+        if !BikeSession.demo { UserDefaults.standard.removeObject(forKey: BikeSession.snapshotKey) }
     }
+
+    func resetPeaks() { peaks = LivePeaks() }
 
     // MARK: the dash, once a second
 
@@ -224,6 +234,9 @@ extension BikeSession: BikeLinkDelegate {
             l.throttlePct = t.throttlePct
             l.leanDeg = t.leanDeg
             if l != live { live = l }
+            var p = peaks
+            p.add(speedKmh: t.speedKmh, rpm: t.rpm, leanDeg: t.leanDeg)
+            if p != peaks { peaks = p }
         case .ack, .infoConfig, .other:
             break
         }

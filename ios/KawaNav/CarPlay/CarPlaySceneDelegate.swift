@@ -33,16 +33,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         map = controller
         mapTemplate.mapDelegate = self
         interfaceController.setRootTemplate(mapTemplate, animated: false, completion: nil)
-        nav.startLocating()
+        nav.watchPosition()
         // @Published tells before the value is set: read it on the next turn of the main queue
         nav.$phase.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.phaseChanged() }.store(in: &subscriptions)
-        nav.$route.receive(on: DispatchQueue.main).sink { [weak self] route in self?.map?.show(route) }.store(in: &subscriptions)
+        nav.$route.receive(on: DispatchQueue.main).sink { [weak self] route in
+            guard let self else { return }
+            self.map?.show(route, overview: self.nav.phase != .navigating)
+        }.store(in: &subscriptions)
         nav.$progress.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.progressChanged() }.store(in: &subscriptions)
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
         subscriptions.removeAll()
+        nav.unwatchPosition()
         session?.cancelTrip()
         session = nil
         trip = nil
@@ -67,6 +71,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 maneuverAt = nil
                 progressChanged()
             }
+            map?.followRider()
         case .arrived:
             session?.finishTrip()
             session = nil
@@ -214,17 +219,23 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
         view.addSubview(mapView)
     }
 
-    /// Draws the route, or takes it away with nil.
-    func show(_ route: MKRoute?) {
+    /// The map goes with the rider again, after the overview of the route.
+    func followRider() {
+        loadViewIfNeeded()
+        mapView.setUserTrackingMode(.followWithHeading, animated: true)
+    }
+
+    /// Draws the route, or takes it away with nil. `overview` shows all of it.
+    func show(_ route: MKRoute?, overview: Bool) {
         loadViewIfNeeded()
         if let line { mapView.removeOverlay(line) }
         line = route?.polyline
         if let line {
             mapView.addOverlay(line)
-            mapView.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 40, left: 40, bottom: 40, right: 40),
-                                      animated: true)
+            if overview { mapView.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 40, left: 40, bottom: 40, right: 40),
+                                      animated: true) }
         } else {
-            mapView.setUserTrackingMode(.followWithHeading, animated: true)
+            followRider()
         }
     }
 

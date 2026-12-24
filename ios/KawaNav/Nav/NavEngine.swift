@@ -12,6 +12,8 @@ struct SavedPlace: Codable, Identifiable, Equatable {
     let detail: String
     let latitude: Double
     let longitude: Double
+    /// ISO code, for the side of the road; nil for places saved before it was kept.
+    var country: String?
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
 }
@@ -33,8 +35,11 @@ final class NavEngine: NSObject, ObservableObject {
     /// Off the route by more than this, for this many fixes in a row: a new route is planned.
     static let offRouteM = 50.0
     static let offRouteFixes = 5
-    /// The maneuver is spoken once it is this close.
-    static let speakWithinM = 250.0
+    /// A fix less exact or older than this says nothing about being on the route.
+    static let usableAccuracyM = 50.0
+    static let usableAge: TimeInterval = 10
+    /// The navigation ends by itself this long after the arrival: the dash is cleared and the GPS rests.
+    static let endAfterArrival: TimeInterval = 60
     private static let consentKey = "mapConsent"
     private static let recentsKey = "recentPlaces"
     private static let speakKey = "speakDirections"
@@ -70,12 +75,18 @@ final class NavEngine: NSObject, ObservableObject {
     private var localSearch: MKLocalSearch?
     private var directions: MKDirections?
     private var offRoute = 0
-    private var spokenAt: Double?
+    private var announcer = Announcer()
+    /// The place to plan to as soon as there is a position.
+    private var waitingFor: SavedPlace?
+    private var ending: DispatchWorkItem?
+    /// Screens that show the position (the phone's map, CarPlay): the GPS rests without any.
+    private var watchers = 0
     private var leftHandTraffic = false
 
     override init() {
         super.init()
         manager.delegate = self
+        voice.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.activityType = .automotiveNavigation
         authorization = manager.authorizationStatus
@@ -100,8 +111,23 @@ final class NavEngine: NSObject, ObservableObject {
 
     // MARK: position
 
-    /// Asks for the position (once the rider opens the map) and starts following it.
-    func startLocating() {
+    /// A screen with a map appeared: asks for the position (the first time) and follows it.
+    func watchPosition() {
+        watchers += 1
+        startLocating()
+    }
+
+    /// That screen went away. Without one, and without a navigation, the GPS rests.
+    func unwatchPosition() {
+        watchers = max(0, watchers - 1)
+        restIfIdle()
+    }
+
+    private func restIfIdle() {
+        if watchers == 0 && phase != .navigating && phase != .arrived { manager.stopUpdatingLocation() }
+    }
+
+    private func startLocating() {
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         manager.startUpdatingLocation()
     }
@@ -123,25 +149,29 @@ final class NavEngine: NSObject, ObservableObject {
         let s = MKLocalSearch(request: request)
         localSearch = s
         s.start { [weak self] response, _ in
-            self?.results = response?.mapItems ?? []
+            guard let self, self.localSearch === s else { return } // a newer search is on
+            self.results = response?.mapItems ?? []
         }
     }
 
     func plan(to item: MKMapItem) {
         let mark = item.placemark
         plan(to: SavedPlace(name: item.name ?? mark.title ?? "", detail: mark.title ?? "",
-                            latitude: mark.coordinate.latitude, longitude: mark.coordinate.longitude),
-             country: mark.isoCountryCode)
+                            latitude: mark.coordinate.latitude, longitude: mark.coordinate.longitude,
+                            country: mark.isoCountryCode))
     }
 
     /// Plans the route from the position to the place and shows it; `start()` rides it.
-    func plan(to place: SavedPlace, country: String? = nil, thenStart: Bool = false) {
+    func plan(to place: SavedPlace) {
         guard consent else { return }
+        ending?.cancel()
         guard let from = location else {
+            waitingFor = place // goes on with the first fix
             error = String(localized: "Waiting for your position")
             startLocating()
             return
         }
+        waitingFor = nil
         directions?.cancel()
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: from.coordinate))
@@ -155,23 +185,23 @@ final class NavEngine: NSObject, ObservableObject {
         if !rerouting { phase = .planning }
         error = nil
         d.calculate { [weak self] response, failure in
-            guard let self else { return }
+            guard let self, self.directions === d else { return } // stopped, or another place chosen since
+            self.directions = nil
             guard let route = response?.routes.first else {
                 self.error = failure?.localizedDescription ?? String(localized: "No route found")
                 if !rerouting { self.phase = .idle }
                 return
             }
-            if let country { self.leftHandTraffic = NavEngine.leftHandCountries.contains(country.uppercased()) }
+            self.leftHandTraffic = place.country.map { NavEngine.leftHandCountries.contains($0.uppercased()) } ?? false
             self.destination = place
             self.route = route
             self.guide = RouteGuide(steps: route.steps.map { step in
                 RouteStep(path: NavEngine.coordinates(of: step.polyline), instruction: step.instructions)
             }, leftHandTraffic: self.leftHandTraffic)
             self.offRoute = 0
-            self.spokenAt = nil
+            self.announcer = Announcer()
             self.progress = self.location.flatMap { self.guide?.progress(at: NavEngine.core($0.coordinate)) }
             if !rerouting { self.phase = .preview }
-            if thenStart { self.start() }
         }
     }
 
@@ -188,6 +218,10 @@ final class NavEngine: NSObject, ObservableObject {
 
     func stop() {
         directions?.cancel()
+        directions = nil
+        waitingFor = nil
+        ending?.cancel()
+        error = nil
         voice.stopSpeaking(at: .immediate)
         manager.allowsBackgroundLocationUpdates = false
         route = nil
@@ -195,6 +229,7 @@ final class NavEngine: NSObject, ObservableObject {
         progress = nil
         destination = nil
         phase = .idle
+        restIfIdle()
     }
 
     private func remember(_ place: SavedPlace) {
@@ -214,13 +249,19 @@ final class NavEngine: NSObject, ObservableObject {
     // MARK: following the route
 
     private func follow(_ fix: CLLocation) {
-        guard phase == .navigating, var g = guide else { return }
+        guard phase == .navigating, var g = guide, fix.horizontalAccuracy <= NavEngine.usableAccuracyM,
+              -fix.timestamp.timeIntervalSinceNow < NavEngine.usableAge else { return }
         let p = g.progress(at: NavEngine.core(fix.coordinate))
         guide = g
         progress = p
         if p.arrived {
             phase = .arrived
             say(String(localized: "You have arrived"))
+            let end = DispatchWorkItem { [weak self] in
+                if self?.phase == .arrived { self?.stop() }
+            }
+            ending = end
+            DispatchQueue.main.asyncAfter(deadline: .now() + NavEngine.endAfterArrival, execute: end)
             return
         }
         // off the route for a while: plan again from here
@@ -230,10 +271,12 @@ final class NavEngine: NSObject, ObservableObject {
             plan(to: destination)
             return
         }
-        if let next = p.next, p.distanceToNextM < NavEngine.speakWithinM, spokenAt != next.at,
-           !next.instruction.isEmpty {
-            spokenAt = next.at
-            say(next.instruction)
+        if let next = p.next, !next.instruction.isEmpty {
+            switch announcer.call(at: next.at, distance: p.distanceToNextM, speed: fix.speed) {
+            case .ahead(let metres): say(String(localized: "In \(metres) metres: \(next.instruction)"))
+            case .now: say(next.instruction)
+            case nil: break
+            }
         }
     }
 
@@ -275,8 +318,28 @@ extension NavEngine: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let fix = locations.last, fix.horizontalAccuracy >= 0 else { return }
         location = fix
+        if let place = waitingFor { plan(to: place) }
         follow(fix)
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+}
+
+extension NavEngine: AVSpeechSynthesizerDelegate {
+
+    /// The sentence is over: the music goes back to its volume.
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        releaseAudio()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        releaseAudio()
+    }
+
+    private func releaseAudio() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.voice.isSpeaking else { return }
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
 }

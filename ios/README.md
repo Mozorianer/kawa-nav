@@ -4,9 +4,9 @@ A port of KawaNav to iOS, with a CarPlay screen. It talks to the dash with the s
 Android app ([docs/PROTOCOL.md](../docs/PROTOCOL.md)); the bytes on the wire are checked against the
 same frames in both apps' tests.
 
-> **State:** written without a Mac. Nothing here has been compiled with Xcode or tried on a bike yet.
-> The first build will need fixes; the [iOS workflow](../.github/workflows/ios.yml) runs the core's
-> tests and builds the app on a pull request that touches `ios/`.
+> **State:** builds with Xcode and runs in the simulator (the [iOS workflow](../.github/workflows/ios.yml)
+> checks both, and the core's tests, on every push to `main`). Not tried on a bike yet: the Bluetooth
+> link, the arrows on the dash and CarPlay are untested.
 
 ## What is there
 
@@ -18,8 +18,9 @@ same frames in both apps' tests.
 | What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation only |
 | Route → arrows, position → distance (`RouteGuide`) | `KawaNavCore` | new for iOS |
 | Bluetooth link, waits for the ignition, also in the background | `KawaNav/Bike` | written, untested |
-| Navigation with Apple Maps' directions, spoken, new route when you leave it | `KawaNav/Nav` | written, untested |
-| Home, Bike, Navigation, Settings (English, German) | `KawaNav/UI` | written, untested |
+| Navigation with Apple Maps' directions, spoken, new route when you leave it | `KawaNav/Nav` | runs in the simulator, not ridden |
+| Home, Bike, Navigation, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
+| Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | CarPlay: map, route, next maneuver, recent places, search | `KawaNav/CarPlay` | written, untested |
 
 Not ported: KawaNav's own offline maps and router (curvy routes, round trips), free ride (upcoming
@@ -32,9 +33,9 @@ bike, speed cameras, call and mail icons, and seven of the nine languages.
   gives an app no way to read another app's notifications, so the route has to be KawaNav's own.
   Here it comes from Apple Maps' directions service (MapKit).
 - **Arrows from the service.** MapKit gives each step a path and a sentence, but no maneuver type.
-  The arrow is worked out from the change of course between two steps; a roundabout's exit number is
-  read from the sentence (nine languages). To check on the road: that each sentence belongs to the
-  end of its step's path (`RouteGuide`).
+  The arrow is read from the sentence (`ManeuverText`, nine languages, tested with Apple's own
+  sentences from real routes); where it names no maneuver, the change of course decides. Each sentence
+  belongs to the end of its step's path.
 - **The dash as a CarPlay screen.** The Kawasaki TFT is not a CarPlay display and takes only an
   arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
   display made for motorcycles).
@@ -73,6 +74,6 @@ your own phone is not affected.
 ## Looking at the app without a bike
 
 Started with the launch arguments `-demo YES`, the app shows sample values instead of a bike and sends
-nothing; `-tab 0`…`3` opens it on that tab. The `iOS` workflow uses both to take a screenshot of each
+nothing; `-tab 0`…`3` opens it on that tab, `-tab 1 -track YES` with the track display. The `iOS` workflow uses both to take a screenshot of each
 tab on a simulator in both themes, uploads them as the artifact `ios-screenshots` and, for a push to
 `main`, puts them on the branch `screenshots-ios` (the Android ones are on `screenshots-android`).

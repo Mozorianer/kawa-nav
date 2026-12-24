@@ -4,6 +4,9 @@ import SwiftUI
 struct BikeView: View {
     @EnvironmentObject private var bike: BikeSession
 
+    /// `-track YES` opens the track display (the screenshots in CI use it).
+    @State private var track = UserDefaults.standard.bool(forKey: "track")
+
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
@@ -11,6 +14,7 @@ struct BikeView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     if bike.state == .ready { liveCard }
+                    Button("Track display") { track = true }.buttonStyle(PrimaryButtonStyle())
                     Card {
                         Text("From the dash").font(.headline).foregroundStyle(Theme.ink)
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
@@ -34,6 +38,7 @@ struct BikeView: View {
             }
             .background(Theme.bg)
             .navigationTitle("Your bike")
+            .fullScreenCover(isPresented: $track) { TrackView() }
         }
     }
 
@@ -43,7 +48,7 @@ struct BikeView: View {
             Text("Live").font(.headline).foregroundStyle(Theme.ink)
             LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
                 Stat(value: l.speedKmh.map { String(Int($0.rounded())) } ?? "–", unit: "km/h", label: "Speed")
-                Stat(value: l.rpm.map(Format.number) ?? "–", unit: "rpm", label: "Engine speed")
+                Stat(value: l.rpm.map(Format.number) ?? "–", unit: String(localized: "rpm"), label: "Engine speed")
                 Stat(value: l.gear.map { $0 == 0 ? "N" : String($0) } ?? "–", unit: "", label: "Gear")
                 Stat(value: l.leanDeg.map { String(Int(abs($0).rounded())) } ?? "–", unit: "°", label: "Lean angle")
                 Stat(value: l.throttlePct.map { String(Int($0.rounded())) } ?? "–", unit: "%", label: "Throttle")

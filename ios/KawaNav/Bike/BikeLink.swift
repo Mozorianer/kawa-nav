@@ -57,6 +57,8 @@ final class BikeLink: NSObject {
     private var pendingNotifies = 0
     private var found: [UUID: (peripheral: CBPeripheral, bike: FoundBike)] = [:]
     private var discoveries = 0
+    /// The rider asked for a scan before Bluetooth was up: it starts then.
+    private var scanWanted = false
 
     /// Normal lane, and the urgent one: at most one frame waiting per frame type (first byte).
     private var queue: [(frame: [UInt8], label: String)] = []
@@ -93,6 +95,7 @@ final class BikeLink: NSObject {
 
     /// Looks for Kawasaki dashes nearby; the ignition has to be on. Results come through the delegate.
     func startScan() {
+        scanWanted = true
         guard central.state == .poweredOn else { return }
         found.removeAll()
         delegate?.link(self, found: [])
@@ -101,6 +104,7 @@ final class BikeLink: NSObject {
     }
 
     func stopScan() {
+        scanWanted = false
         if central.isScanning { central.stopScan() }
         if state == .scanning { set(bikeId == nil ? .noBike : .waiting) }
     }
@@ -133,7 +137,20 @@ final class BikeLink: NSObject {
             set(.noBike)
             return
         }
-        if let p = peripheral, p.identifier == id, p.state == .connected || p.state == .connecting { return }
+        if let p = peripheral, p.identifier == id {
+            // iOS kept the link, or the wait for it, while the app was not running: go on from there
+            if p.state == .connected {
+                log("Link restored, discovering services")
+                discoveries = 0
+                set(.connecting)
+                p.discoverServices(nil)
+                return
+            }
+            if p.state == .connecting {
+                set(.waiting)
+                return
+            }
+        }
         guard let p = central.retrievePeripherals(withIdentifiers: [id]).first else {
             log("The paired bike is not known to iOS any more: pair it again")
             set(.noBike)
@@ -242,7 +259,8 @@ extension BikeLink: CBCentralManagerDelegate {
             if state == .olderDash { return }
             state = .noBike
             connectToBike()
-            if bikeId == nil { delegate?.link(self, changed: .noBike) }
+            if state == .noBike { delegate?.link(self, changed: .noBike) }
+            if scanWanted { startScan() }
         case .unauthorized:
             reset()
             set(.notAllowed)

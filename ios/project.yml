@@ -30,7 +30,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, de]
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [bluetooth-central, location, audio]
         NSBluetoothAlwaysUsageDescription: KawaNav talks to your Kawasaki's dash over Bluetooth to show directions on it and to read the bike's data.
         NSLocationWhenInUseUsageDescription: KawaNav uses your position to follow the route and to tell the dash how far the next turn is.
@@ -51,5 +51,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.darthbob.kawanav
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_TEAM: ""
         SWIFT_EMIT_LOC_STRINGS: YES

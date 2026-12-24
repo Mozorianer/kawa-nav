@@ -60,6 +60,13 @@ public abstract class KawaActivity extends Activity {
     private ImageView recordIcon;
     private boolean backRegistered;
 
+    /** Every screen draws behind the system bars and keeps its content clear of them itself. */
+    @Override
+    protected void onCreate(android.os.Bundle state) {
+        super.onCreate(state);
+        getWindow().setDecorFitsSystemWindows(false);
+    }
+
     /** True while the system is in dark mode. */
     protected boolean isNight() {
         return Ui.night(this);
