@@ -36,15 +36,11 @@ jobs:
           gradle-version: '9.6.0'
           cache-provider: basic
 
-      # Maven Central turns shared runners away now and then (429): fetch the plugins with a second and
-      # third try before the build itself
-      - name: Fetch the build plugins
+      # Maven Central turns shared runners away now and then (429): ask Google's mirror of it first
+      - name: Maven Central mirror
         run: |
-          for wait in 30 90 0; do
-            gradle --quiet help > /dev/null && exit 0
-            sleep $wait
-          done
-          exit 1
+          mkdir -p ~/.gradle/init.d
+          cp .github/scripts/maven-mirror.init.gradle ~/.gradle/init.d/
 
       - name: Build the debug app
         run: gradle assembleDebug
@@ -76,7 +72,7 @@ jobs:
             exit 1
           fi
           # the image without Google Play allows root: the screens that are not exported can be opened
-          adb root
+          for _ in 1 2 3 4 5 6; do adb root && break; sleep 5; done
           sleep 5
           timeout 60 adb wait-for-device
 
