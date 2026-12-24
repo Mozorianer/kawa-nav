@@ -1006,7 +1006,7 @@ full-screen track display with shift light and highest values. Rides are recorde
 ride off. It is a preview: it builds and runs in
 the simulator but has not been tried on a bike yet, and most of what the Android app does (offline maps and routes, free ride, the diary, settings on the bike) is not
 ported. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
-app's notifications.
+app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is.
 
 ## 📜 License
 

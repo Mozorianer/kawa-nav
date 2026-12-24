@@ -56,7 +56,7 @@ struct HomeView: View {
                     TurnIcon(turn: out.turn)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Format.distance(Double(out.distanceM))).font(Theme.numbers(40)).foregroundStyle(Theme.accentText)
-                        if let text = nav.progress?.next?.instruction, !text.isEmpty {
+                        if let text = nav.progress?.next?.text, !text.isEmpty {
                             Text(text).font(.subheadline).foregroundStyle(Theme.inkSecondary)
                         }
                     }

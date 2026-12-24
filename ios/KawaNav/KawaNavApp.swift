@@ -17,6 +17,7 @@ final class AppModel: ObservableObject {
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        nav.demo()
     }
 
     private func tick() {
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct RootView: View {
     /// `-tab 2` opens on that tab (the screenshots in CI use it).
     @State private var tab = UserDefaults.standard.integer(forKey: "tab")
+    @EnvironmentObject private var nav: NavEngine
 
     var body: some View {
         TabView(selection: $tab) {
@@ -78,6 +80,11 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(3)
+        }
+        // a GPX file from Kurviger, Files, Mail…: "Open with KawaNav"
+        .onOpenURL { url in
+            tab = 2
+            nav.importGpx(url)
         }
     }
 }

@@ -48,10 +48,16 @@ final class NavEngine: NSObject, ObservableObject {
     private static let highwaysKey = "avoidHighways"
     private static let tollsKey = "avoidTolls"
 
-    @Published private(set) var phase: Phase = .idle
+    @Published var phase: Phase = .idle
     @Published private(set) var results: [MKMapItem] = []
-    @Published private(set) var route: MKRoute?
-    @Published private(set) var destination: SavedPlace?
+    @Published var route: ShownRoute?
+    @Published var destination: SavedPlace?
+    /// The route from a file that is shown or ridden, nil for one of Apple's.
+    @Published var following: SavedRoute?
+    /// Starts such a route at its nearest point instead of its beginning.
+    @Published var joinNearest = false
+    /// The imported routes, the newest first.
+    @Published private(set) var routes: [SavedRoute] = []
     @Published private(set) var progress: RouteGuide.Progress?
     @Published private(set) var location: CLLocation?
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
@@ -73,9 +79,14 @@ final class NavEngine: NSObject, ObservableObject {
 
     private let manager = CLLocationManager()
     private let voice = AVSpeechSynthesizer()
-    private var guide: RouteGuide?
+    private let savedRoutes = SavedRoutes()
+    private(set) var guide: RouteGuide?
     private var localSearch: MKLocalSearch?
-    private var directions: MKDirections?
+    var directions: MKDirections?
+    /// Looks up the turns of an imported route.
+    var checking: Task<Void, Never>?
+    /// Where the ride joined the line (metres along it), and the way there.
+    var joinedAt = 0.0, approachM = 0.0, approach: [RouteStep] = []
     private var offRoute = 0
     private var announcer = Announcer()
     /// The place to plan to as soon as there is a position.
@@ -83,7 +94,7 @@ final class NavEngine: NSObject, ObservableObject {
     private var ending: DispatchWorkItem?
     /// Screens that show the position (the phone's map, CarPlay): the GPS rests without any.
     private var watchers = 0
-    private var leftHandTraffic = false
+    var leftHandTraffic = false
 
     override init() {
         super.init()
@@ -96,6 +107,7 @@ final class NavEngine: NSObject, ObservableObject {
            let saved = try? JSONDecoder().decode([SavedPlace].self, from: data) {
             recents = saved
         }
+        routes = savedRoutes.list()
     }
 
     /// What goes to the dash now: the next maneuver while navigating, else nothing.
@@ -131,7 +143,7 @@ final class NavEngine: NSObject, ObservableObject {
         location = nil // the next route must not start where the phone was then
     }
 
-    private func startLocating() {
+    func startLocating() {
         if manager.authorizationStatus == .notDetermined { manager.requestWhenInUseAuthorization() }
         manager.startUpdatingLocation()
     }
@@ -169,6 +181,8 @@ final class NavEngine: NSObject, ObservableObject {
     func plan(to place: SavedPlace) {
         guard consent else { return }
         ending?.cancel()
+        checking?.cancel()
+        following = nil
         guard let from = location else {
             waitingFor = place // goes on with the first fix
             error = String(localized: "Waiting for your position")
@@ -177,13 +191,7 @@ final class NavEngine: NSObject, ObservableObject {
         }
         waitingFor = nil
         directions?.cancel()
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: from.coordinate))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: place.coordinate))
-        request.transportType = .automobile
-        request.highwayPreference = avoidHighways ? .avoid : .any
-        request.tollPreference = avoidTolls ? .avoid : .any
-        let d = MKDirections(request: request)
+        let d = MKDirections(request: request(from: NavEngine.core(from.coordinate), to: NavEngine.core(place.coordinate), asLine: false))
         directions = d
         let rerouting = phase == .navigating
         if !rerouting {
@@ -199,12 +207,10 @@ final class NavEngine: NSObject, ObservableObject {
                 if !rerouting { self.phase = .idle }
                 return
             }
-            self.leftHandTraffic = place.country.map { NavEngine.leftHandCountries.contains($0.uppercased()) } ?? false
+            self.leftHandTraffic = NavEngine.drivesLeft(place.country)
             self.destination = place
-            self.route = route
-            self.guide = RouteGuide(steps: route.steps.map { step in
-                RouteStep(path: NavEngine.coordinates(of: step.polyline), instruction: step.instructions)
-            }, leftHandTraffic: self.leftHandTraffic)
+            self.route = ShownRoute(route)
+            self.guide = RouteGuide(steps: NavEngine.steps(route), leftHandTraffic: self.leftHandTraffic)
             self.offRoute = 0
             self.announcer = Announcer()
             self.progress = self.location.flatMap { self.guide?.progress(at: NavEngine.core($0.coordinate)) }
@@ -214,7 +220,40 @@ final class NavEngine: NSObject, ObservableObject {
 
     func start() {
         guard route != nil, let destination else { return }
+        if following != nil {
+            joinLine(back: false) // goes on in follow(_:shown:)
+            return
+        }
         remember(destination)
+        setOff()
+    }
+
+    /// Rides an imported route: from the start, or again after leaving it.
+    func follow(_ g: RouteGuide, shown: ShownRoute) {
+        guide = g
+        offRoute = 0
+        error = nil
+        announcer = Announcer()
+        if phase != .navigating { setOff() }
+        route = shown
+        progress = location.flatMap { guide?.progress(at: NavEngine.core($0.coordinate)) }
+    }
+
+    func fail(_ text: String) { error = text }
+
+    func store(_ route: SavedRoute) {
+        routes.removeAll { $0.id == route.id }
+        routes.append(route)
+        routes.sort { $0.created > $1.created }
+        savedRoutes.save(route)
+    }
+
+    func delete(_ route: SavedRoute) {
+        routes.removeAll { $0.id == route.id }
+        savedRoutes.delete(route)
+    }
+
+    private func setOff() {
         phase = .navigating
         if manager.authorizationStatus == .authorizedAlways || manager.authorizationStatus == .authorizedWhenInUse {
             manager.allowsBackgroundLocationUpdates = true
@@ -226,6 +265,8 @@ final class NavEngine: NSObject, ObservableObject {
     func stop() {
         directions?.cancel()
         directions = nil
+        checking?.cancel()
+        following = nil
         waitingFor = nil
         ending?.cancel()
         error = nil
@@ -276,7 +317,7 @@ final class NavEngine: NSObject, ObservableObject {
         // (one request at a time: a slow one is waited for, not replaced)
         if offRoute >= NavEngine.offRouteFixes, directions == nil, let destination {
             offRoute = 0
-            plan(to: destination)
+            if following != nil { joinLine(back: true) } else { plan(to: destination) }
             return
         }
         if let next = p.next, !next.instruction.isEmpty {
@@ -299,6 +340,30 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     // MARK: helpers
+
+    /// `asLine`: a piece of an imported route, whose roads are the rider's choice already.
+    func request(from a: Coordinate, to b: Coordinate, asLine: Bool) -> MKDirections.Request {
+        let item = { (c: Coordinate) in
+            MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: c.latitude, longitude: c.longitude)))
+        }
+        let r = MKDirections.Request()
+        r.source = item(a)
+        r.destination = item(b)
+        r.transportType = .automobile
+        r.highwayPreference = avoidHighways && !asLine ? .avoid : .any
+        r.tollPreference = avoidTolls && !asLine ? .avoid : .any
+        return r
+    }
+
+    static func steps(_ route: MKRoute) -> [RouteStep] {
+        route.steps.map { RouteStep(path: coordinates(of: $0.polyline), instruction: $0.instructions) }
+    }
+
+    /// The side of the road in that country, or in the phone's region when it is not known.
+    static func drivesLeft(_ country: String?) -> Bool {
+        guard let code = country ?? Locale.current.region?.identifier else { return false }
+        return leftHandCountries.contains(code.uppercased())
+    }
 
     static func core(_ c: CLLocationCoordinate2D) -> Coordinate {
         Coordinate(latitude: c.latitude, longitude: c.longitude)

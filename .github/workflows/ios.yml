@@ -50,7 +50,7 @@ jobs:
       - name: Build the app for the simulator
         run: >
           xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=-
 
       # The app for a real iPhone, not signed: a tool such as AltStore or Sideloadly signs it with the
       # rider's own Apple ID when it installs it. Without Apple's CarPlay entitlement, which such a
@@ -99,17 +99,20 @@ jobs:
           xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$sim" "$app"
           xcrun simctl privacy "$sim" grant location "$id"
+          xcrun simctl location "$sim" set 47.6560,11.3650
           mkdir -p screenshots
           for theme in dark light; do
             xcrun simctl ui "$sim" appearance $theme
             tab=0
-            for name in home bike navigation settings rides ride track; do
-              track=NO ride=NO
+            for name in home bike navigation settings rides ride track gpx follow; do
+              track=NO ride=NO nav= wait=20
+              if [ $name = gpx ]; then tab=2; nav="-demoNav gpx" wait=60; fi
+              if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
               if [ $name = ride ]; then tab=4; ride=YES; fi
               if [ $name = track ]; then tab=1; track=YES; fi
               xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
-              sleep 20
+                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE
+              sleep $wait
               xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
               tab=$((tab + 1))
             done

@@ -46,7 +46,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, your rides, the recent places and the log stay on the phone.")
+                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
                 }
                 Section {
                     Button("Show the log") { showLog = true }

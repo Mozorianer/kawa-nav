@@ -22,10 +22,11 @@ same frames in both apps' tests.
 | Rides recorded by themselves: start, fuel stop, end, dropped link (`AutoRide`), list, track, GPX | `KawaNavCore`, `KawaNav/Rides` | new for iOS, rules tested, not ridden |
 | Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
-| CarPlay: map, route, next maneuver, recent places, search | `KawaNav/CarPlay` | written, untested |
+| Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
+| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | not tried on a CarPlay display |
 
 Not ported: KawaNav's own offline maps and router (curvy routes, round trips), free ride (upcoming
-curves), ride recording and its charts, the diary (refuels, battery, maintenance), settings on the
+curves), charts of the rides, the diary (refuels, battery, maintenance), settings on the
 bike, speed cameras, call and mail icons, and seven of the nine languages.
 
 ## What iOS cannot do
@@ -37,6 +38,10 @@ bike, speed cameras, call and mail icons, and seven of the nine languages.
   The arrow is read from the sentence (`ManeuverText`, nine languages, tested with Apple's own
   sentences from real routes); where it names no maneuver, the change of course decides. Each sentence
   belongs to the end of its step's path.
+- **Another navigation app's arrows.** The same goes for Kurviger and the like. Their routes can be
+  opened as a GPX file instead (share → KawaNav, or Navigation → Import GPX). Apple's directions are
+  asked piece by piece for the turns on that line and count only where Apple would ride the same road;
+  elsewhere the line's abrupt bends give the arrows. With its turns known, the route needs no network.
 - **The dash as a CarPlay screen.** The Kawasaki TFT is not a CarPlay display and takes only an
   arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
   display made for motorcycles).
@@ -75,6 +80,6 @@ your own phone is not affected.
 ## Looking at the app without a bike
 
 Started with the launch arguments `-demo YES`, the app shows sample values instead of a bike and sends
-nothing; `-tab 0`…`3` opens it on that tab, `-tab 1 -track YES` with the track display. The `iOS` workflow uses both to take a screenshot of each
+nothing (but with `-demoNav gpx` or `ride`, which asks Apple for a real route); `-tab 0`…`4` opens it on that tab, `-tab 1 -track YES` with the track display. The `iOS` workflow uses both to take a screenshot of each
 tab on a simulator in both themes, uploads them as the artifact `ios-screenshots` and, for a push to
 `main`, puts them on the branch `screenshots-ios` (the Android ones are on `screenshots-android`).

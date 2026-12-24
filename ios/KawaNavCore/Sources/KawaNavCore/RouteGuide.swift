@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Coordinate: Equatable {
+public struct Coordinate: Codable, Equatable {
     public var latitude: Double
     public var longitude: Double
 
@@ -53,7 +53,7 @@ public struct RouteStep {
 
 /// Where the rider has to do something: metres from the route's start, the dash's turn id and the
 /// service's sentence for it.
-public struct Maneuver: Equatable {
+public struct Maneuver: Codable, Equatable {
     public let at: Double
     public let turn: Int
     public let instruction: String
@@ -116,6 +116,15 @@ public struct RouteGuide {
             list.append(Maneuver(at: length, turn: KawaProtocol.turnDestination, instruction: steps.last?.instruction ?? ""))
         }
         maneuvers = list
+    }
+
+    /// A path whose turns are known already; the last maneuver is the arrival.
+    public init(path: [Coordinate], maneuvers: [Maneuver]) {
+        let ruler = Ruler(path)
+        self.path = path
+        self.maneuvers = maneuvers
+        along = ruler.along
+        length = ruler.length
     }
 
     /// The dash's turn id for a change of course, with the Android app's thresholds.

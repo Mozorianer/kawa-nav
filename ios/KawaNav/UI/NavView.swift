@@ -6,6 +6,7 @@ import SwiftUI
 /// on CarPlay.
 struct NavView: View {
     @EnvironmentObject private var nav: NavEngine
+    @State private var importing = false
     @State private var query = ""
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
 
@@ -20,6 +21,9 @@ struct NavView: View {
             }
             .background(Theme.bg)
             .navigationTitle("Navigation")
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.gpx, .xml]) { result in
+                if case .success(let url) = result { nav.importGpx(url) }
+            }
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -82,7 +86,7 @@ struct NavView: View {
                 if let error = nav.error {
                     Text(error).font(.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16)
                 }
-                PlaceList(query: query)
+                PlaceList(query: query) { importing = true }
             }
             .frame(maxHeight: 320)
         case .preview:
@@ -92,6 +96,19 @@ struct NavView: View {
                     Text("\(Format.distance(route.distance)) · \(Format.duration(route.expectedTravelTime))")
                         .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 }
+                if let line = nav.following?.line {
+                    if line.open.isEmpty {
+                        Label("\(line.maneuvers.count) turns on the route", systemImage: "checkmark.circle")
+                            .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    } else {
+                        ProgressView(value: Double(line.total - line.open.count), total: Double(line.total)) {
+                            Text("Looking up the turns. You can start already.")
+                                .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                        }
+                    }
+                    Toggle("Join at the nearest point", isOn: $nav.joinNearest)
+                }
+                if let error = nav.error { Text(error).font(.footnote).foregroundStyle(Theme.danger) }
                 Button("Start") { nav.start() }.buttonStyle(PrimaryButtonStyle())
                 Button("Cancel") { nav.stop() }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -127,7 +144,7 @@ private struct ManeuverBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Format.distance(nav.progress?.distanceToNextM ?? 0))
                     .font(Theme.numbers(36)).foregroundStyle(Theme.accentText)
-                Text(nav.progress?.next?.instruction ?? "")
+                Text(nav.progress?.next?.text ?? "")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary).lineLimit(2)
             }
             Spacer(minLength: 0)
@@ -141,10 +158,19 @@ private struct ManeuverBar: View {
 private struct PlaceList: View {
     @EnvironmentObject private var nav: NavEngine
     let query: String
+    let onImport: () -> Void
 
     var body: some View {
         List {
             if nav.results.isEmpty || query.isEmpty {
+                Section("Routes") {
+                    ForEach(nav.routes) { route in
+                        row(route.name, Format.distance(route.line.length)) { nav.open(route) }
+                    }
+                    .onDelete { rows in rows.map { nav.routes[$0] }.forEach(nav.delete) }
+                    Button(action: onImport) { Label("Import GPX", systemImage: "square.and.arrow.down") }
+                        .frame(minHeight: 44)
+                }
                 if !nav.recents.isEmpty {
                     Section("Recent") {
                         ForEach(nav.recents) { place in
@@ -184,7 +210,7 @@ private struct ConsentView: View {
             Spacer()
             Image(systemName: "map").font(.system(size: 44)).foregroundStyle(Theme.accentText)
             Text("Routes come from Apple Maps").font(.title2.bold()).foregroundStyle(Theme.ink)
-            Text("To search a place and plan a route, KawaNav sends your search, your position and the destination to Apple. Nothing else leaves the phone, and nothing is sent before you agree.")
+            Text("To search a place and plan a route, KawaNav sends your search, your position, the destination and the roads of an imported route to Apple. Nothing else leaves the phone, and nothing is sent before you agree.")
                 .foregroundStyle(Theme.inkSecondary)
             Spacer()
             Button("Agree and continue") { nav.consent = true }.buttonStyle(PrimaryButtonStyle())

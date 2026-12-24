@@ -31,6 +31,16 @@
         }
       }
     },
+    "%lld turns on the route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Abbiegungen auf der Route"
+          }
+        }
+      }
+    },
     "A ride starts when you ride off and ends after the ignition is off.": {
       "localizations": {
         "de": {
@@ -281,6 +291,16 @@
         }
       }
     },
+    "End of the route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende der Route"
+          }
+        }
+      }
+    },
     "Engine speed": {
       "localizations": {
         "de": {
@@ -381,6 +401,16 @@
         }
       }
     },
+    "Import GPX": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX importieren"
+          }
+        }
+      }
+    },
     "In %lld metres: %@": {
       "localizations": {
         "de": {
@@ -397,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unabhängiges Projekt, nicht mit Kawasaki oder Apple verbunden oder von ihnen unterstützt. Eine Fahrhilfe, kein Sicherheitssystem: Hinweise können zu spät kommen, fehlen oder falsch sein. Fahre nach dem, was du auf der Straße siehst."
+          }
+        }
+      }
+    },
+    "Join at the nearest point": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am nächstgelegenen Punkt einsteigen"
           }
         }
       }
@@ -421,12 +461,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, your rides, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort und deine Ziele an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
+            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort, deine Ziele und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
           }
         }
       }
@@ -447,6 +487,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "KawaNav braucht ein Cockpit, das die Abbiegehinweise von Rideology anzeigt."
+          }
+        }
+      }
+    },
+    "Last values, bike not connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Werte, Motorrad nicht verbunden"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
           }
         }
       }
@@ -507,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suche dein Motorrad …"
+          }
+        }
+      }
+    },
+    "Looking up the turns. You can start already.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Abbiegungen werden ermittelt. Du kannst schon losfahren."
           }
         }
       }
@@ -587,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Route gefunden"
+          }
+        }
+      }
+    },
+    "None found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine gefunden"
           }
         }
       }
@@ -687,6 +767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gekoppelt mit"
+          }
+        }
+      }
+    },
+    "Petrol stations nearby": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tankstellen in der Nähe"
           }
         }
       }
@@ -821,6 +911,16 @@
         }
       }
     },
+    "Routes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routen"
+          }
+        }
+      }
+    },
     "Routes come from Apple Maps": {
       "localizations": {
         "de": {
@@ -897,6 +997,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als GPX teilen"
+          }
+        }
+      }
+    },
+    "Sharp left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharf links"
+          }
+        }
+      }
+    },
+    "Sharp right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharf rechts"
           }
         }
       }
@@ -1031,6 +1151,26 @@
         }
       }
     },
+    "This file holds no route.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei enthält keine Route."
+          }
+        }
+      }
+    },
+    "This file holds places only: agree to Apple Maps first, then open it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei enthält nur Orte: Stimme zuerst Apple Karten zu und öffne sie dann noch einmal."
+          }
+        }
+      }
+    },
     "Throttle": {
       "localizations": {
         "de": {
@@ -1041,12 +1181,12 @@
         }
       }
     },
-    "To search a place and plan a route, KawaNav sends your search, your position and the destination to Apple. Nothing else leaves the phone, and nothing is sent before you agree.": {
+    "To search a place and plan a route, KawaNav sends your search, your position, the destination and the roads of an imported route to Apple. Nothing else leaves the phone, and nothing is sent before you agree.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort und das Ziel an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
+            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort, das Ziel und die Straßen einer importierten Route an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
           }
         }
       }
@@ -1101,12 +1241,42 @@
         }
       }
     },
+    "Turn left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links abbiegen"
+          }
+        }
+      }
+    },
     "Turn on Bluetooth": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth einschalten"
+          }
+        }
+      }
+    },
+    "Turn right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts abbiegen"
+          }
+        }
+      }
+    },
+    "Turn round": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenden"
           }
         }
       }
