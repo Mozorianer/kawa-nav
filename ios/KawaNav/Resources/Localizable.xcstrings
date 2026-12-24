@@ -31,6 +31,36 @@
         }
       }
     },
+    "A ride starts when you ride off and ends after the ignition is off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Fahrt beginnt beim Losfahren und endet, nachdem die Zündung aus ist."
+          }
+        }
+      }
+    },
+    "A stop ends the ride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Halt beendet die Fahrt"
+          }
+        }
+      }
+    },
+    "After %lld minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %lld Minuten"
+          }
+        }
+      }
+    },
     "Agree and continue": {
       "localizations": {
         "de": {
@@ -41,12 +71,42 @@
         }
       }
     },
+    "Allow Always": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Immer“ erlauben"
+          }
+        }
+      }
+    },
     "Allow Bluetooth": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth erlauben"
+          }
+        }
+      }
+    },
+    "At once": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sofort"
+          }
+        }
+      }
+    },
+    "Average": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnitt"
           }
         }
       }
@@ -161,12 +221,42 @@
         }
       }
     },
+    "Delete ride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrt löschen"
+          }
+        }
+      }
+    },
+    "Delete this ride?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Fahrt löschen?"
+          }
+        }
+      }
+    },
     "Destinations": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ziele"
+          }
+        }
+      }
+    },
+    "Distance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strecke"
           }
         }
       }
@@ -181,12 +271,32 @@
         }
       }
     },
+    "End": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden"
+          }
+        }
+      }
+    },
     "Engine speed": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Drehzahl"
+          }
+        }
+      }
+    },
+    "Engine speed, highest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchste Drehzahl"
           }
         }
       }
@@ -251,6 +361,16 @@
         }
       }
     },
+    "Goes on when the bike is switched on again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht weiter, sobald das Motorrad wieder an ist."
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "de": {
@@ -301,12 +421,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, your rides, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort und deine Ziele an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
+            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort und deine Ziele an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
           }
         }
       }
@@ -391,6 +511,16 @@
         }
       }
     },
+    "max. %lld km/h": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max. %lld km/h"
+          }
+        }
+      }
+    },
     "My vehicle": {
       "localizations": {
         "de": {
@@ -441,12 +571,32 @@
         }
       }
     },
+    "No rides yet. They stay on the phone only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Fahrten. Sie bleiben nur auf dem iPhone."
+          }
+        }
+      }
+    },
     "No route found": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine Route gefunden"
+          }
+        }
+      }
+    },
+    "Not recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Aufzeichnung"
           }
         }
       }
@@ -581,12 +731,92 @@
         }
       }
     },
+    "Record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufzeichnen"
+          }
+        }
+      }
+    },
+    "Record rides by itself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrten automatisch aufzeichnen"
+          }
+        }
+      }
+    },
+    "Recording your ride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrt wird aufgezeichnet"
+          }
+        }
+      }
+    },
+    "Records by itself": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichnet automatisch auf"
+          }
+        }
+      }
+    },
     "Reset": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Ride paused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrt pausiert"
+          }
+        }
+      }
+    },
+    "Rides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrten"
+          }
+        }
+      }
+    },
+    "Rides without a track": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrten ohne Strecke"
+          }
+        }
+      }
+    },
+    "Riding time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrzeit"
           }
         }
       }
@@ -661,6 +891,16 @@
         }
       }
     },
+    "Share as GPX": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als GPX teilen"
+          }
+        }
+      }
+    },
     "Shift light": {
       "localizations": {
         "de": {
@@ -731,6 +971,16 @@
         }
       }
     },
+    "Starts when the bike has been moving for ten seconds. A stop shorter than this, for fuel or a coffee, stays in the same ride. Do not swipe KawaNav out of the app switcher: iOS then no longer wakes it for the bike until you open it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginnt, wenn das Motorrad zehn Sekunden lang fährt. Ein kürzerer Halt, zum Tanken oder für einen Kaffee, bleibt in derselben Fahrt. Wische KawaNav nicht aus der App-Übersicht: iOS weckt die App dann erst wieder fürs Motorrad, wenn du sie erneut geöffnet hast."
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "de": {
@@ -797,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort und das Ziel an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
+          }
+        }
+      }
+    },
+    "Top speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstgeschwindigkeit"
           }
         }
       }
@@ -887,6 +1147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wohin?"
+          }
+        }
+      }
+    },
+    "With the phone in your pocket, iOS gives KawaNav the position only when location access is set to Always. It is used for your rides and stays on the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steckt das iPhone in der Tasche, bekommt KawaNav die Position nur, wenn der Standortzugriff auf „Immer“ steht. Sie wird für deine Fahrten verwendet und bleibt auf dem iPhone."
           }
         }
       }

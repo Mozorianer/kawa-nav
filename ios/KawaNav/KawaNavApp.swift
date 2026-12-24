@@ -2,16 +2,18 @@ import Combine
 import KawaNavCore
 import SwiftUI
 
-/// The app's two halves and the clock between them: once a second, what the navigation says goes
-/// through `DashArbiter` to the bike. One instance for the phone's screens and the CarPlay scene.
+/// The app's parts and the clock between them: once a second, what the navigation says goes
+/// through `DashArbiter` to the bike, and the ride recorder looks at the bike. One instance for the phone's screens and the CarPlay scene.
 final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     let bike = BikeSession()
     let nav = NavEngine()
+    let rides: RideRecorder
     private var timer: Timer?
 
     private init() {
+        rides = RideRecorder(bike: bike)
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -19,12 +21,13 @@ final class AppModel: ObservableObject {
 
     private func tick() {
         bike.tick(DashArbiter.decide(.init(nav: nav.dashNav)))
+        rides.tick()
     }
 }
 
 @main
 struct KawaNavApp: App {
-    @UIApplicationDelegateAdaptor(Orientation.self) private var orientation
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
@@ -32,8 +35,25 @@ struct KawaNavApp: App {
             RootView()
                 .environmentObject(model.bike)
                 .environmentObject(model.nav)
+                .environmentObject(model.rides)
                 .tint(Theme.accentText)
         }
+    }
+}
+
+/// iOS also starts the app in the background, without a screen, when the paired bike comes in range:
+/// everything has to be up for that too.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        _ = AppModel.shared
+        return true
+    }
+
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Orientation.mask
     }
 }
 
@@ -52,6 +72,9 @@ struct RootView: View {
             NavView()
                 .tabItem { Label("Navigation", systemImage: "location.north.line") }
                 .tag(2)
+            RidesView()
+                .tabItem { Label("Rides", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+                .tag(4)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(3)

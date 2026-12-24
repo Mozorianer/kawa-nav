@@ -1,8 +1,10 @@
+import KawaNavCore
 import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var bike: BikeSession
     @EnvironmentObject private var nav: NavEngine
+    @EnvironmentObject private var rides: RideRecorder
     @State private var pairing = false
     @State private var showLog = false
 
@@ -16,6 +18,18 @@ struct SettingsView: View {
                     } else {
                         Button("Pair your bike") { pairing = true }
                     }
+                }
+                Section {
+                    Toggle("Record rides by itself", isOn: $rides.auto)
+                    Picker("A stop ends the ride", selection: $rides.stopMinutes) {
+                        ForEach(AutoRide.stopChoices, id: \.self) { minutes in
+                            if minutes == 0 { Text("At once") } else { Text("After \(minutes) minutes") }
+                        }
+                    }
+                } header: {
+                    Text("Rides")
+                } footer: {
+                    Text("Starts when the bike has been moving for ten seconds. A stop shorter than this, for fuel or a coffee, stays in the same ride. Do not swipe KawaNav out of the app switcher: iOS then no longer wakes it for the bike until you open it again.")
                 }
                 Section {
                     Toggle("Spoken directions", isOn: $nav.speak)
@@ -32,7 +46,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, the recent places and the log stay on the phone.")
+                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position and your destinations go to Apple to find places and plan routes. The bike's data, your rides, the recent places and the log stay on the phone.")
                 }
                 Section {
                     Button("Show the log") { showLog = true }

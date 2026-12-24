@@ -19,7 +19,8 @@ same frames in both apps' tests.
 | Route → arrows, position → distance (`RouteGuide`) | `KawaNavCore` | new for iOS |
 | Bluetooth link, waits for the ignition, also in the background | `KawaNav/Bike` | written, untested |
 | Navigation with Apple Maps' directions, spoken, new route when you leave it | `KawaNav/Nav` | runs in the simulator, not ridden |
-| Home, Bike, Navigation, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
+| Rides recorded by themselves: start, fuel stop, end, dropped link (`AutoRide`), list, track, GPX | `KawaNavCore`, `KawaNav/Rides` | new for iOS, rules tested, not ridden |
+| Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | CarPlay: map, route, next maneuver, recent places, search | `KawaNav/CarPlay` | written, untested |
 

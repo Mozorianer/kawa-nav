@@ -13,6 +13,7 @@ struct HomeView: View {
                 VStack(spacing: 12) {
                     if bike.state == .bluetoothOff || bike.state == .notAllowed { bluetoothBanner }
                     dashCard
+                    Card { RecordingCard() }
                     vehicleCard
                 }
                 .padding(16)

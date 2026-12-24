@@ -1002,8 +1002,9 @@ it back on the moment the bike connects.
 
 A port to iOS is being written in [ios/](ios/README.md): the same dash protocol, the bike's data, and
 navigation with Apple Maps' directions on the dash, on the phone and on a CarPlay screen, and a
-full-screen track display with shift light and highest values. It is a preview: it builds and runs in
-the simulator but has not been tried on a bike yet, and most of what the Android app does (offline maps and routes, free ride, ride recording, the diary, settings on the bike) is not
+full-screen track display with shift light and highest values. Rides are recorded by themselves when you
+ride off. It is a preview: it builds and runs in
+the simulator but has not been tried on a bike yet, and most of what the Android app does (offline maps and routes, free ride, the diary, settings on the bike) is not
 ported. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
 app's notifications.
 

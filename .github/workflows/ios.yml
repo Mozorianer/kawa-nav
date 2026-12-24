@@ -78,6 +78,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # a newer commit is on main already: its own run publishes, and GitHub may refuse this one
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "main has moved on: not published"
+            exit 0
+          fi
           gh release delete ios-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create ios-preview KawaNav-unsigned.ipa --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "KawaNav for iPhone (preview)" \
@@ -98,11 +103,12 @@ jobs:
           for theme in dark light; do
             xcrun simctl ui "$sim" appearance $theme
             tab=0
-            for name in home bike navigation settings track; do
-              track=NO
+            for name in home bike navigation settings rides ride track; do
+              track=NO ride=NO
+              if [ $name = ride ]; then tab=4; ride=YES; fi
               if [ $name = track ]; then tab=1; track=YES; fi
               xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
+                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES -AppleLanguages '(de)' -AppleLocale de_DE
               sleep 20
               xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png"
               tab=$((tab + 1))

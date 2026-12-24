@@ -136,13 +136,8 @@ struct TrackView: View {
 }
 
 /// The app is portrait; only the track display turns with the phone.
-final class Orientation: NSObject, UIApplicationDelegate {
-    private static var mask: UIInterfaceOrientationMask = .portrait
-
-    func application(_ application: UIApplication,
-                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        Orientation.mask
-    }
+enum Orientation {
+    private(set) static var mask: UIInterfaceOrientationMask = .portrait
 
     static func allow(_ mask: UIInterfaceOrientationMask) {
         self.mask = mask

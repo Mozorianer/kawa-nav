@@ -58,6 +58,8 @@ final class BikeSession: ObservableObject {
     private var iconsAt = Date.distantPast
     private var infoAt = Date.distantPast
     private var cleared = true
+    /// The last riding data of this connection.
+    private var telemetryAt: Date?
     private let started = Date()
 
     init() {
@@ -107,6 +109,12 @@ final class BikeSession: ObservableObject {
         snapshot = BikeSnapshot()
         peaks = LivePeaks()
         if !BikeSession.demo { UserDefaults.standard.removeObject(forKey: BikeSession.snapshotKey) }
+    }
+
+    /// Connected with the ignition on: the meter streams riding data then. A bike that sends none counts
+    /// by its link.
+    var talking: Bool {
+        link.isReady && (telemetryAt.map { -$0.timeIntervalSinceNow < 10 } ?? true)
     }
 
     func resetPeaks() { peaks = LivePeaks() }
@@ -172,6 +180,7 @@ extension BikeSession: BikeLinkDelegate {
         if BikeSession.demo { return }
         self.state = state
         requests.clear()
+        telemetryAt = nil
         if state == .ready {
             decoder = BikeFrames.Decoder()
             noTurnByTurn = false
@@ -227,6 +236,7 @@ extension BikeSession: BikeLinkDelegate {
             if live.waterC != e.waterC { live.waterC = e.waterC }
             if live.intakeC != e.intakeC { live.intakeC = e.intakeC }
         case .telemetry(let t):
+            telemetryAt = Date()
             var l = live
             l.speedKmh = t.speedKmh
             l.rpm = t.rpm

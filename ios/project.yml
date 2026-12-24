@@ -33,8 +33,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [bluetooth-central, location, audio]
         NSBluetoothAlwaysUsageDescription: KawaNav talks to your Kawasaki's dash over Bluetooth to show directions on it and to read the bike's data.
-        NSLocationWhenInUseUsageDescription: KawaNav uses your position to follow the route and to tell the dash how far the next turn is.
-        NSLocationAlwaysAndWhenInUseUsageDescription: KawaNav uses your position to follow the route while the phone is locked in your pocket.
+        NSLocationWhenInUseUsageDescription: KawaNav uses your position to follow the route, to tell the dash how far the next turn is, and to record the track of your rides.
+        NSLocationAlwaysAndWhenInUseUsageDescription: KawaNav uses your position to follow the route and to record the track of your rides while the phone is locked in your pocket. It stays on the phone.
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
