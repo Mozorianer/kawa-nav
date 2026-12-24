@@ -38,6 +38,8 @@ final class NavEngine: NSObject, ObservableObject {
     /// A fix less exact or older than this says nothing about being on the route.
     static let usableAccuracyM = 50.0
     static let usableAge: TimeInterval = 10
+    /// iOS first hands out the last position it knew, which can be from another place and day.
+    static let staleAge: TimeInterval = 60
     /// The navigation ends by itself this long after the arrival: the dash is cleared and the GPS rests.
     static let endAfterArrival: TimeInterval = 60
     private static let consentKey = "mapConsent"
@@ -124,7 +126,9 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     private func restIfIdle() {
-        if watchers == 0 && phase != .navigating && phase != .arrived { manager.stopUpdatingLocation() }
+        guard watchers == 0 && phase != .navigating && phase != .arrived else { return }
+        manager.stopUpdatingLocation()
+        location = nil // the next route must not start where the phone was then
     }
 
     private func startLocating() {
@@ -182,7 +186,10 @@ final class NavEngine: NSObject, ObservableObject {
         let d = MKDirections(request: request)
         directions = d
         let rerouting = phase == .navigating
-        if !rerouting { phase = .planning }
+        if !rerouting {
+            phase = .planning
+            manager.allowsBackgroundLocationUpdates = false // still on after an arrival
+        }
         error = nil
         d.calculate { [weak self] response, failure in
             guard let self, self.directions === d else { return } // stopped, or another place chosen since
@@ -266,7 +273,8 @@ final class NavEngine: NSObject, ObservableObject {
         }
         // off the route for a while: plan again from here
         offRoute = p.offRouteM > NavEngine.offRouteM ? offRoute + 1 : 0
-        if offRoute >= NavEngine.offRouteFixes, let destination {
+        // (one request at a time: a slow one is waited for, not replaced)
+        if offRoute >= NavEngine.offRouteFixes, directions == nil, let destination {
             offRoute = 0
             plan(to: destination)
             return
@@ -316,7 +324,8 @@ extension NavEngine: CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let fix = locations.last, fix.horizontalAccuracy >= 0 else { return }
+        guard let fix = locations.last, fix.horizontalAccuracy >= 0,
+              -fix.timestamp.timeIntervalSinceNow < NavEngine.staleAge else { return }
         location = fix
         if let place = waitingFor { plan(to: place) }
         follow(fix)
