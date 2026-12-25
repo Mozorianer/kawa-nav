@@ -371,6 +371,49 @@ final class OfflineMapTests: XCTestCase {
         XCTAssertEqual(MapRegion.around(.init(latitude: 48, longitude: 11.5), list)?.id, "germany")
         XCTAssertNil(MapRegion.around(.init(latitude: 40, longitude: 0), list))
     }
+
+    private func region(_ id: String, _ parent: String?, _ iso: String? = nil, _ box: (Double, Double, Double, Double), name: String? = nil) -> [String: Any] {
+        var p: [String: Any] = ["id": id, "name": name ?? id, "urls": ["pbf": "https://x.de/\(id).osm.pbf"]]
+        p["parent"] = parent
+        if let iso { p["iso3166-1:alpha2"] = [iso] }
+        let (w, s, e, n) = box
+        let ring: [[Double]] = [[w, s], [e, s], [e, n], [w, n], [w, s]]
+        return ["type": "Feature", "properties": p, "geometry": ["type": "Polygon", "coordinates": [ring]] as [String: Any]]
+    }
+
+    func testCatalog() throws {
+        let features = [
+            region("europe", nil, nil, (-10, 35, 30, 70)),
+            region("germany", "europe", "DE", (5, 47, 15, 55)),
+            region("bayern", "germany", nil, (9, 47, 14, 50)),
+            region("oberbayern", "bayern", nil, (10, 47, 13, 49)),
+            region("schwaben", "bayern", nil, (9, 47, 10, 49)),
+            region("brandenburg", "germany", nil, (11, 51, 15, 54), name: "Brandenburg (mit Berlin)"),
+            region("berlin", "germany", nil, (13, 52, 13.8, 52.7)),
+            region("dach", "europe", nil, (5, 45, 17, 55)),
+            region("austria", "europe", "AT", (9, 46, 17, 49)),
+            region("huge", "europe", "XX", (20, 60, 25, 65), name: "Huge<br />(very)"),
+        ]
+        let data = try JSONSerialization.data(withJSONObject: ["type": "FeatureCollection", "features": features])
+        let c = MapCatalog(MapRegion.list(data, sizes: ["oberbayern": 262, "schwaben": 128, "brandenburg": 298, "berlin": 100, "austria": 818, "huge": 5000]))
+        XCTAssertEqual(c.continents.map(\.id), ["europe"])
+        XCTAssertEqual(c.parts("europe").map(\.id), ["austria", "germany", "huge"])
+        // a state is its districts, and Berlin is in Brandenburg's file
+        XCTAssertEqual(c.toLoad("bayern"), ["oberbayern", "schwaben"])
+        XCTAssertEqual(c.toLoad("germany"), ["oberbayern", "schwaben", "brandenburg"])
+        XCTAssertEqual(c.toLoad("berlin"), ["berlin"])
+        XCTAssertEqual(c.toLoad("austria"), ["austria"])
+        XCTAssertEqual(c.toLoad("huge"), [])
+        XCTAssertEqual(c["huge"]?.name, "Huge")
+        XCTAssertEqual(c.megabytes(c.toLoad("germany") + ["schwaben"]), 688)
+        XCTAssertEqual(c["germany"]?.country, "DE")
+        XCTAssertEqual(c.country(of: "oberbayern")?.id, "germany")
+        XCTAssertEqual(c.country(of: "austria")?.id, "austria")
+        XCTAssertTrue(c.isLoaded("oberbayern", ["bayern"]))
+        XCTAssertFalse(c.isLoaded("bayern", ["oberbayern"]))
+        XCTAssertEqual(c.around(.init(latitude: 48, longitude: 11.5))?.id, "oberbayern")
+        XCTAssertTrue(MapCatalog().isEmpty)
+    }
 }
 
 final class RoadAlertsTests: XCTestCase {

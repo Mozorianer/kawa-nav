@@ -78,6 +78,8 @@ public final class RouteGraph {
         let nodes, edges, geometry, adjacentFrom, adjacent, cells, cellEdges, places, nameFrom: UnsafePointer<Int32>
         private let nameBytes: UnsafePointer<UInt8>
         fileprivate(set) var nodeOff = 0, edgeOff = 0
+        /// Rows and columns of the index's grid that hold roads.
+        let rows, columns: ClosedRange<Int32>
 
         init?(_ url: URL) {
             guard let data = try? NSData(contentsOf: url, options: .alwaysMapped), data.length >= RouteGraph.headerInts * 4 else { return nil }
@@ -102,6 +104,14 @@ public final class RouteGraph {
             places = ints(8)
             nameFrom = ints(9)
             nameBytes = (base + at[10]).assumingMemoryBound(to: UInt8.self)
+            var west = Int32.max, east = Int32.min
+            for i in 0..<c.cells {
+                let x = cells[i * 2] % 36001
+                west = min(west, x)
+                east = max(east, x)
+            }
+            rows = c.cells > 0 ? cells[0] / 36001...cells[(c.cells - 1) * 2] / 36001 : 0...0
+            columns = c.cells > 0 ? west...east : 0...0
         }
 
         /// "name\tref"
@@ -121,7 +131,19 @@ public final class RouteGraph {
         }
     }
 
+    /// What a search reads of a region all the time: plain values, whose use costs no reference counting,
+    /// which several searches at once would fight over.
+    struct View {
+        let nodes, edges, geometry, adjacentFrom, adjacent: UnsafePointer<Int32>
+        let nodeOff, edgeOff: Int
+    }
+
     let regions: [Region]
+    private let views: UnsafeMutableBufferPointer<View>
+    /// The region of the first node, or edge, of each block of numbers.
+    private let nodeBlocks, edgeBlocks: UnsafeMutableBufferPointer<Int32>
+    private static let blockShift = 12
+
     public let nodeCount, edgeCount: Int
     /// Node → the same junction in other regions.
     private var twins: [Int: [Int]] = [:]
@@ -136,9 +158,32 @@ public final class RouteGraph {
             e += r.counts.edges
         }
         (nodeCount, edgeCount) = (n, e)
-        for i in regions.indices {
-            for j in regions.indices where j > i { join(regions[i], regions[j]) }
+        views = .allocate(capacity: regions.count)
+        for (i, r) in regions.enumerated() {
+            (views.baseAddress! + i).initialize(to: View(nodes: r.nodes, edges: r.edges, geometry: r.geometry, adjacentFrom: r.adjacentFrom,
+                                                         adjacent: r.adjacent, nodeOff: r.nodeOff, edgeOff: r.edgeOff))
         }
+        nodeBlocks = RouteGraph.blocks(n, regions.map(\.nodeOff))
+        edgeBlocks = RouteGraph.blocks(e, regions.map(\.edgeOff))
+        for i in regions.indices {
+            for j in regions.indices where j > i && regions[i].rows.overlaps(regions[j].rows) && regions[i].columns.overlaps(regions[j].columns) { join(regions[i], regions[j]) }
+        }
+    }
+
+    deinit {
+        views.deallocate()
+        nodeBlocks.deallocate()
+        edgeBlocks.deallocate()
+    }
+
+    private static func blocks(_ count: Int, _ starts: [Int]) -> UnsafeMutableBufferPointer<Int32> {
+        let out = UnsafeMutableBufferPointer<Int32>.allocate(capacity: count >> blockShift + 1)
+        var r = 0
+        for i in out.indices {
+            while r + 1 < starts.count && starts[r + 1] <= i << blockShift { r += 1 }
+            (out.baseAddress! + i).initialize(to: Int32(r))
+        }
+        return out
     }
 
     public static func isGraph(_ url: URL) -> Bool { Region(url) != nil }
@@ -158,16 +203,16 @@ public final class RouteGraph {
         }
     }
 
-    @inline(__always) private func region(ofNode n: Int) -> Region {
-        var i = regions.count - 1
-        while i > 0 && n < regions[i].nodeOff { i -= 1 }
-        return regions[i]
+    @inline(__always) private func region(ofNode n: Int) -> View {
+        var i = Int(nodeBlocks[n >> RouteGraph.blockShift])
+        while i + 1 < views.count && n >= views[i + 1].nodeOff { i += 1 }
+        return views[i]
     }
 
-    @inline(__always) private func region(ofEdge e: Int) -> Region {
-        var i = regions.count - 1
-        while i > 0 && e < regions[i].edgeOff { i -= 1 }
-        return regions[i]
+    @inline(__always) private func region(ofEdge e: Int) -> View {
+        var i = Int(edgeBlocks[e >> RouteGraph.blockShift])
+        while i + 1 < views.count && e >= views[i + 1].edgeOff { i += 1 }
+        return views[i]
     }
 
     // MARK: nodes and edges
@@ -201,7 +246,7 @@ public final class RouteGraph {
     func nameNumber(_ edge: Int) -> Int { Int(field(edge, 6)) }
 
     func name(_ edge: Int) -> (name: String, ref: String) {
-        let r = region(ofEdge: edge)
+        let r = regions.last { edge >= $0.edgeOff }!
         let parts = r.name(Int(field(edge, 6))).split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
         return (String(parts.first ?? ""), parts.count > 1 ? String(parts[1]) : "")
     }

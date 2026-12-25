@@ -1005,7 +1005,7 @@ navigation on the dash, on the phone and on a CarPlay screen, and a
 full-screen track display with shift light and highest values. Rides are recorded by themselves when you
 ride off. It is a preview: it builds and runs in
 the simulator but has not been tried on a bike yet, and part of what the Android app does (charts of the rides, the diary, settings on the bike) is not
-ported. With an offline map (OpenStreetMap, loaded once per region) KawaNav plans quick or winding routes and round trips
+ported. With offline maps (OpenStreetMap, by country and state with their sizes, as many at once as you tick) KawaNav plans quick or winding routes and round trips
 on the phone, without gravel, announces hairpins and sharp bends, sooner when you come too fast, warns of gravel, level crossings, speed
 bumps, cattle grids, fords, wild animals and falling rocks, shows your speed with the limit, finds petrol stations and says where to fill up for
 the range the bike reports. "Just ride" does the same without a destination. Without an offline map the routes come from Apple Maps.

@@ -19,7 +19,7 @@ private struct NavMap: View {
     @State private var importing = false
     @State private var roundTrip = UserDefaults.standard.bool(forKey: "roundTrip")
     @State private var editing: SavedRoute?
-    @State private var showMaps = false
+    @State private var showMaps = BikeSession.demo && UserDefaults.standard.string(forKey: "demoMaps") != nil
     @State private var showFuel = false
 
     /// When the rider moved the map by hand: it comes back a little later.

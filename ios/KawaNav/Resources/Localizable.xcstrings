@@ -51,12 +51,102 @@
         }
       }
     },
+    "%@: the map could not be read. Try again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Die Karte konnte nicht gelesen werden. Versuche es später noch einmal."
+          }
+        }
+      }
+    },
+    "%@: too large for the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: zu groß für das Handy."
+          }
+        }
+      }
+    },
     "%lld hairpins, %lld sharp bends": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld Kehren, %2$lld scharfe Kurven"
+          }
+        }
+      }
+    },
+    "%lld maps": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Karte"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Karten"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld map"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld maps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld maps, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Karten, %2$@"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld maps on this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Karten auf diesem Handy"
           }
         }
       }
@@ -101,6 +191,16 @@
         }
       }
     },
+    "Africa": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afrika"
+          }
+        }
+      }
+    },
     "After %lld minutes": {
       "localizations": {
         "de": {
@@ -131,12 +231,12 @@
         }
       }
     },
-    "All regions": {
+    "All of %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Regionen"
+            "value": "%@ komplett"
           }
         }
       }
@@ -221,6 +321,16 @@
         }
       }
     },
+    "Asia": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asien"
+          }
+        }
+      }
+    },
     "At once": {
       "localizations": {
         "de": {
@@ -247,6 +357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im Kreisverkehr die %1$lld. Ausfahrt nehmen: %2$@"
+          }
+        }
+      }
+    },
+    "Australia and Oceania": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Australien und Ozeanien"
           }
         }
       }
@@ -391,6 +511,16 @@
         }
       }
     },
+    "Central America": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittelamerika"
+          }
+        }
+      }
+    },
     "Change on the map": {
       "localizations": {
         "de": {
@@ -411,12 +541,12 @@
         }
       }
     },
-    "Choose a region": {
+    "Choose countries and regions": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Region auswählen"
+            "value": "Länder und Regionen auswählen"
           }
         }
       }
@@ -677,6 +807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Höchste Drehzahl"
+          }
+        }
+      }
+    },
+    "Europe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Europa"
           }
         }
       }
@@ -1081,6 +1221,96 @@
         }
       }
     },
+    "Load %lld maps": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Karte laden"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Karten laden"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld map"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load %lld maps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Load all of them again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle neu laden"
+          }
+        }
+      }
+    },
+    "Load the %lld missing maps": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Fehlende Karte laden"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fehlende Karten laden"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load the missing map"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Load the %lld missing maps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Loading, %@ so far": {
       "localizations": {
         "de": {
@@ -1351,6 +1581,16 @@
         }
       }
     },
+    "North America": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordamerika"
+          }
+        }
+      }
+    },
     "Northeast": {
       "localizations": {
         "de": {
@@ -1477,6 +1717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Orange: Dort geht es nur hin und auf demselben Weg zurück. Die Schere schneidet das weg."
+          }
+        }
+      }
+    },
+    "Other continents": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Kontinente"
           }
         }
       }
@@ -1761,12 +2011,12 @@
         }
       }
     },
-    "Roads change: load a region again now and then.": {
+    "Roads change: load the maps again now and then.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Straßen ändern sich: Lade eine Region ab und zu neu."
+            "value": "Straßen ändern sich: Lade die Karten ab und zu neu."
           }
         }
       }
@@ -1901,12 +2151,12 @@
         }
       }
     },
-    "Search a region": {
+    "Search a country or region": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Region suchen"
+            "value": "Land oder Region suchen"
           }
         }
       }
@@ -2137,6 +2387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Süden"
+          }
+        }
+      }
+    },
+    "South America": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Südamerika"
           }
         }
       }
@@ -2391,12 +2651,12 @@
         }
       }
     },
-    "The list and the maps come from download.geofabrik.de, which sees your IP address and the region you load. A region is often several hundred megabytes: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
+    "The list and the maps come from download.geofabrik.de, which sees your IP address and the regions you load. A region is often several hundred megabytes: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Liste und die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladene Region. Eine Region hat oft mehrere hundert Megabyte: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
+            "value": "Die Liste und die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladenen Regionen. Eine Region hat oft mehrere hundert Megabyte: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
           }
         }
       }
@@ -2411,12 +2671,12 @@
         }
       }
     },
-    "The map could not be read. Try again later.": {
+    "The sizes are what is downloaded. On the phone a map then takes a tenth to a fifth of it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Karte konnte nicht gelesen werden. Versuche es später noch einmal."
+            "value": "Die Größen gelten für den Download. Auf dem Handy belegt eine Karte danach ein Zehntel bis ein Fünftel davon."
           }
         }
       }
@@ -2427,6 +2687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Werte erscheinen, sobald das Motorrad einmal verbunden war."
+          }
+        }
+      }
+    },
+    "Then: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach: %@"
           }
         }
       }
@@ -2471,16 +2741,6 @@
         }
       }
     },
-    "This region is too large for the phone. Choose a part of it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Region ist zu groß für das Handy. Wähle einen Teil davon."
-          }
-        }
-      }
-    },
     "Throttle": {
       "localizations": {
         "de": {
@@ -2507,6 +2767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deine Position, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Mit einer Offline-Karte werden Routen auf dem Handy berechnet, und nur Suchen und der Kartenausschnitt gehen an Apple. Vor deiner Zustimmung wird nichts gesendet."
+          }
+        }
+      }
+    },
+    "Too large for the phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu groß für das Handy"
           }
         }
       }
@@ -2637,6 +2907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Untick all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl aufheben"
           }
         }
       }
@@ -2837,6 +3117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Tank reicht bis zu keiner Tankstelle an dieser Route: vorher tanken."
+          }
+        }
+      }
+    },
+    "approx. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %@"
           }
         }
       }

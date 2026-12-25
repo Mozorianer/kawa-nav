@@ -25,21 +25,28 @@ final class OfflineMaps: ObservableObject {
         /// 0...1, nil while it is not known.
         var done: Double?
         var bytes: Int64 = 0
+        /// Which one of how many.
+        var number = 1, count = 1
     }
 
     private static let index = URL(string: "https://download.geofabrik.de/index-v1.json")!
     private static let listKey = "offlineMaps"
 
     @Published private(set) var maps: [Map] = []
-    @Published private(set) var regions: [MapRegion] = []
+    @Published private(set) var catalog = MapCatalog()
     @Published private(set) var loadingList = false
     @Published private(set) var job: Job?
+    /// Waiting for their turn, after the one being loaded.
+    @Published private(set) var queue: [MapRegion] = []
+    /// Not loaded, for want of a network or because they could not be read.
+    @Published private(set) var missing: [MapRegion] = []
     @Published var error: String?
     /// The roads of all maps together, nil without one.
     @Published private(set) var graph: RouteGraph?
 
     private let folder = URL.applicationSupportDirectory.appending(path: "Maps", directoryHint: .isDirectory)
     private var work: Task<Void, Never>?
+    private var opening = 0
 
     init() {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -56,7 +63,8 @@ final class OfflineMaps: ObservableObject {
             guard !maps.contains(where: { file($0.id).lastPathComponent == url.lastPathComponent }) else { continue }
             maps.append(Map(id: id, name: id.prefix(1).uppercased() + id.dropFirst(), bytes: (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0, date: Date()))
         }
-        open()
+        // many maps take a moment, which the start of the app does not wait for
+        if maps.count > 3 { openAgain() } else { open() }
     }
 
     private func file(_ id: String) -> URL { folder.appending(path: id.replacingOccurrences(of: "/", with: "_") + ".graph") }
@@ -66,15 +74,32 @@ final class OfflineMaps: ObservableObject {
         graph = g.isEmpty ? nil : g
     }
 
+    /// Off the main thread: joining the borders of many maps takes a moment.
+    private func openAgain() {
+        opening += 1
+        let turn = opening, files = maps.map { file($0.id) }
+        Task { @MainActor in
+            let g = await Task.detached(priority: .userInitiated) { RouteGraph(files) }.value
+            if turn == opening { graph = g.isEmpty ? nil : g }
+        }
+    }
+
+    /// Ids of what is on the phone.
+    var loaded: Set<String> { Set(maps.map(\.id)) }
+
     private func keep() {
         UserDefaults.standard.set(try? JSONEncoder().encode(maps), forKey: OfflineMaps.listKey)
-        open()
+        openAgain()
     }
 
     // MARK: the list
 
-    func loadList() {
-        guard regions.isEmpty, !loadingList else { return }
+    func loadList(then: (() -> Void)? = nil) {
+        guard catalog.isEmpty else {
+            then?()
+            return
+        }
+        guard !loadingList else { return }
         loadingList = true
         error = nil
         Task { @MainActor in
@@ -84,63 +109,129 @@ final class OfflineMaps: ObservableObject {
                 error = String(localized: "The list of maps could not be loaded.")
                 return
             }
-            let list = await Task.detached { MapRegion.list(data) }.value
-            if list.isEmpty { error = String(localized: "The list of maps could not be loaded.") }
-            regions = list
+            let list = await Task.detached { MapCatalog(MapRegion.list(data, sizes: OfflineMaps.sizes()),
+                                                               largest: MapCatalog.largest(memory: ProcessInfo.processInfo.physicalMemory)) }.value
+            catalog = list
+            if list.isEmpty { error = String(localized: "The list of maps could not be loaded.") } else { then?() }
         }
     }
 
-    // MARK: a map
+    /// Megabytes of each download, as they were when the app was built: Geofabrik's list has none.
+    private static func sizes() -> [String: Int] {
+        guard let url = Bundle.main.url(forResource: "MapSizes", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
+    }
+
+    // MARK: loading
+
+    /// A map takes about this part of its download on the phone.
+    static let kept = 0.2
+
+    /// Loads these one after the other, behind those already waiting.
+    @MainActor
+    func load(_ ids: [String]) {
+        var known = Set(queue.map(\.id))
+        if let job { known.insert(job.region.id) }
+        let new = ids.filter { known.insert($0).inserted }.compactMap { catalog[$0] }
+        guard !new.isEmpty else { return }
+        let all = queue + new
+        let need = Double(all.compactMap(\.megabytes).max() ?? 0) + Double(all.compactMap(\.megabytes).reduce(0, +)) * OfflineMaps.kept
+        let free = (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        if let free, Double(free) / 1e6 < need {
+            error = String(localized: "There is not enough free space on the phone.")
+            return
+        }
+        error = nil
+        missing.removeAll { r in new.contains { $0.id == r.id } }
+        queue = all
+        job?.count += new.count
+        if work == nil { work = Task { @MainActor in await self.loadQueue() } }
+    }
+
+    /// Those that were not loaded, once more.
+    @MainActor
+    func loadMissing() { load(missing.map(\.id)) }
+
+    /// All maps on the phone anew.
+    func update() {
+        loadList { [weak self] in Task { @MainActor in if let self { self.load(self.maps.map(\.id)) } } }
+    }
 
     @MainActor
-    func load(_ region: MapRegion) {
-        guard job == nil else { return }
-        job = Job(region: region)
-        error = nil
+    private func loadQueue() async {
         UIApplication.shared.isIdleTimerDisabled = true
-        // some minutes more when the rider leaves the app
-        let background = UIApplication.shared.beginBackgroundTask(withName: "map") {}
-        work = Task { @MainActor in
-            let raw = folder.appending(path: "download.osm.pbf")
-            defer {
-                try? FileManager.default.removeItem(at: raw)
-                job = nil
-                work = nil
-                UIApplication.shared.isIdleTimerDisabled = false
-                UIApplication.shared.endBackgroundTask(background)
-            }
-            do {
-                try? FileManager.default.removeItem(at: raw)
-                try await Download(to: raw) { [weak self] done, bytes in
-                    DispatchQueue.main.async {
-                        guard self?.job?.step == .loading else { return }
-                        self?.job?.done = done
-                        self?.job?.bytes = bytes
-                    }
-                }.run(region.url)
-                try Task.checkCancellation()
-                job?.step = .converting
-                job?.done = 0
-                let target = file(region.id)
-                try await convert(raw, to: target)
-                let size = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                maps.removeAll { $0.id == region.id }
-                maps.append(Map(id: region.id, name: region.name, bytes: size, date: Date()))
-                maps.sort { $0.name < $1.name }
-                keep()
-            } catch is CancellationError {
-            } catch is MapImporter.Cancelled {
-            } catch let e as URLError where e.code == .cancelled {
-            } catch is MapImporter.TooLarge {
-                error = String(localized: "This region is too large for the phone. Choose a part of it.")
-            } catch let e as URLError {
-                error = e.localizedDescription
-            } catch let e as CocoaError where e.code == .fileWriteOutOfSpace {
-                error = String(localized: "There is not enough free space on the phone.")
-            } catch {
-                self.error = String(localized: "The map could not be read. Try again later.")
+        // a moment more when the rider leaves the app; what is open then goes on when they are back
+        var background = UIBackgroundTaskIdentifier.invalid
+        background = UIApplication.shared.beginBackgroundTask(withName: "map") {
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        var number = 0
+        while !queue.isEmpty && !Task.isCancelled {
+            let region = queue.removeFirst()
+            number += 1
+            job = Job(region: region, number: number, count: number + queue.count)
+            if await !load(region) {
+                missing.append(region)
+                // without a network the others fail too
+                if !Task.isCancelled && offline {
+                    missing += queue
+                    queue = []
+                }
             }
         }
+        if Task.isCancelled { missing = [] }
+        queue = []
+        job = nil
+        work = nil
+        UIApplication.shared.isIdleTimerDisabled = false
+        if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
+    }
+
+    /// The last failure was the connection's.
+    private var offline = false
+
+    /// False when it did not work.
+    @MainActor
+    private func load(_ region: MapRegion) async -> Bool {
+        offline = false
+        let raw = folder.appending(path: "download.osm.pbf")
+        defer { try? FileManager.default.removeItem(at: raw) }
+        do {
+            try? FileManager.default.removeItem(at: raw)
+            try await Download(to: raw) { [weak self] done, bytes in
+                DispatchQueue.main.async {
+                    guard self?.job?.step == .loading else { return }
+                    self?.job?.done = done
+                    self?.job?.bytes = bytes
+                }
+            }.run(region.url)
+            try Task.checkCancellation()
+            job?.step = .converting
+            job?.done = 0
+            let target = file(region.id)
+            try await convert(raw, to: target)
+            let size = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            maps.removeAll { $0.id == region.id }
+            maps.append(Map(id: region.id, name: region.title, bytes: size, date: Date()))
+            maps.sort { $0.name < $1.name }
+            keep()
+            return true
+        } catch is CancellationError {
+        } catch is MapImporter.Cancelled {
+        } catch let e as URLError where e.code == .cancelled {
+        } catch is MapImporter.TooLarge {
+            error = String(localized: "\(region.name): too large for the phone.")
+        } catch let e as URLError {
+            error = e.localizedDescription
+            offline = e.code != .badServerResponse
+        } catch let e as CocoaError where e.code == .fileWriteOutOfSpace {
+            error = String(localized: "There is not enough free space on the phone.")
+            offline = true
+        } catch {
+            self.error = String(localized: "\(region.name): the map could not be read. Try again later.")
+        }
+        return false
     }
 
     private func convert(_ raw: URL, to target: URL) async throws {
@@ -157,6 +248,7 @@ final class OfflineMaps: ObservableObject {
         try await withTaskCancellationHandler { try await task.value } onCancel: { flag.set() }
     }
 
+    /// Ends it all: the map being loaded and those waiting.
     func cancel() { work?.cancel() }
 
     func delete(_ map: Map) {
@@ -195,13 +287,24 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
         config.timeoutIntervalForRequest = 60
         let session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let task = session.downloadTask(with: url)
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { c in
-                done = c
-                task.resume()
+        var task = session.downloadTask(with: url), left = 5
+        while true {
+            do {
+                let now = task
+                try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { c in
+                        done = c
+                        now.resume()
+                    }
+                } onCancel: { now.cancel() }
+                return
+            } catch let e as URLError where e.code != .cancelled && e.code != .badServerResponse && left > 0 {
+                // the connection was lost, or the phone locked: on from where it stopped
+                left -= 1
+                try await Task.sleep(for: .seconds(2))
+                task = e.downloadTaskResumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: url)
             }
-        } onCancel: { task.cancel() }
+        }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData: Int64, totalBytesWritten: Int64,
@@ -213,7 +316,7 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // the file is gone when this returns
-        if (downloadTask.response as? HTTPURLResponse)?.statusCode != 200 {
+        if ((downloadTask.response as? HTTPURLResponse)?.statusCode).map({ $0 == 200 || $0 == 206 }) != true {
             failure = URLError(.badServerResponse)
         } else {
             do { try FileManager.default.moveItem(at: location, to: target) } catch { failure = error }
@@ -223,5 +326,29 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         if let e = error ?? failure { done?.resume(throwing: e) } else { done?.resume() }
         done = nil
+    }
+}
+
+extension MapRegion {
+    /// Countries in the rider's language, the rest as Geofabrik calls it.
+    var title: String {
+        if let country, let name = Locale.current.localizedString(forRegionCode: country) { return name }
+        switch id {
+        case "africa": return String(localized: "Africa")
+        case "asia": return String(localized: "Asia")
+        case "australia-oceania": return String(localized: "Australia and Oceania")
+        case "central-america": return String(localized: "Central America")
+        case "europe": return String(localized: "Europe")
+        case "north-america": return String(localized: "North America")
+        case "south-america": return String(localized: "South America")
+        case "russia": return Locale.current.localizedString(forRegionCode: "RU") ?? name
+        default: return name
+        }
+    }
+
+    /// The country's flag, from its two letters.
+    var flag: String? {
+        guard let code = country ?? (id == "russia" ? "RU" : nil) else { return nil }
+        return String(String.UnicodeScalarView(code.unicodeScalars.compactMap { UnicodeScalar(127_397 + $0.value) }))
     }
 }

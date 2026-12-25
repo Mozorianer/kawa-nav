@@ -9,36 +9,48 @@ extension OfflineDirections {
     static let reuse = 4.0
     static let tripTolerance = 0.12
 
-    /// Nil when no roads lead round. Throws `CancellationError`.
+    /// Nil when no roads lead round. Throws `CancellationError`. The tries run side by side: `progress` comes
+    /// from any of their threads.
     public func trip(_ r: RoundTrip.Request, avoidTolls: Bool = false, avoidMotorways: Bool = false,
-                     progress: (Double) -> Void = { _ in }) throws -> LineRoute? {
+                     progress: @escaping (Double) -> Void = { _ in }) throws -> LineRoute? {
         var profile = RouteProfile(r.roads == .winding ? .extraCurvy : r.roads == .mixed ? .curvy : .fastest)
         profile.avoidTolls = avoidTolls
         profile.avoidMotorways = avoidMotorways || r.roads != .quick
-        let router = Router(graph)
-        var best: (score: Double, answer: Answer)?
-        let tries = 8
-        for n in 0..<tries {
-            progress(Double(n) / Double(tries))
+        let tries = 8, lock = NSLock()
+        var done = 0, stopped = false, routes = [(route: OfflineRoute, score: Double)?](repeating: nil, count: tries)
+        // only the thread that called knows the task: it tells the others
+        let cancelled = { () -> Bool in
+            if Task.isCancelled { lock.withLock { stopped = true } }
+            return lock.withLock { stopped }
+        }
+        progress(0)
+        DispatchQueue.concurrentPerform(iterations: tries) { n in
             var one = r
             one.seed = r.seed &* 31 &+ UInt64(n)
-            guard let route = try trip(one, profile, router) else { continue }
-            let score = self.score(route, r)
-            if score > best?.score ?? -.infinity {
-                best = (score, Answer(steps: steps(route, leftHandTraffic: r.leftHandTraffic, arrival: ""), seconds: route.time, route: route))
+            let route = try? self.trip(one, profile, Router(self.graph, cancelled: cancelled), cancelled)
+            let result = route.map { (route: $0, score: self.score($0, r)) }
+            lock.withLock {
+                routes[n] = result
+                done += 1
+                progress(Double(done) / Double(tries))
             }
         }
-        guard let found = best?.answer else { return nil }
-        return LineRoute(legs: [.init(.init(steps: found.steps, seconds: found.seconds, leftHandTraffic: r.leftHandTraffic))], within: 1).withoutSpurs()
+        if cancelled() { throw CancellationError() }
+        var best: (route: OfflineRoute, score: Double)?
+        for x in routes { if let x, x.score > best?.score ?? -.infinity { best = x } }
+        guard let route = best?.route else { return nil }
+        let steps = self.steps(route, leftHandTraffic: r.leftHandTraffic, arrival: "")
+        return LineRoute(legs: [.init(.init(steps: steps, seconds: route.time, leftHandTraffic: r.leftHandTraffic))], within: 1).withoutSpurs()
     }
 
-    private func trip(_ r: RoundTrip.Request, _ profile: RouteProfile, _ router: Router) throws -> OfflineRoute? {
+    private func trip(_ r: RoundTrip.Request, _ profile: RouteProfile, _ router: Router,
+                      _ cancelled: () -> Bool) throws -> OfflineRoute? {
         var random = RoundTrip.Random(state: r.seed &* 7919 &+ 17)
         let heading = r.heading.map { $0 + random.within(20) } ?? random.within(180)
         let jitter = (0..<RoundTrip.corners(r)).map { _ in (angle: random.within(10), radius: 1 + random.within(0.12)) }
         var factor = RoundTrip.roadFactor, best: OfflineRoute?
         for _ in 0..<6 {
-            try Task.checkCancellation()
+            if cancelled() { throw CancellationError() }
             let corners = RoundTrip.layOut(r.start, perimeter: r.lengthM / factor, heading: heading, jitter: jitter)
             let stops = corners.compactMap { onRoad($0, profile, router) }
             guard !stops.isEmpty, let route = try withoutStubs([r.start] + stops + [r.start], profile, router, r) else {

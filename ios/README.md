@@ -64,8 +64,13 @@ maps are loaded from download.geofabrik.de only after a tap where it says so.
 
 `MapImporter` reads the PBF file on several threads and writes one file per region that `RouteGraph` maps into memory:
 junctions, roads with their length, bends, surface, limit and hazard, and the places on them. It keeps the road points of the
-region in memory while it reads, which is right for a German state and too much for a whole large country
-(`MapImporter.TooLarge`). Several regions are joined where they share OpenStreetMap junctions.
+region in memory while it reads, up to twice the size of the download. So `MapCatalog` offers a country by its states and
+these by their districts, and only the smallest parts are loaded; a region without parts that the phone's memory is too
+small for cannot be ticked. Any number of maps is loaded one after the other, and all of them are joined where they share
+OpenStreetMap junctions: Germany is 27 maps, 4.9 GB to download and 0.5 GB on the phone.
+
+Geofabrik's list has no sizes. `KawaNav/Resources/MapSizes.json` holds them in megabytes by region, as measured when the
+file was made (a HEAD request for each `pbf` address of `index-v1.json`); they are shown as approximate.
 
 ## Build
 
@@ -98,6 +103,6 @@ your own phone is not affected.
 ## Looking at the app without a bike
 
 Started with the launch arguments `-demo YES`, the app shows sample values instead of a bike and sends
-nothing (but with `-demoNav gpx` or `ride`, which asks Apple for a real route); `-tab 0`…`4` opens it on that tab, `-tab 1 -track YES` with the track display. The `iOS` workflow uses both to take a screenshot of each
+nothing (but with `-demoNav gpx` or `ride`, which asks Apple for a real route); `-tab 2 -demoMaps list` (or a country, `germany`) opens the offline maps with the list from Geofabrik; `-tab 0`…`4` opens it on that tab, `-tab 1 -track YES` with the track display. The `iOS` workflow uses both to take a screenshot of each
 tab on a simulator in both themes, uploads them as the artifact `ios-screenshots` and, for a push to
 `main`, puts them on the branch `screenshots-ios` (the Android ones are on `screenshots-android`).
