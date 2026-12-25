@@ -40,7 +40,7 @@ targets:
         CFBundleDocumentTypes:
           - CFBundleTypeName: GPX
             CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
+            LSHandlerRank: Default
             LSItemContentTypes: [com.topografix.gpx]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.topografix.gpx
