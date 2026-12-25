@@ -440,7 +440,7 @@ final class NavEngine: NSObject, ObservableObject {
     /// How the map looks while riding: the way ridden is up (not the phone's compass, which a pocket or a
     /// steel tank turns), the rider in the lower part, farther ahead the faster it goes.
     func view(at fix: CLLocation) -> (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double) {
-        let metres = 450 + 28 * max(0, min(45, fix.speed)), ahead = metres * 0.22, a = course * .pi / 180
+        let metres = 450 + 28 * max(0, min(45, fix.speed)), ahead = metres * 0.1, a = course * .pi / 180
         let c = fix.coordinate
         return (.init(latitude: c.latitude + ahead * cos(a) / 111_195,
                       longitude: c.longitude + ahead * sin(a) / (111_195 * max(0.1, cos(c.latitude * .pi / 180)))), metres, course, 45)

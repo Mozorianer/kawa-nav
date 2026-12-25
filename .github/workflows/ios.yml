@@ -37,5 +37,5 @@ jobs:
   screenshots:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15
+      runner: macos-latest
       screenshots: true
