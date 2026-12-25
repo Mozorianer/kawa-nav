@@ -2,7 +2,7 @@ import KawaNavCore
 import SwiftUI
 
 struct SettingsView: View {
-    @AppStorage(SurfaceCheck.key) private var gravel = false
+    @EnvironmentObject private var maps: OfflineMaps
     @EnvironmentObject private var bike: BikeSession
     @EnvironmentObject private var nav: NavEngine
     @EnvironmentObject private var rides: RideRecorder
@@ -33,22 +33,42 @@ struct SettingsView: View {
                     Text("Starts when the bike has been moving for ten seconds. A stop shorter than this, for fuel or a coffee, stays in the same ride. Do not swipe KawaNav out of the app switcher: iOS then no longer wakes it for the bike until you open it again.")
                 }
                 Section {
+                    NavigationLink { OfflineMapsView() } label: {
+                        LabeledContent("Offline maps", value: maps.maps.isEmpty ? String(localized: "None") : maps.maps.map(\.name).joined(separator: ", "))
+                            .lineLimit(1)
+                    }
                     Toggle("Spoken directions", isOn: $nav.speak)
                     Toggle("Avoid motorways", isOn: $nav.avoidHighways)
                     Toggle("Avoid toll roads", isOn: $nav.avoidTolls)
+                    Toggle("Avoid gravel", isOn: $nav.avoidGravel)
                     if !nav.recents.isEmpty {
                         Button("Clear recent places", role: .destructive) { nav.forgetRecents() }
                     }
                 } header: {
                     Text("Navigation")
+                } footer: {
+                    Text("Gravel can only be avoided where you have an offline map.")
+                }
+                Section {
+                    Picker("Announce bends", selection: $nav.warnBends) {
+                        Text("Never").tag(RoadAlerts.Bends.off)
+                        Text("Hairpins").tag(RoadAlerts.Bends.hairpins)
+                        Text("Hairpins and sharp bends").tag(RoadAlerts.Bends.sharp)
+                        Text("All bends").tag(RoadAlerts.Bends.all)
+                    }
+                    Toggle("Warn about hazards", isOn: $nav.warnHazards)
+                    Toggle("Bends on the dash", isOn: $nav.bendsOnDash)
+                } header: {
+                    Text("Warnings")
+                } footer: {
+                    Text("A bend you come at too fast is always announced, unless bends are off. Hazards are gravel, level crossings, bumps, cattle grids, fords, wild animals and falling rocks, as far as OpenStreetMap knows them; they need an offline map. Speed cameras are not shown: German law forbids it while riding.")
                 }
                 Section {
                     Toggle("Search and routes from Apple Maps", isOn: $nav.consent)
-                    Toggle("Check routes for gravel", isOn: $gravel)
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With the first switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. With the gravel check on, planned and imported routes also go to overpass-api.de, a server of the OpenStreetMap community, which sees them and your IP address. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
+                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches and the part of the map you look at go to Apple; where you have no offline map, also your position, your destinations, round trips and imported routes, to plan the way. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
                 }
                 Section {
                     Button("Show the log") { showLog = true }

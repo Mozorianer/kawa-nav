@@ -18,18 +18,20 @@ struct SavedPlace: Codable, Identifiable, Equatable {
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
 }
 
-/// KawaNav's navigation on iOS: a route from Apple Maps' directions service, followed with the
-/// phone's GPS, the next maneuver handed to the dash (through `DashArbiter`) and to CarPlay.
+/// KawaNav's navigation on iOS: a route followed with the phone's GPS, the next maneuver handed to the
+/// dash (through `DashArbiter`) and to CarPlay.
 ///
-/// On Android the arrows come from Google Maps' notification or from KawaNav's own offline router.
-/// iOS lets no app read another app's notifications, and the offline router is not ported yet, so
-/// the route comes from MapKit. That sends the start and the destination to Apple: nothing is
-/// searched or planned until the rider has agreed to it (`consent`), as with the map on Android.
+/// iOS lets no app read another app's notifications, so the arrows cannot come from Google Maps as on
+/// Android. Where the rider has loaded an offline map, KawaNav's own router works the way out on the phone;
+/// elsewhere it comes from MapKit. That sends the start and the destination to Apple, as a search does:
+/// nothing is searched or planned until the rider has agreed to it (`consent`).
 /// Main thread only.
 final class NavEngine: NSObject, ObservableObject {
 
     enum Phase: Equatable {
         case idle, planning, preview, navigating, arrived
+        /// Riding without a destination.
+        case free
     }
 
     /// Off the route by more than this, for this many fixes in a row: a new route is planned.
@@ -59,9 +61,24 @@ final class NavEngine: NSObject, ObservableObject {
     /// The round trip shown was planned from this, for another one like it.
     @Published var trip: RoundTrip.Request?
     @Published var planningTrip = false
-    /// What OpenStreetMap says about the surface of the route shown, nil when it is not asked.
-    @Published var surface: SurfaceState?
-    var surfacing: Task<Void, Never>?
+    /// What waits on the way shown or ridden.
+    @Published var report: RoadReport?
+    /// The next bend or hazard, to be seen; and the last one said.
+    @Published var notice: RoadAlerts.Notice?
+    @Published var spoken: RoadAlerts.Notice?
+    @Published var speedKmh: Int?
+    /// The road's speed limit, nil when it is not known.
+    @Published var limit: Int?
+    /// The way shown comes from the offline map.
+    @Published var isOffline = false
+    /// The route a stop on the way interrupts.
+    @Published var resume: Resume?
+    var alerts = RoadAlerts()
+    var looking: Task<Void, Never>?
+    /// The road ahead while riding without a destination.
+    var freePath: RouteGuide?
+    var freeAlong = 0.0
+    var lookingAhead = false
     var tripName: String?
     /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
@@ -70,6 +87,10 @@ final class NavEngine: NSObject, ObservableObject {
     private(set) var location: CLLocation? {
         didSet { if (location != nil) != located { located = location != nil } }
     }
+    /// Each fix, for the maps that go with the rider.
+    let fixes = PassthroughSubject<CLLocation, Never>()
+    /// The last course while moving: at a red light the map must not spin.
+    private var course = 0.0
     /// There is a position.
     @Published private(set) var located = false
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
@@ -89,12 +110,31 @@ final class NavEngine: NSObject, ObservableObject {
         didSet { UserDefaults.standard.set(avoidTolls, forKey: NavEngine.tollsKey) }
     }
 
+    /// Which roads an offline route takes to a place.
+    @Published var style = RouteProfile.Kind(rawValue: UserDefaults.standard.integer(forKey: "routeStyle")) ?? .fastest {
+        didSet { UserDefaults.standard.set(style.rawValue, forKey: "routeStyle") }
+    }
+    @Published var avoidGravel = UserDefaults.standard.object(forKey: "avoidGravel") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(avoidGravel, forKey: "avoidGravel") }
+    }
+    @Published var warnBends = RoadAlerts.Bends(rawValue: UserDefaults.standard.object(forKey: "warnBends") as? Int ?? 2) ?? .sharp {
+        didSet { UserDefaults.standard.set(warnBends.rawValue, forKey: "warnBends") }
+    }
+    @Published var warnHazards = UserDefaults.standard.object(forKey: "warnHazards") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(warnHazards, forKey: "warnHazards") }
+    }
+    @Published var bendsOnDash = UserDefaults.standard.bool(forKey: "bendsOnDash") {
+        didSet { UserDefaults.standard.set(bendsOnDash, forKey: "bendsOnDash") }
+    }
+
+    let maps: OfflineMaps
     private let manager = CLLocationManager()
     private let voice = AVSpeechSynthesizer()
     private let savedRoutes = SavedRoutes()
     private(set) var guide: RouteGuide?
     private var localSearch: MKLocalSearch?
-    var directions: MKDirections?
+    /// A way being asked for; one at a time.
+    var asking: Task<Void, Never>?
     /// Looks up the turns of an imported route.
     var checking: Task<Void, Never>?
     /// Where the ride joined the line (metres along it), and the way there.
@@ -108,7 +148,8 @@ final class NavEngine: NSObject, ObservableObject {
     private var watchers = 0
     var leftHandTraffic = false
 
-    override init() {
+    init(maps: OfflineMaps) {
+        self.maps = maps
         super.init()
         manager.delegate = self
         voice.delegate = self
@@ -150,7 +191,7 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     func restIfIdle() {
-        guard watchers == 0 && phase != .navigating && phase != .arrived else { return }
+        guard watchers == 0 && phase != .navigating && phase != .arrived && phase != .free else { return }
         manager.stopUpdatingLocation()
         location = nil // the next route must not start where the phone was then
     }
@@ -196,8 +237,13 @@ final class NavEngine: NSObject, ObservableObject {
         checking?.cancel()
         following = nil
         trip = nil
-        surface = nil
-        surfacing?.cancel()
+        resume = nil
+        if phase == .free { stop() }
+        calculate(to: place)
+    }
+
+    /// The way to the place; while navigating the ride goes on with it. `riding` sets off at once.
+    func calculate(to place: SavedPlace, riding: Bool = false) {
         guard let from = location else {
             waitingFor = place // goes on with the first fix
             error = String(localized: "Waiting for your position")
@@ -205,32 +251,44 @@ final class NavEngine: NSObject, ObservableObject {
             return
         }
         waitingFor = nil
-        directions?.cancel()
-        let d = MKDirections(request: request(from: NavEngine.core(from.coordinate), to: NavEngine.core(place.coordinate), asLine: false))
-        directions = d
-        let rerouting = phase == .navigating
+        asking?.cancel()
+        let rerouting = phase == .navigating || riding
         if !rerouting {
             phase = .planning
             manager.allowsBackgroundLocationUpdates = false // still on after an arrival
         }
         error = nil
-        d.calculate { [weak self] response, failure in
-            guard let self, self.directions === d else { return } // stopped, or another place chosen since
-            self.directions = nil
-            guard let route = response?.routes.first else {
-                self.error = failure?.localizedDescription ?? String(localized: "No route found")
+        leftHandTraffic = NavEngine.drivesLeft(place.country)
+        let course = from.speed > 3 && from.course >= 0 ? from.course : nil
+        asking = Task { @MainActor [weak self] in
+            let answer = await self?.ask(NavEngine.core(from.coordinate), NavEngine.core(place.coordinate), asLine: false, course: course)
+            guard let self, !Task.isCancelled else { return } // stopped, or another place chosen since
+            self.asking = nil
+            guard case .ways(let ways)? = answer, let way = ways.first else {
+                self.error = if case .none? = answer { String(localized: "No route found") } else {
+                    String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
+                }
                 if !rerouting { self.phase = .idle }
                 return
             }
-            self.leftHandTraffic = NavEngine.drivesLeft(place.country)
+            let guide = RouteGuide(steps: way.steps, leftHandTraffic: self.leftHandTraffic)
             self.destination = place
-            self.route = ShownRoute(route)
-            self.guide = RouteGuide(steps: NavEngine.steps(route), leftHandTraffic: self.leftHandTraffic)
+            self.isOffline = way.offline
+            self.route = ShownRoute(guide.path, distance: guide.length, time: way.seconds)
+            self.guide = guide
             self.offRoute = 0
             self.announcer = Announcer()
             self.progress = self.location.flatMap { self.guide?.progress(at: NavEngine.core($0.coordinate)) }
+            self.lookAhead(guide.path, turns: guide.maneuvers)
             if !rerouting { self.phase = .preview }
+            if riding { self.setOff() }
         }
+    }
+
+    /// The same place again, after a change of what the roads should be like.
+    func planAgain() {
+        guard phase == .preview, following == nil, let destination else { return }
+        calculate(to: destination)
     }
 
     func start() {
@@ -253,6 +311,7 @@ final class NavEngine: NSObject, ObservableObject {
         if phase != .navigating { setOff() }
         route = shown
         progress = location.flatMap { guide?.progress(at: NavEngine.core($0.coordinate)) }
+        lookAhead(g.path, turns: g.maneuvers)
     }
 
     func fail(_ text: String) { error = text }
@@ -269,8 +328,8 @@ final class NavEngine: NSObject, ObservableObject {
         savedRoutes.delete(route)
     }
 
-    private func setOff() {
-        phase = .navigating
+    func setOff(_ ride: Phase = .navigating) {
+        phase = ride
         if manager.authorizationStatus == .authorizedAlways || manager.authorizationStatus == .authorizedWhenInUse {
             manager.allowsBackgroundLocationUpdates = true
             manager.pausesLocationUpdatesAutomatically = false
@@ -279,14 +338,15 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     func stop() {
-        directions?.cancel()
-        directions = nil
+        asking?.cancel()
+        asking = nil
+        resume = nil
+        isOffline = false
+        forgetRoad()
         checking?.cancel()
         following = nil
         trip = nil
         planningTrip = false
-        surface = nil
-        surfacing?.cancel()
         waitingFor = nil
         ending?.cancel()
         error = nil
@@ -317,13 +377,22 @@ final class NavEngine: NSObject, ObservableObject {
     // MARK: following the route
 
     private func follow(_ fix: CLLocation) {
-        guard phase == .navigating, var g = guide, fix.horizontalAccuracy <= NavEngine.usableAccuracyM,
+        guard fix.horizontalAccuracy <= NavEngine.usableAccuracyM,
               -fix.timestamp.timeIntervalSinceNow < NavEngine.usableAge else { return }
+        if phase == .free { followFree(fix) }
+        guard phase == .navigating, var g = guide else { return }
         let p = g.progress(at: NavEngine.core(fix.coordinate))
         guide = g
         progress = p
-        if p.arrived {
+        if p.arrived && asking == nil {
+            if resume != nil {
+                // a stop on the way, for petrol: the route goes on from there
+                say(String(localized: "You have arrived"))
+                _ = goOn()
+                return
+            }
             phase = .arrived
+            notice = nil
             say(String(localized: "You have arrived"))
             let end = DispatchWorkItem { [weak self] in
                 if self?.phase == .arrived { self?.stop() }
@@ -335,11 +404,13 @@ final class NavEngine: NSObject, ObservableObject {
         // off the route for a while: plan again from here
         offRoute = p.offRouteM > NavEngine.offRouteM ? offRoute + 1 : 0
         // (one request at a time: a slow one is waited for, not replaced)
-        if offRoute >= NavEngine.offRouteFixes, directions == nil, let destination {
+        if offRoute >= NavEngine.offRouteFixes, asking == nil, let destination {
             offRoute = 0
-            if following != nil { joinLine(back: true) } else { plan(to: destination) }
+            if following != nil { joinLine(back: true) } else { calculate(to: destination) }
             return
         }
+        // (the maneuver's own sentence comes first)
+        watchRoad(fix, at: p.alongM, turnAt: p.next?.at ?? .infinity)
         if let next = p.next, !next.instruction.isEmpty {
             switch announcer.call(at: next.at, distance: p.distanceToNextM, speed: fix.speed) {
             case .ahead(let metres): say(String(localized: "In \(metres) metres: \(next.instruction)"))
@@ -349,7 +420,7 @@ final class NavEngine: NSObject, ObservableObject {
         }
     }
 
-    private func say(_ text: String) {
+    func say(_ text: String) {
         guard speak else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
@@ -360,6 +431,15 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     // MARK: helpers
+
+    /// How the map looks while riding: the way ridden is up (not the phone's compass, which a pocket or a
+    /// steel tank turns), the rider in the lower part, farther ahead the faster it goes.
+    func view(at fix: CLLocation) -> (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double) {
+        let metres = 450 + 28 * max(0, min(45, fix.speed)), ahead = metres * 0.22, a = course * .pi / 180
+        let c = fix.coordinate
+        return (.init(latitude: c.latitude + ahead * cos(a) / 111_195,
+                      longitude: c.longitude + ahead * sin(a) / (111_195 * max(0.1, cos(c.latitude * .pi / 180)))), metres, course, 45)
+    }
 
     /// `asLine`: a piece of an imported route, whose roads are the rider's choice already.
     func request(from a: Coordinate, to b: Coordinate, asLine: Bool) -> MKDirections.Request {
@@ -412,7 +492,9 @@ extension NavEngine: CLLocationManagerDelegate {
         guard let fix = locations.last, fix.horizontalAccuracy >= 0,
               -fix.timestamp.timeIntervalSinceNow < NavEngine.staleAge else { return }
         location = fix
-        if let place = waitingFor { plan(to: place) }
+        if fix.course >= 0 && fix.speed > 1.5 { course = fix.course }
+        fixes.send(fix)
+        if let place = waitingFor { calculate(to: place) }
         follow(fix)
     }
 

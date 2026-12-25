@@ -5,6 +5,8 @@ import Foundation
 /// far, KawaNav's own navigation: iOS gives an app no way to read another app's notifications, so
 /// Google Maps' directions cannot be passed on as on Android.
 public enum DashArbiter {
+    /// While navigating a bend is shown this close at most, and only when it starts this clearly before the maneuver.
+    static let navBendShowM = 300.0, navBendBeforeManeuverM = 50.0
 
     /// One frame's content: a turn id (`KawaProtocol.turnNames`) and its distance in metres.
     public struct Output: Equatable {
@@ -47,18 +49,28 @@ public enum DashArbiter {
     public struct Inputs {
         /// KawaNav's own navigation while it runs, else nil.
         public var nav: Nav?
+        /// The next bend, when bends go on the dash: its turn id and the metres to it.
+        public var bend: (turn: Int, metres: Double)?
 
-        public init(nav: Nav? = nil) {
+        public init(nav: Nav? = nil, bend: (turn: Int, metres: Double)? = nil) {
             self.nav = nav
+            self.bend = bend
         }
     }
 
     /// The frame for the dash this second, or nil for nothing (the dash is then cleared).
     public static func decide(_ input: Inputs) -> Output? {
-        guard let nav = input.nav else { return nil }
+        guard let nav = input.nav else {
+            // free ride: the bends of the road ahead
+            return input.bend.map { Output(turn: $0.turn, distanceM: roundDistance($0.metres), source: "Curve") }
+        }
         if nav.turn == KawaProtocol.turnNone { return nil }
         if nav.arrived {
             return Output(turn: KawaProtocol.turnDestination, distanceM: 0, source: "Nav")
+        }
+        // a bend on the way to the maneuver, clearly before it
+        if let bend = input.bend, bend.metres <= navBendShowM, bend.metres <= nav.distanceM - navBendBeforeManeuverM {
+            return Output(turn: bend.turn, distanceM: roundDistance(bend.metres), source: "Curve")
         }
         return Output(turn: nav.turn, distanceM: roundDistance(nav.distanceM), source: "Nav")
     }

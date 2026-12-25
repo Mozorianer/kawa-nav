@@ -7,7 +7,6 @@ struct RoundTripView: View {
     /// Not observed: the form must not be drawn anew while a menu is open.
     let nav: NavEngine
     @State private var located = false
-    @AppStorage(SurfaceCheck.key) private var noGravel = false
     @FocusState private var typing: Bool
     @Environment(\.dismiss) private var dismiss
     @AppStorage("tripKm") private var km = 120.0
@@ -24,6 +23,7 @@ struct RoundTripView: View {
     var body: some View {
         NavigationStack {
             Form {
+                OfflineMapsHint()
                 Section("Starting point") {
                     choice("My position", "location.fill", chosen: place == nil) { place = nil }
                     if let place { choice(verbatim: place.name ?? "", "mappin", chosen: true) {} }
@@ -61,12 +61,7 @@ struct RoundTripView: View {
                     }
                     .pickerStyle(.segmented)
                 } header: { Text("Roads") } footer: {
-                    Text("Winding compares several of Apple's routes and takes the one with the most bends, without motorways where possible.")
-                }
-                Section {
-                    Toggle("Avoid gravel", isOn: $noGravel)
-                } footer: {
-                    Text("Apple does not say how a road is paved, OpenStreetMap does. With this on, planned and imported routes go to overpass-api.de, a server of the OpenStreetMap community, which sees the route and your IP address. Roads nobody has described there stay unknown.")
+                    Text("With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel.")
                 }
                 Section("Direction") {
                     CompassPicker(heading: $heading).frame(maxWidth: .infinity)

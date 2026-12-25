@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ in %lld metres": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ in %2$lld Metern"
+          }
+        }
+      }
+    },
     "%@ not paved, orange on the map": {
       "localizations": {
         "de": {
@@ -31,12 +41,42 @@
         }
       }
     },
+    "%@, loaded %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, geladen am %2$@"
+          }
+        }
+      }
+    },
+    "%lld hairpins, %lld sharp bends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Kehren, %2$lld scharfe Kurven"
+          }
+        }
+      }
+    },
     "%lld turns on the route": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld Abbiegungen auf der Route"
+          }
+        }
+      }
+    },
+    "A bend you come at too fast is always announced, unless bends are off. Hazards are gravel, level crossings, bumps, cattle grids, fords, wild animals and falling rocks, as far as OpenStreetMap knows them; they need an offline map. Speed cameras are not shown: German law forbids it while riding.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Kurve, auf die du zu schnell zufährst, wird immer angesagt, außer Kurven sind ausgeschaltet. Gefahren sind Schotter, Bahnübergänge, Bodenschwellen, Weideroste, Furten, Wildwechsel und Steinschlag, soweit OpenStreetMap sie kennt; dafür braucht es eine Offline-Karte. Blitzer werden nicht angezeigt: Das ist in Deutschland während der Fahrt verboten."
           }
         }
       }
@@ -81,6 +121,26 @@
         }
       }
     },
+    "All bends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Kurven"
+          }
+        }
+      }
+    },
+    "All regions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Regionen"
+          }
+        }
+      }
+    },
     "Allow Always": {
       "localizations": {
         "de": {
@@ -97,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth erlauben"
+          }
+        }
+      }
+    },
+    "Announce bends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurven ansagen"
           }
         }
       }
@@ -131,16 +201,6 @@
         }
       }
     },
-    "Apple does not say how a road is paved, OpenStreetMap does. With this on, planned and imported routes go to overpass-api.de, a server of the OpenStreetMap community, which sees the route and your IP address. Roads nobody has described there stay unknown.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple verrät den Straßenbelag nicht, OpenStreetMap schon. Ist das an, gehen geplante und importierte Routen an overpass-api.de, einen Server der OpenStreetMap-Gemeinschaft, der die Route und deine IP-Adresse sieht. Straßen, die dort niemand beschrieben hat, bleiben unbekannt."
-          }
-        }
-      }
-    },
     "Apple Maps cannot be reached. Try again with a better connection.": {
       "localizations": {
         "de": {
@@ -167,6 +227,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sofort"
+          }
+        }
+      }
+    },
+    "At the roundabout, take exit %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Kreisverkehr die %lld. Ausfahrt nehmen"
+          }
+        }
+      }
+    },
+    "At the roundabout, take exit %lld onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Kreisverkehr die %1$lld. Ausfahrt nehmen: %2$@"
           }
         }
       }
@@ -231,12 +311,52 @@
         }
       }
     },
+    "Bad road surface": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlechte Straße"
+          }
+        }
+      }
+    },
     "Battery": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Batterie"
+          }
+        }
+      }
+    },
+    "Bend left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linkskurve"
+          }
+        }
+      }
+    },
+    "Bend right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtskurve"
+          }
+        }
+      }
+    },
+    "Bends on the dash": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurven im Cockpit"
           }
         }
       }
@@ -261,6 +381,16 @@
         }
       }
     },
+    "Cattle grid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiderost"
+          }
+        }
+      }
+    },
     "Change on the map": {
       "localizations": {
         "de": {
@@ -281,12 +411,12 @@
         }
       }
     },
-    "Check routes for gravel": {
+    "Choose a region": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routen auf Schotter prüfen"
+            "value": "Region auswählen"
           }
         }
       }
@@ -317,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letzte Ziele löschen"
+          }
+        }
+      }
+    },
+    "Cobblestones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfsteinpflaster"
           }
         }
       }
@@ -371,6 +511,16 @@
         }
       }
     },
+    "Delete map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte löschen"
+          }
+        }
+      }
+    },
     "Delete ride": {
       "localizations": {
         "de": {
@@ -387,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route löschen"
+          }
+        }
+      }
+    },
+    "Delete this map?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Karte löschen?"
           }
         }
       }
@@ -427,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Richtung"
+          }
+        }
+      }
+    },
+    "Directions without a network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation ohne Netz"
           }
         }
       }
@@ -511,6 +681,36 @@
         }
       }
     },
+    "Falling rocks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steinschlag"
+          }
+        }
+      }
+    },
+    "Fill up at %@, after %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanken: %1$@, nach %2$@"
+          }
+        }
+      }
+    },
+    "Ford": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furt"
+          }
+        }
+      }
+    },
     "Forget this bike": {
       "localizations": {
         "de": {
@@ -571,12 +771,82 @@
         }
       }
     },
+    "Get better routes with an offline map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bessere Routen mit Offline-Karte"
+          }
+        }
+      }
+    },
     "Goes on when the bike is switched on again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Geht weiter, sobald das Motorrad wieder an ist."
+          }
+        }
+      }
+    },
+    "Gravel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schotter"
+          }
+        }
+      }
+    },
+    "Gravel can only be avoided where you have an offline map.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schotter lässt sich nur dort meiden, wo du eine Offline-Karte hast."
+          }
+        }
+      }
+    },
+    "Hairpin left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehre links"
+          }
+        }
+      }
+    },
+    "Hairpin right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehre rechts"
+          }
+        }
+      }
+    },
+    "Hairpins": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehren"
+          }
+        }
+      }
+    },
+    "Hairpins and sharp bends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kehren und scharfe Kurven"
           }
         }
       }
@@ -631,6 +901,16 @@
         }
       }
     },
+    "Just ride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfach fahren"
+          }
+        }
+      }
+    },
     "KawaNav": {
       "localizations": {
         "de": {
@@ -651,12 +931,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With the first switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. With the gravel check on, planned and imported routes also go to overpass-api.de, a server of the OpenStreetMap community, which sees them and your IP address. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches and the part of the map you look at go to Apple; where you have no offline map, also your position, your destinations, round trips and imported routes, to plan the way. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist der erste Schalter an, gehen deine Suchen, dein Standort, deine Ziele, Rundkurse und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Ist die Schotterprüfung an, gehen geplante und importierte Routen außerdem an overpass-api.de, einen Server der OpenStreetMap-Gemeinschaft, der sie und deine IP-Adresse sieht. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
+            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Handy. Ist dieser Schalter an, gehen deine Suchen und der angesehene Kartenausschnitt an Apple; wo du keine Offline-Karte hast, auch deine Position, deine Ziele, Rundkurse und importierte Routen, um den Weg zu planen. Beim Laden einer Offline-Karte sieht download.geofabrik.de deine IP-Adresse und die Region. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Handy."
           }
         }
       }
@@ -677,6 +957,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "KawaNav braucht ein Cockpit, das die Abbiegehinweise von Rideology anzeigt."
+          }
+        }
+      }
+    },
+    "Keep left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links halten"
+          }
+        }
+      }
+    },
+    "Keep left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links halten: %@"
+          }
+        }
+      }
+    },
+    "Keep right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts halten"
+          }
+        }
+      }
+    },
+    "Keep right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts halten: %@"
           }
         }
       }
@@ -741,12 +1061,32 @@
         }
       }
     },
+    "Level crossing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahnübergang"
+          }
+        }
+      }
+    },
     "Live": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Live"
+          }
+        }
+      }
+    },
+    "Loading, %@ so far": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen, bisher %@"
           }
         }
       }
@@ -771,16 +1111,6 @@
         }
       }
     },
-    "Looking for gravel…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suche nach Schotter …"
-          }
-        }
-      }
-    },
     "Looking for your bike…": {
       "localizations": {
         "de": {
@@ -801,12 +1131,22 @@
         }
       }
     },
-    "max. %lld km/h": {
+    "Merge": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "max. %lld km/h"
+            "value": "Einfädeln"
+          }
+        }
+      }
+    },
+    "Merge onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfädeln: %@"
           }
         }
       }
@@ -851,6 +1191,26 @@
         }
       }
     },
+    "NE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NO"
+          }
+        }
+      }
+    },
+    "NW": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NW"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -871,12 +1231,12 @@
         }
       }
     },
-    "NE": {
+    "Never": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NO"
+            "value": "Nie"
           }
         }
       }
@@ -961,6 +1321,16 @@
         }
       }
     },
+    "None": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
     "None found": {
       "localizations": {
         "de": {
@@ -1021,16 +1391,6 @@
         }
       }
     },
-    "NW": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NW"
-          }
-        }
-      }
-    },
     "Odometer": {
       "localizations": {
         "de": {
@@ -1051,6 +1411,16 @@
         }
       }
     },
+    "Offline maps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Karten"
+          }
+        }
+      }
+    },
     "Older Kawasaki dash: not supported": {
       "localizations": {
         "de": {
@@ -1067,6 +1437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jetzt im Cockpit"
+          }
+        }
+      }
+    },
+    "On this phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Handy"
           }
         }
       }
@@ -1127,6 +1507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fünfeck"
+          }
+        }
+      }
+    },
+    "Petrol station": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tankstelle"
           }
         }
       }
@@ -1211,12 +1601,32 @@
         }
       }
     },
+    "Range %lld km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reichweite %lld km"
+          }
+        }
+      }
+    },
     "Read %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gelesen %@"
+          }
+        }
+      }
+    },
+    "Reading the roads… Keep KawaNav open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen werden eingelesen… KawaNav offen lassen."
           }
         }
       }
@@ -1351,6 +1761,16 @@
         }
       }
     },
+    "Roads change: load a region again now and then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen ändern sich: Lade eine Region ab und zu neu."
+          }
+        }
+      }
+    },
     "Round trip": {
       "localizations": {
         "de": {
@@ -1411,22 +1831,32 @@
         }
       }
     },
-    "rpm": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "U/min"
-          }
-        }
-      }
-    },
     "S": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "S"
+          }
+        }
+      }
+    },
+    "SE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SO"
+          }
+        }
+      }
+    },
+    "SW": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SW"
           }
         }
       }
@@ -1461,22 +1891,22 @@
         }
       }
     },
-    "SE": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SO"
-          }
-        }
-      }
-    },
     "Search": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Suchen"
+          }
+        }
+      }
+    },
+    "Search a region": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region suchen"
           }
         }
       }
@@ -1541,6 +1971,26 @@
         }
       }
     },
+    "Sharp bend left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharfe Linkskurve"
+          }
+        }
+      }
+    },
+    "Sharp bend right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharfe Rechtskurve"
+          }
+        }
+      }
+    },
     "Sharp left": {
       "localizations": {
         "de": {
@@ -1551,12 +2001,32 @@
         }
       }
     },
+    "Sharp left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharf links: %@"
+          }
+        }
+      }
+    },
     "Sharp right": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Scharf rechts"
+          }
+        }
+      }
+    },
+    "Sharp right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scharf rechts: %@"
           }
         }
       }
@@ -1587,6 +2057,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protokoll anzeigen"
+          }
+        }
+      }
+    },
+    "Slight left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht links"
+          }
+        }
+      }
+    },
+    "Slight left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht links: %@"
+          }
+        }
+      }
+    },
+    "Slight right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht rechts"
+          }
+        }
+      }
+    },
+    "Slight right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht rechts: %@"
+          }
+        }
+      }
+    },
+    "Slippery road": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rutschgefahr"
+          }
+        }
+      }
+    },
+    "Slow down": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsamer"
+          }
+        }
+      }
+    },
+    "Slow down: %@ in %lld metres": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsamer: %1$@ in %2$lld Metern"
           }
         }
       }
@@ -1627,6 +2167,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geschwindigkeit"
+          }
+        }
+      }
+    },
+    "Speed bump": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bodenschwelle"
+          }
+        }
+      }
+    },
+    "Speed limit %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempolimit %lld"
+          }
+        }
+      }
+    },
+    "Speed limits and petrol stations on the way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempolimits und Tankstellen unterwegs"
           }
         }
       }
@@ -1701,16 +2271,6 @@
         }
       }
     },
-    "SW": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SW"
-          }
-        }
-      }
-    },
     "Switch the ignition on and pair the bike once.": {
       "localizations": {
         "de": {
@@ -1741,6 +2301,86 @@
         }
       }
     },
+    "Take the exit on the left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausfahrt links nehmen"
+          }
+        }
+      }
+    },
+    "Take the exit on the left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausfahrt links nehmen: %@"
+          }
+        }
+      }
+    },
+    "Take the exit on the right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausfahrt rechts nehmen"
+          }
+        }
+      }
+    },
+    "Take the exit on the right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausfahrt rechts nehmen: %@"
+          }
+        }
+      }
+    },
+    "Take the ramp on the left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links auffahren"
+          }
+        }
+      }
+    },
+    "Take the ramp on the left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links auffahren: %@"
+          }
+        }
+      }
+    },
+    "Take the ramp on the right": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts auffahren"
+          }
+        }
+      }
+    },
+    "Take the ramp on the right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts auffahren: %@"
+          }
+        }
+      }
+    },
     "Tap a point to move it or take it out. Tap a road to lead the route along there.": {
       "localizations": {
         "de": {
@@ -1751,12 +2391,32 @@
         }
       }
     },
-    "The surface could not be checked.": {
+    "The list and the maps come from download.geofabrik.de, which sees your IP address and the region you load. A region is often several hundred megabytes: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Belag konnte nicht geprüft werden."
+            "value": "Die Liste und die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladene Region. Eine Region hat oft mehrere hundert Megabyte: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
+          }
+        }
+      }
+    },
+    "The list of maps could not be loaded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kartenliste konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "The map could not be read. Try again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte konnte nicht gelesen werden. Versuche es später noch einmal."
           }
         }
       }
@@ -1767,6 +2427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Werte erscheinen, sobald das Motorrad einmal verbunden war."
+          }
+        }
+      }
+    },
+    "There is not enough free space on the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Handy ist nicht genug Platz frei."
           }
         }
       }
@@ -1801,6 +2471,16 @@
         }
       }
     },
+    "This region is too large for the phone. Choose a part of it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Region ist zu groß für das Handy. Wähle einen Teil davon."
+          }
+        }
+      }
+    },
     "Throttle": {
       "localizations": {
         "de": {
@@ -1821,12 +2501,12 @@
         }
       }
     },
-    "To search a place and plan a route, KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. Nothing else leaves the phone, and nothing is sent before you agree.": {
+    "To search a place and plan a route, KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. With an offline map, routes are worked out on the phone and only searches and the map view go to Apple. Nothing is sent before you agree.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
+            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deine Position, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Mit einer Offline-Karte werden Routen auf dem Handy berechnet, und nur Suchen und der Kartenausschnitt gehen an Apple. Vor deiner Zustimmung wird nichts gesendet."
           }
         }
       }
@@ -1901,6 +2581,16 @@
         }
       }
     },
+    "Turn left onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links abbiegen: %@"
+          }
+        }
+      }
+    },
     "Turn on Bluetooth": {
       "localizations": {
         "de": {
@@ -1921,6 +2611,16 @@
         }
       }
     },
+    "Turn right onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts abbiegen: %@"
+          }
+        }
+      }
+    },
     "Turn round": {
       "localizations": {
         "de": {
@@ -1937,6 +2637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Very winding": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr kurvig"
           }
         }
       }
@@ -1981,6 +2691,36 @@
         }
       }
     },
+    "Warn about hazards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor Gefahren warnen"
+          }
+        }
+      }
+    },
+    "Warnings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen"
+          }
+        }
+      }
+    },
+    "Warnings before gravel, level crossings, bumps and more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnungen vor Schotter, Bahnübergängen, Bodenschwellen und mehr"
+          }
+        }
+      }
+    },
     "West": {
       "localizations": {
         "de": {
@@ -2001,6 +2741,26 @@
         }
       }
     },
+    "Where you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Wild animals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildwechsel"
+          }
+        }
+      }
+    },
     "Winding": {
       "localizations": {
         "de": {
@@ -2011,12 +2771,32 @@
         }
       }
     },
-    "Winding compares several of Apple's routes and takes the one with the most bends, without motorways where possible.": {
+    "Winding roads without gravel, hazards, speed limits": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurvenreich vergleicht mehrere Routen von Apple und nimmt die mit den meisten Kurven, möglichst ohne Autobahn."
+            "value": "Kurvige Straßen ohne Schotter, Gefahren, Tempolimits"
+          }
+        }
+      }
+    },
+    "Winding routes and round trips, worked out on the phone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurvige Routen und Rundkurse, auf dem Handy berechnet"
+          }
+        }
+      }
+    },
+    "With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einer Offline-Karte der Region sucht KawaNav selbst nach kurvigen, befestigten Straßen. Ohne sie vergleicht es mehrere Routen von Apple, und über Schotter ist nichts bekannt."
           }
         }
       }
@@ -2047,6 +2827,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Motorrad"
+          }
+        }
+      }
+    },
+    "Your tank does not reach a petrol station on this route: fill up first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Tank reicht bis zu keiner Tankstelle an dieser Route: vorher tanken."
+          }
+        }
+      }
+    },
+    "max. %lld km/h": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max. %lld km/h"
+          }
+        }
+      }
+    },
+    "rpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "U/min"
           }
         }
       }

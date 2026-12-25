@@ -8,11 +8,13 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     let bike = BikeSession()
-    let nav = NavEngine()
+    let maps = OfflineMaps()
+    let nav: NavEngine
     let rides: RideRecorder
     private var timer: Timer?
 
     private init() {
+        nav = NavEngine(maps: maps)
         rides = RideRecorder(bike: bike)
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
@@ -21,7 +23,7 @@ final class AppModel: ObservableObject {
     }
 
     private func tick() {
-        bike.tick(DashArbiter.decide(.init(nav: nav.dashNav)))
+        bike.tick(DashArbiter.decide(.init(nav: nav.dashNav, bend: nav.dashBend)))
         rides.tick()
     }
 }
@@ -37,6 +39,7 @@ struct KawaNavApp: App {
                 .environmentObject(model.bike)
                 .environmentObject(model.nav)
                 .environmentObject(model.rides)
+                .environmentObject(model.maps)
                 .tint(Theme.accentText)
         }
     }

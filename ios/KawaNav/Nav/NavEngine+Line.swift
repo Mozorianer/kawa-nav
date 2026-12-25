@@ -39,49 +39,23 @@ extension NavEngine {
         if consent && phase != .navigating { open(route) }
     }
 
-    /// Places without the road between them: Apple's way from each to the next.
+    /// Places without the road between them: the way from each to the next.
     private func connect(_ places: [Coordinate], name: String) {
         checking?.cancel()
         checking = Task { @MainActor [weak self] in
             var line: [Coordinate] = []
             for (a, b) in zip(places, places.dropFirst()) {
-                guard case .ways(let ways)? = await self?.ask(a, b), let route = ways.first, !Task.isCancelled else {
+                guard case .ways(let ways)? = await self?.ask(a, b, asLine: true), let way = ways.first, !Task.isCancelled else {
                     self?.fail(String(localized: "No route found"))
                     return
                 }
-                line += NavEngine.coordinates(of: route.polyline)
+                line += way.path
             }
             self?.add(name: name, line: line)
         }
     }
 
     // MARK: the turns
-
-    private enum Answer {
-        case ways([MKRoute]), none, offline
-    }
-
-    private func ask(_ a: Coordinate, _ b: Coordinate) async -> Answer {
-        await ask(request(from: a, to: b, asLine: true))
-    }
-
-    private func ask(_ request: MKDirections.Request) async -> Answer {
-        for _ in 0..<6 {
-            do {
-                let response = try await MKDirections(request: request).calculate()
-                return response.routes.isEmpty ? .none : .ways(response.routes)
-            } catch let error as MKError where error.code == .loadingThrottled {
-                // Apple answers about fifty a minute
-                try? await Task.sleep(for: .seconds(15))
-                if Task.isCancelled { return .offline }
-            } catch let error as MKError where error.code == .directionsNotFound {
-                return .none
-            } catch {
-                return .offline
-            }
-        }
-        return .offline
-    }
 
     /// Looks the open pieces of the route up, one after the other. Without the network it stops; opening
     /// the route again goes on.
@@ -92,10 +66,13 @@ extension NavEngine {
             while let self, !Task.isCancelled, let route = self.following, route.id == id,
                   let leg = route.line.open.first {
                 let (a, b) = route.line.ends(of: leg)
-                let answer = await self.ask(a, b)
+                let answer = await self.ask(a, b, asLine: true)
+                var fast = false
                 guard !Task.isCancelled, var now = self.following, now.id == id else { return }
                 switch answer {
-                case .ways(let ways): now.line.apply(NavEngine.steps(ways[0]), seconds: ways[0].expectedTravelTime, leftHandTraffic: self.leftHandTraffic)
+                case .ways(let ways):
+                    now.line.apply(ways[0].steps, seconds: ways[0].seconds, leftHandTraffic: self.leftHandTraffic)
+                    fast = ways[0].offline
                 case .none: now.line.giveUp()
                 case .offline: return
                 }
@@ -103,8 +80,8 @@ extension NavEngine {
                 if now.line.open.isEmpty {
                     if self.isSaved(now) { self.store(now) }
                     self.turnsKnown()
-                } else {
-                    try? await Task.sleep(for: .seconds(1.2))
+                } else if !fast {
+                    try? await Task.sleep(for: .seconds(1.2)) // Apple answers about fifty a minute
                 }
             }
         }
@@ -123,19 +100,16 @@ extension NavEngine {
         wish.leftHandTraffic = NavEngine.drivesLeft(nil)
         let trip = wish
         checking = Task { @MainActor [weak self] in
-            var line: LineRoute?, offline = false, unpaved: [Surface.Stretch]?
-            do {
-                let trips = try await RoundTrip.trips(trip) { a, b in try await self?.ways(a, b, for: trip) ?? [] }
-                line = trips.first
-                if SurfaceCheck.wanted {
-                    // the best trip without gravel, else the one with the least of it
-                    for t in trips.prefix(3) {
-                        guard let s = await SurfaceCheck.stretches(of: t) else { break }
-                        if unpaved == nil || SurfaceCheck.metres(s) < SurfaceCheck.metres(unpaved!) { (line, unpaved) = (t, s) }
-                        if SurfaceCheck.metres(s) < 200 { break }
-                    }
-                }
-            } catch { offline = true }
+            var line: LineRoute?, offline = false
+            // on the phone's own roads when there are some around the start, else on Apple's
+            let own = self?.offline(trip.start), tolls = self?.avoidTolls ?? false, motorways = self?.avoidHighways ?? false
+            if let own { line = try? await NavEngine.beside { try own.trip(trip, avoidTolls: tolls, avoidMotorways: motorways) } }
+            let isOwn = line != nil
+            if line == nil && !Task.isCancelled {
+                do {
+                    line = try await RoundTrip.plan(trip) { a, b in try await self?.ways(a, b, for: trip) ?? [] }
+                } catch { offline = true }
+            }
             guard let self, !Task.isCancelled else { return }
             self.planningTrip = false
             self.phase = .idle
@@ -147,7 +121,8 @@ extension NavEngine {
             }
             let km = Format.distance(line.length)
             let title = name.map { String(localized: "Round trip \(km), \($0)") } ?? String(localized: "Round trip \(km)")
-            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line), surface: unpaved)
+            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line))
+            self.isOffline = isOwn
             self.trip = trip
             self.tripName = name
         }
@@ -170,7 +145,7 @@ extension NavEngine {
         if trip.roads != .quick { r.highwayPreference = .avoid }
         switch await ask(r) {
         case .ways(let ways):
-            return ways.map { .init(steps: NavEngine.steps($0), seconds: $0.expectedTravelTime, leftHandTraffic: trip.leftHandTraffic) }
+            return ways.map { .init(steps: $0.steps, seconds: $0.seconds, leftHandTraffic: trip.leftHandTraffic) }
         case .none: return []
         case .offline: throw Offline()
         }
@@ -207,8 +182,8 @@ extension NavEngine {
     func ways(along stops: [Coordinate]) async -> [RoundTrip.Way]? {
         var ways: [RoundTrip.Way] = []
         for (a, b) in zip(stops, stops.dropFirst()) {
-            guard case .ways(let answer) = await ask(a, b) else { return nil }
-            ways.append(.init(steps: NavEngine.steps(answer[0]), seconds: answer[0].expectedTravelTime,
+            guard case .ways(let answer) = await ask(a, b, asLine: true) else { return nil }
+            ways.append(.init(steps: answer[0].steps, seconds: answer[0].seconds,
                               leftHandTraffic: leftHandTraffic))
         }
         return ways
@@ -245,7 +220,7 @@ extension NavEngine {
     // MARK: riding it
 
     /// Shows the route; `start()` rides it.
-    func open(_ route: SavedRoute, surface known: [Surface.Stretch]? = nil) {
+    func open(_ route: SavedRoute) {
         guard consent, phase != .navigating, let end = route.line.path.last else { return }
         stop()
         following = route
@@ -255,25 +230,17 @@ extension NavEngine {
         self.route = ShownRoute(route.line.path, distance: route.line.length, time: route.line.travelTime)
         phase = .preview
         startLocating()
+        lookAhead(route.line.path, turns: route.line.maneuvers)
         check()
-        if let known { surface = .known(known) } else { lookAtSurface() }
-    }
-
-    /// Asks OpenStreetMap for gravel on the route shown, when the rider wants that.
-    private func lookAtSurface() {
-        guard SurfaceCheck.wanted, let route = following else { return }
-        surface = .checking
-        surfacing = Task { @MainActor [weak self] in
-            let s = await SurfaceCheck.stretches(of: route.line)
-            guard let self, !Task.isCancelled, self.following?.id == route.id else { return }
-            self.surface = s.map(SurfaceState.known) ?? .failed
-        }
     }
 
     /// The turns are all known: into the preview, or into the ride going on.
     private func turnsKnown() {
         guard let line = following?.line else { return }
-        if phase == .preview { route = route?.taking(line.travelTime) }
+        if phase == .preview {
+            route = route?.taking(line.travelTime)
+            lookAhead(line.path, turns: line.maneuvers)
+        }
         guard phase == .navigating, let p = progress else { return }
         if p.alongM > approachM {
             ride(line, from: riddenOnLine, approach: [])
@@ -283,7 +250,7 @@ extension NavEngine {
     }
 
     /// How far along the line the rider is.
-    private var riddenOnLine: Double {
+    var riddenOnLine: Double {
         max(joinedAt, joinedAt + (progress?.alongM ?? 0) - approachM)
     }
 
@@ -301,18 +268,18 @@ extension NavEngine {
             ride(line, from: join.at, approach: [])
             return
         }
-        directions?.cancel()
-        let d = MKDirections(request: request(from: here, to: line.point(at: join.at), asLine: false))
-        directions = d
+        asking?.cancel()
         error = nil
-        d.calculate { [weak self] response, failure in
-            guard let self, self.directions === d, let line = self.following?.line else { return }
-            self.directions = nil
-            guard let way = response?.routes.first else {
-                self.fail(failure?.localizedDescription ?? String(localized: "No route found"))
+        let course = location.flatMap { $0.speed > 3 && $0.course >= 0 ? $0.course : nil }
+        asking = Task { @MainActor [weak self] in
+            let answer = await self?.ask(here, line.point(at: join.at), asLine: false, course: course)
+            guard let self, !Task.isCancelled, let line = self.following?.line else { return }
+            self.asking = nil
+            guard case .ways(let ways)? = answer else {
+                self.fail(String(localized: "No route found"))
                 return
             }
-            self.ride(line, from: join.at, approach: NavEngine.steps(way))
+            self.ride(line, from: join.at, approach: ways[0].steps)
         }
     }
 

@@ -44,10 +44,13 @@ public enum Geo {
 public struct RouteStep {
     public let path: [Coordinate]
     public let instruction: String
+    /// The dash's turn id, nil when it has to be read out of the sentence.
+    public let turn: Int?
 
-    public init(path: [Coordinate], instruction: String) {
+    public init(path: [Coordinate], instruction: String, turn: Int? = nil) {
         self.path = path
         self.instruction = instruction
+        self.turn = turn
     }
 }
 
@@ -108,7 +111,7 @@ public struct RouteGuide {
             let inCourse = Geo.bearing(RouteGuide.point(path, along, at - RouteGuide.courseOver), path[end])
             let outCourse = Geo.bearing(path[end], RouteGuide.point(path, along, at + RouteGuide.courseOver))
             let angle = Geo.angleDiff(inCourse, outCourse)
-            let turn = ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
+            let turn = step.turn ?? ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
                 ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic)
             list.append(Maneuver(at: at, turn: turn, instruction: step.instruction))
         }

@@ -43,6 +43,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         interfaceController.setRootTemplate(mapTemplate, animated: false, completion: nil)
         nav.watchPosition()
         // @Published tells before the value is set: read it on the next turn of the main queue
+        nav.fixes.receive(on: DispatchQueue.main).sink { [weak self] fix in
+            guard let self, self.nav.phase == .navigating || self.nav.phase == .free else { return }
+            self.map?.ride(self.nav.view(at: fix))
+        }.store(in: &subscriptions)
         nav.$phase.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.phaseChanged() }.store(in: &subscriptions)
         nav.$route.map { $0?.polyline }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] line in
             guard let self else { return }
@@ -60,6 +64,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 guard let self, let list = self.bikeList, self.interface?.topTemplate === list else { return }
                 list.updateSections(self.bikeSections())
             }.store(in: &subscriptions)
+        // the bends and hazards the voice speaks of, seen too
+        nav.$spoken.compactMap { $0 }.receive(on: DispatchQueue.main).sink { [weak self] n in self?.show(n) }.store(in: &subscriptions)
         nav.$progress.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.progressChanged() }.store(in: &subscriptions)
     }
 
@@ -92,6 +98,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 progressChanged()
             }
             map?.followRider()
+        case .free:
+            session?.cancelTrip()
+            session = nil
+            trip = nil
+            mapTemplate.hideTripPreviews()
+            map?.followRider()
         case .arrived:
             session?.finishTrip()
             session = nil
@@ -119,7 +131,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func progressChanged() {
         guard let session, let trip, let progress = nav.progress, let next = progress.next else { return }
-        let distance = Measurement(value: Double(DashArbiter.roundDistance(progress.distanceToNextM)), unit: UnitLength.meters)
+        let distance = measure(progress.distanceToNextM)
         let seconds = progress.distanceToNextM / max(5, nav.location?.speed ?? 0)
         if maneuverAt != next.at {
             maneuverAt = next.at
@@ -135,8 +147,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // the time left, from the route's own estimate and the share still to ride
         let share = (nav.route?.distance ?? 0) > 0 ? progress.remainingM / (nav.route?.distance ?? 1) : 0
         mapTemplate.updateEstimates(CPTravelEstimates(
-            distanceRemaining: Measurement(value: progress.remainingM, unit: UnitLength.meters),
+            distanceRemaining: measure(progress.remainingM),
             timeRemaining: (nav.route?.expectedTravelTime ?? 0) * share), for: trip)
+    }
+
+    /// Metres up to a kilometre, then kilometres: CarPlay writes the unit it is given.
+    private func measure(_ metres: Double) -> Measurement<UnitLength> {
+        metres < 1000 ? Measurement(value: Double(DashArbiter.roundDistance(metres)), unit: .meters)
+            : Measurement(value: (metres / 100).rounded() / 10, unit: .kilometers)
     }
 
     private func updateButtons() {
@@ -144,7 +162,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let stop = CPBarButton(title: String(localized: "Stop")) { [weak self] _ in self?.nav.stop() }
         let range = bike.snapshot.rangeKm.map { "\(Format.number($0)) km" } ?? String(localized: "Bike")
         let info = CPBarButton(title: range) { [weak self] _ in self?.showBike() }
-        let riding = nav.phase == .navigating || nav.phase == .arrived
+        let riding = nav.phase == .navigating || nav.phase == .arrived || nav.phase == .free
         mapTemplate.leadingNavigationBarButtons = [riding ? stop : places]
         mapTemplate.trailingNavigationBarButtons = [info]
     }
@@ -211,6 +229,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             image: nil, primaryAction: find, secondaryAction: later, duration: 15), animated: true)
     }
 
+    private func show(_ n: RoadAlerts.Notice) {
+        let ok = CPAlertAction(title: "OK", style: .default) { _ in }
+        let image: UIImage?
+        switch n.what {
+        case .bend(let b, _): image = TurnArt.image(turn: b.turn, size: 60, color: UIColor(rgb: 0xFB8C00))
+        case .spot(let s): image = UIImage(systemName: Sentences.symbol(s.kind))?.withTintColor(UIColor(rgb: 0xFB8C00), renderingMode: .alwaysOriginal)
+        }
+        mapTemplate.present(navigationAlert: CPNavigationAlert(
+            titleVariants: [Sentences.what(n)], subtitleVariants: [Format.distance(Double(DashArbiter.roundDistance(n.distance)))],
+            image: image, primaryAction: ok, secondaryAction: nil, duration: 6), animated: true)
+    }
+
     private func alert(_ text: String) {
         let ok = CPAlertAction(title: "OK", style: .default) { _ in }
         mapTemplate.present(navigationAlert: CPNavigationAlert(titleVariants: [text], subtitleVariants: nil, image: nil,
@@ -219,33 +249,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// Petrol stations around the rider, the nearest first.
     private func showFuel() {
-        guard nav.consent, let here = nav.location else {
-            alert(nav.consent ? String(localized: "Waiting for your position") : String(localized: "Open KawaNav on the phone first"))
+        guard nav.location != nil else {
+            alert(String(localized: "Waiting for your position"))
             return
         }
-        let request = MKLocalPointsOfInterestRequest(center: here.coordinate, radius: 25_000)
-        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.gasStation])
-        search?.cancel()
-        let s = MKLocalSearch(request: request)
-        search = s
-        s.start { [weak self] response, _ in
-            guard let self, self.search === s else { return }
-            let near = (response?.mapItems ?? [])
-                .map { ($0, here.distance(from: CLLocation(latitude: $0.placemark.coordinate.latitude,
-                                                           longitude: $0.placemark.coordinate.longitude))) }
-                .sorted { $0.1 < $1.1 }.prefix(10)
-            let items = near.map { place, metres -> CPListItem in
-                let item = CPListItem(text: place.name ?? "", detailText: Format.distance(metres))
+        Task { @MainActor [weak self] in
+            guard let near = await self?.nav.stations(), let self else { return }
+            let items = near.prefix(CPListTemplate.maximumItemCount).map { s -> CPListItem in
+                let item = CPListItem(text: s.place.name, detailText: Format.distance(s.metres), image: UIImage(systemName: "fuelpump.fill"))
                 item.handler = { [weak self] _, done in
-                    // instead of the route so far; it stays in the list of destinations
-                    self?.nav.stop()
-                    self?.nav.plan(to: place)
+                    // the route goes on after it
+                    self?.nav.detour(to: s.place)
                     self?.interface?.popToRootTemplate(animated: true, completion: nil)
                     done()
                 }
                 return item
             }
-            let list = CPListTemplate(title: String(localized: "Petrol stations nearby"), sections: [CPListSection(items: items)])
+            let list = CPListTemplate(title: String(localized: "Petrol stations nearby"), sections: [CPListSection(items: Array(items))])
             list.emptyViewTitleVariants = [String(localized: "None found")]
             self.interface?.pushTemplate(list, animated: true, completion: nil)
         }
@@ -260,6 +280,25 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             interface?.pushTemplate(CPListTemplate(title: String(localized: "Destinations"),
                                                    sections: [CPListSection(items: [item])]), animated: true, completion: nil)
             return
+        }
+        func start(_ title: String, _ symbol: String, _ action: @escaping (NavEngine) -> Void) -> CPListItem {
+            let item = CPListItem(text: title, detailText: nil, image: UIImage(systemName: symbol))
+            item.handler = { [weak self] _, done in
+                if let nav = self?.nav { action(nav) }
+                self?.interface?.popToRootTemplate(animated: true, completion: nil)
+                done()
+            }
+            return item
+        }
+        var quick: [CPListItem] = []
+        if nav.maps.graph != nil { quick.append(start(String(localized: "Just ride"), "speedometer") { $0.rideFree() }) }
+        for km in [60, 120, 200] {
+            quick.append(start(String(localized: "Round trip \("\(km) km")"), "arrow.triangle.capsulepath") { nav in
+                guard let here = nav.location else { return nav.fail(String(localized: "Waiting for your position")) }
+                var trip = RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: Double(km) * 1000)
+                trip.seed = UInt64.random(in: 0...1_000_000)
+                nav.plan(trip, name: nil)
+            })
         }
         let routes = nav.routes.prefix(12).map { route -> CPListItem in
             let item = CPListItem(text: route.name, detailText: Format.distance(route.line.length))
@@ -280,6 +319,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
         let list = CPListTemplate(title: String(localized: "Destinations"), sections: [
+            CPListSection(items: quick),
             CPListSection(items: routes, header: String(localized: "Routes"), sectionIndexTitle: nil),
             CPListSection(items: items, header: String(localized: "Recent"), sectionIndexTitle: nil),
         ].filter { !$0.items.isEmpty })
@@ -377,13 +417,28 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
         view.addSubview(mapView)
     }
 
+    /// Not moved by hand: the map goes with the rider.
+    private var follows = true
+    private var zoom = 1.0
+
+    /// The next fix while riding.
+    func ride(_ v: (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double)) {
+        guard follows else { return }
+        if mapView.userTrackingMode != .none { mapView.setUserTrackingMode(.none, animated: false) }
+        let camera = MKMapCamera(lookingAtCenter: v.center, fromDistance: v.metres * zoom, pitch: v.pitch, heading: v.heading)
+        UIView.animate(withDuration: 1, delay: 0, options: [.curveLinear, .allowUserInteraction, .beginFromCurrentState]) { self.mapView.camera = camera }
+    }
+
     /// The map goes with the rider again, after the overview of the route.
     func followRider() {
         loadViewIfNeeded()
+        follows = true
+        zoom = 1
         mapView.setUserTrackingMode(.followWithHeading, animated: true)
     }
 
     func zoom(by factor: Double) {
+        zoom = min(16, max(0.25, zoom * factor)) // stays while riding
         var region = mapView.region
         region.span.latitudeDelta = min(90, max(0.001, region.span.latitudeDelta * factor))
         region.span.longitudeDelta = min(180, max(0.001, region.span.longitudeDelta * factor))
@@ -393,6 +448,7 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
     /// Moves the map by points on the screen.
     func pan(x: CGFloat, y: CGFloat, animated: Bool = true) {
         mapView.setUserTrackingMode(.none, animated: false)
+        follows = false
         let middle = CGPoint(x: mapView.bounds.midX + x, y: mapView.bounds.midY + y)
         mapView.setCenter(mapView.convert(middle, toCoordinateFrom: mapView), animated: animated)
     }

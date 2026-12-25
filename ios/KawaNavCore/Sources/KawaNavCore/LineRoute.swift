@@ -48,10 +48,10 @@ public struct LineRoute: Codable, Equatable {
 
     /// A trip whose ways came from the service, one after the other. Its turns are known but where two of
     /// them meet: only there it is asked again.
-    init(legs: [RoundTrip.Leg]) {
+    init(legs: [RoundTrip.Leg], within metres: Double = 3) {
         var path: [Coordinate] = [], list: [Maneuver] = [], at = 0.0, joints: [Double] = []
         func add(_ piece: [Coordinate]) {
-            for c in LineRoute.simplify(piece, within: 3) where path.last != c {
+            for c in LineRoute.simplify(piece, within: metres) where path.last != c {
                 if let last = path.last { at += Geo.distance(last, c) }
                 path.append(c)
             }
@@ -136,7 +136,7 @@ public struct LineRoute: Codable, Equatable {
             let at = leg.from + hit.along
             if maneuvers.contains(where: { abs($0.at - at) < LineRoute.sameTurnM && !$0.instruction.isEmpty }) { continue }
             let angle = ruler.bend(at, over: RouteGuide.courseOver)
-            maneuvers.append(Maneuver(at: at, turn: ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
+            maneuvers.append(Maneuver(at: at, turn: step.turn ?? ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
                                           ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic),
                                       instruction: step.instruction))
         }
@@ -198,6 +198,8 @@ public struct LineRoute: Codable, Equatable {
     }
 
     public func point(at metres: Double) -> Coordinate { Ruler(path).point(metres) }
+
+    public func piece(from: Double, to: Double) -> [Coordinate] { Ruler(path).slice(from, to) }
 
     /// The guide over the line from `at` metres on, after the way that leads there.
     public func guide(from at: Double = 0, approach: [RouteStep] = [], leftHandTraffic: Bool = false,

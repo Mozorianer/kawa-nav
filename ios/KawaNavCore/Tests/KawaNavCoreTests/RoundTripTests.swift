@@ -194,21 +194,4 @@ final class RoundTripTests: XCTestCase {
         XCTAssertEqual(cut.line.length, 20_000, accuracy: 80)
         XCTAssertLessThan(Geo.distance(cut.points[cut.points.count - 1], e.points[e.points.count - 1]), 30)
     }
-
-    func testGravelAlongTheLineCountsAndAcrossItDoesNot() throws {
-        let l = LineRoute(line: [at(0, 0), at(0, 5000)])
-        let answer = """
-        {"elements":[{"type":"way","id":1,"geometry":[{"lat":\(at(4, 1000).latitude),"lon":\(at(4, 1000).longitude)},{"lat":\(at(4, 1800).latitude),"lon":\(at(4, 1800).longitude)}],"tags":{"surface":"gravel"}},
-        {"type":"way","id":2,"geometry":[{"lat":\(at(-500, 3000).latitude),"lon":\(at(-500, 3000).longitude)},{"lat":\(at(500, 3000).latitude),"lon":\(at(500, 3000).longitude)}]}]}
-        """
-        let roads = try XCTUnwrap(Surface.roads(in: Data(answer.utf8)))
-        XCTAssertEqual(roads.count, 2)
-        let s = Surface.stretches(of: l, on: roads)
-        XCTAssertEqual(s.count, 1)
-        XCTAssertEqual(s[0].from, 1000, accuracy: 25)
-        XCTAssertEqual(s[0].length, 800, accuracy: 45)
-        XCTAssertNil(Surface.roads(in: Data("<html>busy</html>".utf8)))
-        XCTAssertNil(Surface.roads(in: Data("{\"elements\":[],\"remark\":\"runtime error: timed out\"}".utf8)))
-        XCTAssertTrue(Surface.query(l).contains("way(around:16,52.75000,13.10000,"))
-    }
 }
