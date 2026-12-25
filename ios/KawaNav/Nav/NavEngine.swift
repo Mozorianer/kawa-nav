@@ -82,7 +82,7 @@ final class NavEngine: NSObject, ObservableObject {
     var tripName: String?
     /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
-    @Published private(set) var progress: RouteGuide.Progress?
+    @Published var progress: RouteGuide.Progress?
     /// Not published: a fix a second would draw every screen anew, and open menus flicker then.
     private(set) var location: CLLocation? {
         didSet { if (location != nil) != located { located = location != nil } }

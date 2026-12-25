@@ -200,6 +200,10 @@ extension NavEngine {
         startLocating()
         Task { @MainActor in
             while location == nil { try? await Task.sleep(for: .seconds(0.5)) }
+            if what == "free" {
+                rideFree()
+                return
+            }
             if what == "trip", let here = location {
                 plan(RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: 80_000), name: nil)
                 return

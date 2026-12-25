@@ -6,7 +6,7 @@ same frames in both apps' tests.
 
 > **State:** builds with Xcode and runs in the simulator (the [iOS workflow](../.github/workflows/ios.yml)
 > checks both, and the core's tests, on every push to `main`). Not tried on a bike yet: the Bluetooth
-> link, the arrows on the dash and CarPlay are untested.
+> link and the arrows on the dash are untested.
 
 ## What is there
 
@@ -15,28 +15,31 @@ same frames in both apps' tests.
 | Dash protocol: turn frame, status icons, read requests, connect sequence | `KawaNavCore` | ported, with the Android tests' frames |
 | Frame decoders: 0x03, 0x1A, 0x20, 0x40, 0x41, 0x45, 0x4A | `KawaNavCore` | ported; 0x4B, 0x1B, 0x1D, 0x1E, 0x47, 0x48 not yet |
 | Request queue (gap, timeout, three tries) | `KawaNavCore` | ported |
-| What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation only |
+| What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation, bends |
 | Route → arrows, position → distance (`RouteGuide`) | `KawaNavCore` | new for iOS |
 | Bluetooth link, waits for the ignition, also in the background | `KawaNav/Bike` | written, untested |
-| Navigation with Apple Maps' directions, spoken, new route when you leave it | `KawaNav/Nav` | runs in the simulator, not ridden |
+| Navigation on the offline map or with Apple Maps' directions, spoken, new route when you leave it, a stop for petrol on the way | `KawaNav/Nav` | runs in the simulator, not ridden |
 | Rides recorded by themselves: start, fuel stop, end, dropped link (`AutoRide`), list, track, GPX | `KawaNavCore`, `KawaNav/Rides` | new for iOS, rules tested, not ridden |
 | Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
-| Round trips: start, length, winding or quick roads, direction, shape (`RoundTrip`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS over Apple's directions, not ridden |
+| Round trips: start, length, winding or quick roads, direction, shape (`RoundTrip`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS on the offline map or over Apple's directions, not ridden |
 | Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
-| Gravel on a route, from OpenStreetMap, off until switched on (`Surface`) | `KawaNavCore`, `KawaNav/Nav/SurfaceCheck.swift` | new for iOS |
-| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | not tried on a CarPlay display |
+| Offline maps: a region from Geofabrik (OpenStreetMap PBF) loaded and turned into a road network on the phone (`MapImporter`, `RouteGraph`) | `KawaNavCore/Offline`, `KawaNav/Nav/OfflineMaps.swift` | ported from the Android app in a more compact form, tested with real regions |
+| Router on it: quick, winding, very winding, round trips, maneuvers with the dash's arrows (`Router`, `OfflineDirections`) | `KawaNavCore/Offline` | ported, not ridden |
+| What waits on the road (`RoadReport`) and when it is said (`RoadAlerts`): bends, gravel, level crossings, bumps, cattle grids, fords, animals, falling rocks, speed limits, petrol stations and the bike's range | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Road.swift` | bends as on Android, the rest new for iOS, not ridden |
+| Just ride: all that without a destination | `KawaNav/Nav/NavEngine+Road.swift` | ported in part, not ridden |
+| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | runs in the CarPlay simulator, not tried on a CarPlay display |
 
-Not ported: KawaNav's own offline maps and router (curvy routes), free ride (upcoming
-curves), charts of the rides, the diary (refuels, battery, maintenance), settings on the
-bike, speed cameras, call and mail icons, and seven of the nine languages.
+Not ported: charts of the rides, the diary (refuels, battery, maintenance), settings on the
+bike, call and mail icons, and seven of the nine languages. Speed cameras are left out on purpose: using such a warning while riding is forbidden in Germany
+(§ 23 (1c) StVO), also when it calls them something else.
 
 ## What iOS cannot do
 
 - **Google Maps' directions.** On Android KawaNav reads Google Maps' navigation notification. iOS
   gives an app no way to read another app's notifications, so the route has to be KawaNav's own.
-  Here it comes from Apple Maps' directions service (MapKit).
+  Here it comes from the offline map, or where there is none from Apple Maps' directions service (MapKit).
 - **Arrows from the service.** MapKit gives each step a path and a sentence, but no maneuver type.
   The arrow is read from the sentence (`ManeuverText`, nine languages, tested with Apple's own
   sentences from real routes); where it names no maneuver, the change of course decides. Each sentence
@@ -45,17 +48,24 @@ bike, speed cameras, call and mail icons, and seven of the nine languages.
   opened as a GPX file instead (share → KawaNav, or Navigation → Import GPX). Apple's directions are
   asked piece by piece for the turns on that line and count only where Apple would ride the same road;
   elsewhere the line's abrupt bends give the arrows. With its turns known, the route needs no network.
-- **Winding roads from the service.** Apple's directions have no such option. A round trip is asked for in
-  several versions, without motorways, and the ones with the most bends are taken (`RoundTrip`); that is
-  less choosy than a planner that knows the roads, such as KawaNav for Android or Kurviger.
+- **Winding roads from the service.** Apple's directions have no such option. Without an offline map a round
+  trip is asked for in several versions, without motorways, and the one with the most bends is taken
+  (`RoundTrip`). With one the router knows bends, surface and road class of every road.
 - **The dash as a CarPlay screen.** The Kawasaki TFT is not a CarPlay display and takes only an
   arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
   display made for motorcycles).
 
-MapKit needs the network and sends the search, the position and the destination to Apple. The app
-asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
-with the rule that KawaNav sends nothing off the phone unless the rider asks for it. The gravel check
-(`SurfaceCheck`) sends the route to overpass-api.de and is off until switched on where it says so.
+MapKit needs the network and sends the search and, without an offline map, the position and the destination
+to Apple. The app asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
+with the rule that KawaNav sends nothing off the phone unless the rider asks for it. The list of regions and the
+maps are loaded from download.geofabrik.de only after a tap where it says so.
+
+## Offline maps
+
+`MapImporter` reads the PBF file on several threads and writes one file per region that `RouteGraph` maps into memory:
+junctions, roads with their length, bends, surface, limit and hazard, and the places on them. It keeps the road points of the
+region in memory while it reads, which is right for a German state and too much for a whole large country
+(`MapImporter.TooLarge`). Several regions are joined where they share OpenStreetMap junctions.
 
 ## Build
 

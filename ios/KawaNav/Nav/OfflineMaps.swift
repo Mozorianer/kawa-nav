@@ -50,6 +50,12 @@ final class OfflineMaps: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: OfflineMaps.listKey), let list = try? JSONDecoder().decode([Map].self, from: data) {
             maps = list.filter { FileManager.default.fileExists(atPath: file($0.id).path) }
         }
+        // maps on the disk the list does not know: the list was lost, the maps need not be loaded again
+        for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? [] where url.pathExtension == "graph" {
+            let id = url.deletingPathExtension().lastPathComponent
+            guard !maps.contains(where: { file($0.id).lastPathComponent == url.lastPathComponent }) else { continue }
+            maps.append(Map(id: id, name: id.prefix(1).uppercased() + id.dropFirst(), bytes: (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0, date: Date()))
+        }
         open()
     }
 
@@ -86,6 +92,7 @@ final class OfflineMaps: ObservableObject {
 
     // MARK: a map
 
+    @MainActor
     func load(_ region: MapRegion) {
         guard job == nil else { return }
         job = Job(region: region)

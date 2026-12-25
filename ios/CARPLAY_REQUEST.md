@@ -23,7 +23,8 @@ Navigation (turn-by-turn). Entitlement: `com.apple.developer.carplay-maps`
 
 ## Short description
 
-KawaNav is a turn-by-turn navigation app for motorcyclists. It plans routes with MapKit, follows routes
+KawaNav is a turn-by-turn navigation app for motorcyclists. It plans routes and round trips, on the phone with offline
+OpenStreetMap data or with MapKit, warns of hazards on the road ahead, follows routes
 imported as GPX files from motorcycle route planners, speaks the directions, and sends the next turn to the
 instrument panel of compatible motorcycles over Bluetooth LE.
 
@@ -36,7 +37,9 @@ KawaNav uses the CarPlay framework's navigation templates (`CPMapTemplate`, `CPN
 - Turn-by-turn guidance with a maneuver symbol, the instruction, the distance to the next turn and the
   remaining distance and time.
 - Destinations: recent places, imported GPX routes and a search, followed by a trip preview.
-- Petrol stations nearby as destinations, offered when the vehicle reports low fuel.
+- Round trips from the current position, and guidance without a destination (road ahead only).
+- Navigation alerts for sharp bends and road hazards (gravel, level crossings, falling rocks).
+- Petrol stations nearby as a stop on the way, offered when the vehicle reports low fuel.
 - Buttons for centring, zooming and panning the map.
 - A list with the vehicle values that matter for the trip: range, coolant temperature, battery, odometer.
 
@@ -54,7 +57,8 @@ KawaNav guides along exactly that line and leads back to it after a detour.
 
 ## Map data and routing
 
-MapKit (`MKMapView`, `MKDirections`, `MKLocalSearch`). No other map provider.
+Map display and search: MapKit (`MKMapView`, `MKLocalSearch`). Routes: the app's own router on OpenStreetMap data the rider
+has loaded for offline use (© OpenStreetMap contributors), else `MKDirections`.
 
 ## Audio
 

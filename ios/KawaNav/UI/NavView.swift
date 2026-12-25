@@ -34,23 +34,7 @@ private struct NavMap: View {
                 MapPolyline(route.polyline).stroke(.black.opacity(0.35), lineWidth: 9)
                 MapPolyline(route.polyline).stroke(Theme.accentText, lineWidth: 6)
             }
-            if nav.phase != .free, let marks = marks {
-                ForEach(marks.rough, id: \.spot.from) { MapPolyline(ShownRoute($0.path, distance: 0, time: 0).polyline).stroke(Theme.warnFill, lineWidth: 6) }
-                ForEach(marks.spots, id: \.spot.from) { m in
-                    Annotation(Sentences.hazard(m.spot.kind), coordinate: m.at) {
-                        Image(systemName: Sentences.symbol(m.spot.kind)).font(.caption.bold()).foregroundStyle(.black)
-                            .frame(width: 26, height: 26).background(Theme.warnFill, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1.5))
-                    }
-                    .annotationTitles(.hidden)
-                }
-                ForEach(marks.fuel, id: \.at) { f in
-                    Annotation(f.name, coordinate: .init(latitude: f.position.latitude, longitude: f.position.longitude)) {
-                        Image(systemName: "fuelpump.fill").font(.caption2.bold()).foregroundStyle(.white)
-                            .frame(width: 22, height: 22).background(.blue, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1))
-                    }
-                    .annotationTitles(.hidden)
-                }
-            }
+            if nav.phase != .free, let marks { roadMarks(marks) }
             if let place = nav.destination {
                 Marker(place.name, systemImage: "flag.checkered", coordinate: place.coordinate).tint(Theme.accentText)
             }
@@ -128,8 +112,31 @@ private struct NavMap: View {
     /// What waits on the way, for the map: not more than can be told apart.
     private var marks: Marks? {
         guard let r = nav.report else { return nil }
-        let spots = r.points(of: r.spots).compactMap { s in s.path.first.map { (s.spot, CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)) } }
-        return Marks(rough: r.points(of: r.unpaved), spots: Array(spots.prefix(60)), fuel: Array(r.fuel.prefix(40)))
+        var spots: [(spot: RoadReport.Spot, at: CLLocationCoordinate2D)] = []
+        for s in r.points(of: r.spots) {
+            guard let c = s.path.first, spots.count < 60 else { continue }
+            spots.append((spot: s.spot, at: CLLocationCoordinate2D(latitude: c.latitude, longitude: c.longitude)))
+        }
+        return Marks(rough: r.points(of: r.unpaved), spots: spots, fuel: Array(r.fuel.prefix(40)))
+    }
+
+    @MapContentBuilder
+    private func roadMarks(_ marks: Marks) -> some MapContent {
+        ForEach(marks.rough, id: \.spot.from) { MapPolyline(ShownRoute($0.path, distance: 0, time: 0).polyline).stroke(Theme.warnFill, lineWidth: 6) }
+        ForEach(marks.spots, id: \.spot.from) { m in
+            Annotation(Sentences.hazard(m.spot.kind), coordinate: m.at) {
+                Image(systemName: Sentences.symbol(m.spot.kind)).font(.caption.bold()).foregroundStyle(.black)
+                    .frame(width: 26, height: 26).background(Theme.warnFill, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1.5))
+            }
+            .annotationTitles(.hidden)
+        }
+        ForEach(marks.fuel, id: \.at) { f in
+            Annotation(f.name, coordinate: .init(latitude: f.position.latitude, longitude: f.position.longitude)) {
+                Image(systemName: "fuelpump.fill").font(.caption2.bold()).foregroundStyle(.white)
+                    .frame(width: 22, height: 22).background(.blue, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1))
+            }
+            .annotationTitles(.hidden)
+        }
     }
 
     @ViewBuilder private var panel: some View {

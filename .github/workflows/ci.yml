@@ -48,6 +48,13 @@ jobs:
           mkdir -p ~/.gradle/init.d
           cp .github/scripts/maven-mirror.init.gradle ~/.gradle/init.d/
 
+      # The debug key stays the same from build to build, so that a new preview installs over the last one
+      - name: Debug key
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-1
+
       # Release is built unsigned (no keystore in CI); assembleRelease also runs lintVitalRelease.
       - name: Build, test and lint
         run: gradle assembleDebug assembleRelease testDebugUnitTest lintDebug
@@ -70,3 +77,31 @@ jobs:
             app/build/test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  # A fork has no release key: its newest build of main is a pre-release with the debug APK, to download
+  # without signing in. The project itself releases signed APKs (release.yml).
+  preview:
+    name: APK as the pre-release android-preview
+    needs: build
+    if: github.event_name == 'push' && github.repository != 'Darthbob/kawa-nav'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kawanav-debug
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a newer commit is on main already: its own run publishes
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "main has moved on: not published"
+            exit 0
+          fi
+          mv ./*.apk KawaNav-preview.apk
+          gh release delete android-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create android-preview KawaNav-preview.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --title "KawaNav for Android (preview)" \
+            --notes "Debug build of $GITHUB_SHA. It is signed with another key than the released app: uninstall that one first (export your rides before)."

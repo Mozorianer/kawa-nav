@@ -1001,14 +1001,18 @@ it back on the moment the bike connects.
 ## 🍏 iPhone and CarPlay
 
 A port to iOS is being written in [ios/](ios/README.md): the same dash protocol, the bike's data, and
-navigation with Apple Maps' directions on the dash, on the phone and on a CarPlay screen, and a
+navigation on the dash, on the phone and on a CarPlay screen, and a
 full-screen track display with shift light and highest values. Rides are recorded by themselves when you
 ride off. It is a preview: it builds and runs in
-the simulator but has not been tried on a bike yet, and most of what the Android app does (offline maps and routes, free ride, the diary, settings on the bike) is not
-ported. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
+the simulator but has not been tried on a bike yet, and part of what the Android app does (charts of the rides, the diary, settings on the bike) is not
+ported. With an offline map (OpenStreetMap, loaded once per region) KawaNav plans quick or winding routes and round trips
+on the phone, without gravel, announces hairpins and sharp bends, sooner when you come too fast, warns of gravel, level crossings, speed
+bumps, cattle grids, fords, wild animals and falling rocks, shows your speed with the limit, finds petrol stations and says where to fill up for
+the range the bike reports. "Just ride" does the same without a destination. Without an offline map the routes come from Apple Maps.
+Speed cameras are not shown on the iPhone. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
 app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is. The app also
 plans round trips (start, length, winding or quick roads, direction), and saved routes can be renamed, turned
-round and changed point by point on the map. If you switch it on, routes are checked for gravel with OpenStreetMap.
+round and changed point by point on the map.
 
 ## 📜 License
 
