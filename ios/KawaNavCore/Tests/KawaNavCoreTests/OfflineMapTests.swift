@@ -356,29 +356,45 @@ final class OfflineMapTests: XCTestCase {
         XCTAssertFalse(RouteGraph.isGraph(url))
     }
 
-    func testRegionIndex() throws {
+    func testRegionList() throws {
         let json = """
-        {"type":"FeatureCollection","features":[
-        {"type":"Feature","properties":{"id":"germany","name":"Germany","parent":"europe","urls":{"pbf":"https://x.de/germany-latest.osm.pbf"}},
-         "geometry":{"type":"MultiPolygon","coordinates":[[[[5,47],[15,47],[15,55],[5,55],[5,47]]]]}},
-        {"type":"Feature","properties":{"id":"brandenburg","name":"Brandenburg (mit Berlin)","parent":"germany","urls":{"pbf":"https://x.de/brandenburg-latest.osm.pbf"}},
-         "geometry":{"type":"Polygon","coordinates":[[[11,51],[15,51],[15,54],[11,54],[11,51]]]}}]}
+        [{"id":"germany","name":"Germany","parent":"europe","country":"DE","pbf":"https://x.de/germany.osm.pbf","megabytes":4909,"rings":[[5,47,15,47,15,55,5,55,5,47]]},
+        {"id":"brandenburg","name":"Brandenburg (mit Berlin)","parent":"germany","pbf":"https://x.de/brandenburg.osm.pbf","rings":[[11,51,15,51,15,54,11,54,11,51]]}]
         """
         let list = MapRegion.list(Data(json.utf8))
         XCTAssertEqual(list.map(\.id), ["brandenburg", "germany"])
         XCTAssertEqual(list[0].parent, "Germany")
+        XCTAssertEqual(list[1].megabytes, 4909)
         XCTAssertEqual(MapRegion.around(.init(latitude: 52.75, longitude: 13.2), list)?.id, "brandenburg")
         XCTAssertEqual(MapRegion.around(.init(latitude: 48, longitude: 11.5), list)?.id, "germany")
         XCTAssertNil(MapRegion.around(.init(latitude: 40, longitude: 0), list))
+        XCTAssertEqual(MapRegion.list(Data("<html>".utf8)), [])
     }
 
-    private func region(_ id: String, _ parent: String?, _ iso: String? = nil, _ box: (Double, Double, Double, Double), name: String? = nil) -> [String: Any] {
-        var p: [String: Any] = ["id": id, "name": name ?? id, "urls": ["pbf": "https://x.de/\(id).osm.pbf"]]
-        p["parent"] = parent
-        if let iso { p["iso3166-1:alpha2"] = [iso] }
+    /// The list the app comes with.
+    func testTheAppsRegions() throws {
+        let file = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../KawaNav/Resources/MapRegions.json").standardized
+        let c = MapCatalog(MapRegion.list(try Data(contentsOf: file)))
+        XCTAssertGreaterThan(c.all.count, 500)
+        XCTAssertEqual(c.parts("germany").count, 16)
+        let germany = c.toLoad("germany")
+        XCTAssertEqual(germany.count, 27)
+        XCTAssertFalse(germany.contains("berlin")) // in Brandenburg's
+        XCTAssertFalse(germany.contains("bremen")) // in Niedersachsen's
+        XCTAssertEqual(c.toLoad("bayern").count, 7)
+        XCTAssertEqual(c.around(.init(latitude: 47.656, longitude: 11.365))?.id, "oberbayern")
+        XCTAssertEqual(c.around(.init(latitude: 47.27, longitude: 11.39))?.id, "austria")
+        XCTAssertEqual(c.country(of: "oberbayern")?.country, "DE")
+        XCTAssertTrue(c.all.allSatisfy { $0.megabytes != nil && !$0.name.contains("<") })
+    }
+
+    private func region(_ id: String, _ parent: String?, _ country: String? = nil, _ box: (Double, Double, Double, Double), _ megabytes: Int? = nil) -> [String: Any] {
         let (w, s, e, n) = box
-        let ring: [[Double]] = [[w, s], [e, s], [e, n], [w, n], [w, s]]
-        return ["type": "Feature", "properties": p, "geometry": ["type": "Polygon", "coordinates": [ring]] as [String: Any]]
+        var r: [String: Any] = ["id": id, "name": id, "pbf": "https://x.de/\(id).osm.pbf", "rings": [[w, s, e, s, e, n, w, n, w, s]]]
+        r["parent"] = parent
+        r["country"] = country
+        r["megabytes"] = megabytes
+        return r
     }
 
     func testCatalog() throws {
@@ -386,16 +402,15 @@ final class OfflineMapTests: XCTestCase {
             region("europe", nil, nil, (-10, 35, 30, 70)),
             region("germany", "europe", "DE", (5, 47, 15, 55)),
             region("bayern", "germany", nil, (9, 47, 14, 50)),
-            region("oberbayern", "bayern", nil, (10, 47, 13, 49)),
-            region("schwaben", "bayern", nil, (9, 47, 10, 49)),
-            region("brandenburg", "germany", nil, (11, 51, 15, 54), name: "Brandenburg (mit Berlin)"),
-            region("berlin", "germany", nil, (13, 52, 13.8, 52.7)),
+            region("oberbayern", "bayern", nil, (10, 47, 13, 49), 262),
+            region("schwaben", "bayern", nil, (9, 47, 10, 49), 128),
+            region("brandenburg", "germany", nil, (11, 51, 15, 54), 298),
+            region("berlin", "germany", nil, (13, 52, 13.8, 52.7), 100),
             region("dach", "europe", nil, (5, 45, 17, 55)),
-            region("austria", "europe", "AT", (9, 46, 17, 49)),
-            region("huge", "europe", "XX", (20, 60, 25, 65), name: "Huge<br />(very)"),
+            region("austria", "europe", "AT", (9, 46, 17, 49), 818),
+            region("huge", "europe", "XX", (20, 60, 25, 65), 5000),
         ]
-        let data = try JSONSerialization.data(withJSONObject: ["type": "FeatureCollection", "features": features])
-        let c = MapCatalog(MapRegion.list(data, sizes: ["oberbayern": 262, "schwaben": 128, "brandenburg": 298, "berlin": 100, "austria": 818, "huge": 5000]))
+        let c = MapCatalog(MapRegion.list(try JSONSerialization.data(withJSONObject: features)))
         XCTAssertEqual(c.continents.map(\.id), ["europe"])
         XCTAssertEqual(c.parts("europe").map(\.id), ["austria", "germany", "huge"])
         // a state is its districts, and Berlin is in Brandenburg's file
@@ -404,7 +419,6 @@ final class OfflineMapTests: XCTestCase {
         XCTAssertEqual(c.toLoad("berlin"), ["berlin"])
         XCTAssertEqual(c.toLoad("austria"), ["austria"])
         XCTAssertEqual(c.toLoad("huge"), [])
-        XCTAssertEqual(c["huge"]?.name, "Huge")
         XCTAssertEqual(c.megabytes(c.toLoad("germany") + ["schwaben"]), 688)
         XCTAssertEqual(c["germany"]?.country, "DE")
         XCTAssertEqual(c.country(of: "oberbayern")?.id, "germany")

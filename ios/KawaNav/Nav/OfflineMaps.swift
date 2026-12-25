@@ -29,7 +29,6 @@ final class OfflineMaps: ObservableObject {
         var number = 1, count = 1
     }
 
-    private static let index = URL(string: "https://download.geofabrik.de/index-v1.json")!
     private static let listKey = "offlineMaps"
 
     @Published private(set) var maps: [Map] = []
@@ -47,6 +46,8 @@ final class OfflineMaps: ObservableObject {
     private let folder = URL.applicationSupportDirectory.appending(path: "Maps", directoryHint: .isDirectory)
     private var work: Task<Void, Never>?
     private var opening = 0
+    /// Waiting for the list.
+    private var listed: [() -> Void] = []
 
     init() {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -94,32 +95,25 @@ final class OfflineMaps: ObservableObject {
 
     // MARK: the list
 
+    /// Reads the list of regions, which comes with the app: nothing is asked of a server for it.
+    @MainActor
     func loadList(then: (() -> Void)? = nil) {
         guard catalog.isEmpty else {
             then?()
             return
         }
+        if let then { listed.append(then) }
         guard !loadingList else { return }
         loadingList = true
-        error = nil
         Task { @MainActor in
-            defer { loadingList = false }
-            guard let (data, response) = try? await URLSession(configuration: .ephemeral).data(from: OfflineMaps.index),
-                  (response as? HTTPURLResponse)?.statusCode == 200 else {
-                error = String(localized: "The list of maps could not be loaded.")
-                return
-            }
-            let list = await Task.detached { MapCatalog(MapRegion.list(data, sizes: OfflineMaps.sizes()),
-                                                               largest: MapCatalog.largest(memory: ProcessInfo.processInfo.physicalMemory)) }.value
-            catalog = list
-            if list.isEmpty { error = String(localized: "The list of maps could not be loaded.") } else { then?() }
+            catalog = await Task.detached(priority: .userInitiated) {
+                guard let url = Bundle.main.url(forResource: "MapRegions", withExtension: "json"), let data = try? Data(contentsOf: url) else { return MapCatalog() }
+                return MapCatalog(MapRegion.list(data), largest: MapCatalog.largest(memory: ProcessInfo.processInfo.physicalMemory))
+            }.value
+            loadingList = false
+            listed.forEach { $0() }
+            listed = []
         }
-    }
-
-    /// Megabytes of each download, as they were when the app was built: Geofabrik's list has none.
-    private static func sizes() -> [String: Int] {
-        guard let url = Bundle.main.url(forResource: "MapSizes", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
-        return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
     }
 
     // MARK: loading
@@ -153,6 +147,7 @@ final class OfflineMaps: ObservableObject {
     func loadMissing() { load(missing.map(\.id)) }
 
     /// All maps on the phone anew.
+    @MainActor
     func update() {
         loadList { [weak self] in Task { @MainActor in if let self { self.load(self.maps.map(\.id)) } } }
     }

@@ -42,7 +42,7 @@ struct OfflineMapsView: View {
                 }
             }
             if !maps.maps.isEmpty { onPhone }
-            if maps.catalog.isEmpty { start } else { choice }
+            if maps.catalog.isEmpty { ProgressView().frame(maxWidth: .infinity) } else { choice }
         }
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Offline maps")
@@ -54,10 +54,10 @@ struct OfflineMapsView: View {
         }
         .onAppear {
             nav.watchPosition()
-            guard BikeSession.demo, let id = UserDefaults.standard.string(forKey: "demoMaps"), maps.catalog.isEmpty else { return }
             maps.loadList {
-                demo = maps.catalog[id]
-                if demo != nil { chosen = Set(["schwaben", "tuebingen-regbez", "hessen"]) }
+                guard BikeSession.demo, chosen.isEmpty, let id = UserDefaults.standard.string(forKey: "demoMaps"), let country = maps.catalog[id] else { return }
+                demo = country
+                chosen = ["schwaben", "tuebingen-regbez", "hessen"]
             }
         }
         .onDisappear { nav.unwatchPosition() }
@@ -84,7 +84,7 @@ struct OfflineMapsView: View {
                     }
                 }
                 Button { maps.update() } label: { Label("Load all of them again", systemImage: "arrow.clockwise") }
-                    .disabled(maps.job != nil || maps.loadingList)
+                    .disabled(maps.job != nil)
             } label: {
                 LabeledContent {
                     Text(ByteCountFormatter.string(fromByteCount: Int64(maps.maps.map(\.bytes).reduce(0, +)), countStyle: .file))
@@ -95,25 +95,10 @@ struct OfflineMapsView: View {
         }
     }
 
-    private var start: some View {
-        Section {
-            Button { maps.loadList() } label: {
-                HStack {
-                    Text("Choose countries and regions")
-                    if maps.loadingList {
-                        Spacer()
-                        ProgressView()
-                    }
-                }
-            }
-            .disabled(maps.loadingList)
-        } footer: {
-            Text("The list and the maps come from download.geofabrik.de, which sees your IP address and the regions you load. A region is often several hundred megabytes: Wi-Fi is best. Map data © OpenStreetMap contributors.")
-        }
-    }
-
     @ViewBuilder private var choice: some View {
-        Section { TextField("Search a country or region", text: $query).autocorrectionDisabled() }
+        Section { TextField("Search a country or region", text: $query).autocorrectionDisabled() } header: { Text("Load maps") } footer: {
+            Text("The maps come from download.geofabrik.de, which sees your IP address and the regions you load. They are large: Wi-Fi is best. Map data © OpenStreetMap contributors.")
+        }
         if !query.trimmingCharacters(in: .whitespaces).isEmpty {
             Section { ForEach(found) { RegionRow(region: $0, showsParent: true, chosen: $chosen) } }
         } else {

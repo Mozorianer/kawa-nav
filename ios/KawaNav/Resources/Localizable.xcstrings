@@ -541,16 +541,6 @@
         }
       }
     },
-    "Choose countries and regions": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Länder und Regionen auswählen"
-          }
-        }
-      }
-    },
     "Circle": {
       "localizations": {
         "de": {
@@ -1267,6 +1257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle neu laden"
+          }
+        }
+      }
+    },
+    "Load maps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten laden"
           }
         }
       }
@@ -2651,22 +2651,12 @@
         }
       }
     },
-    "The list and the maps come from download.geofabrik.de, which sees your IP address and the regions you load. A region is often several hundred megabytes: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
+    "The maps come from download.geofabrik.de, which sees your IP address and the regions you load. They are large: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Liste und die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladenen Regionen. Eine Region hat oft mehrere hundert Megabyte: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
-          }
-        }
-      }
-    },
-    "The list of maps could not be loaded.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Kartenliste konnte nicht geladen werden."
+            "value": "Die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladenen Regionen. Sie sind groß: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
           }
         }
       }
