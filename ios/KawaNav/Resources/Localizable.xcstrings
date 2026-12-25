@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ left": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch %@"
-          }
-        }
-      }
-    },
     "%@ rpm": {
       "localizations": {
         "de": {
@@ -101,12 +91,62 @@
         }
       }
     },
+    "Another one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Runde"
+          }
+        }
+      }
+    },
+    "Any direction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egal"
+          }
+        }
+      }
+    },
+    "Apple Maps cannot be reached. Try again with a better connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Karten ist nicht erreichbar. Versuche es mit besserem Empfang noch einmal."
+          }
+        }
+      }
+    },
+    "Arrival": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ankunft"
+          }
+        }
+      }
+    },
     "At once": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sofort"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
           }
         }
       }
@@ -181,6 +221,46 @@
         }
       }
     },
+    "Change on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte ändern"
+          }
+        }
+      }
+    },
+    "Change the route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route bearbeiten"
+          }
+        }
+      }
+    },
+    "Circle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreis"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
     "Clear recent places": {
       "localizations": {
         "de": {
@@ -241,6 +321,16 @@
         }
       }
     },
+    "Delete route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route löschen"
+          }
+        }
+      }
+    },
     "Delete this ride?": {
       "localizations": {
         "de": {
@@ -251,12 +341,42 @@
         }
       }
     },
+    "Delete this route?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Route löschen?"
+          }
+        }
+      }
+    },
     "Destinations": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ziele"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richtung"
+          }
+        }
+      }
+    },
+    "Direction and shape": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richtung und Form"
           }
         }
       }
@@ -277,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "East": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osten"
           }
         }
       }
@@ -461,12 +591,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort, deine Ziele und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
+            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort, deine Ziele, Rundkurse und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
           }
         }
       }
@@ -541,6 +671,16 @@
         }
       }
     },
+    "Length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge"
+          }
+        }
+      }
+    },
     "Live": {
       "localizations": {
         "de": {
@@ -557,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protokoll"
+          }
+        }
+      }
+    },
+    "Looking for good roads…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche schöne Straßen …"
           }
         }
       }
@@ -591,12 +741,42 @@
         }
       }
     },
+    "Mixed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemischt"
+          }
+        }
+      }
+    },
+    "My position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Standort"
+          }
+        }
+      }
+    },
     "My vehicle": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mein Fahrzeug"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
           }
         }
       }
@@ -651,6 +831,26 @@
         }
       }
     },
+    "No road found there. Tap another place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dort wurde keine Straße gefunden. Tippe woanders hin."
+          }
+        }
+      }
+    },
+    "No round trip found here. Try another length or direction.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier wurde kein Rundkurs gefunden. Probiere eine andere Länge oder Richtung."
+          }
+        }
+      }
+    },
     "No route found": {
       "localizations": {
         "de": {
@@ -667,6 +867,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine gefunden"
+          }
+        }
+      }
+    },
+    "North": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Norden"
+          }
+        }
+      }
+    },
+    "Northeast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordosten"
+          }
+        }
+      }
+    },
+    "Northwest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nordwesten"
           }
         }
       }
@@ -771,6 +1001,16 @@
         }
       }
     },
+    "Pentagon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fünfeck"
+          }
+        }
+      }
+    },
     "Petrol stations nearby": {
       "localizations": {
         "de": {
@@ -781,12 +1021,42 @@
         }
       }
     },
+    "Plan the round trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rundkurs planen"
+          }
+        }
+      }
+    },
+    "Planning the route…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route wird geplant …"
+          }
+        }
+      }
+    },
     "Privacy": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Datenschutz"
+          }
+        }
+      }
+    },
+    "Quick": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zügig"
           }
         }
       }
@@ -861,12 +1131,32 @@
         }
       }
     },
+    "Rename": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        }
+      }
+    },
     "Reset": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Ride it the other way round": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andersherum fahren"
           }
         }
       }
@@ -911,6 +1201,46 @@
         }
       }
     },
+    "Roads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen"
+          }
+        }
+      }
+    },
+    "Round trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rundkurs"
+          }
+        }
+      }
+    },
+    "Round trip %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rundkurs %@"
+          }
+        }
+      }
+    },
+    "Round trip %@, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rundkurs %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Routes": {
       "localizations": {
         "de": {
@@ -951,6 +1281,36 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesichert"
+          }
+        }
+      }
+    },
+    "Saved routes and recent places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Routen und letzte Ziele"
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "de": {
@@ -971,6 +1331,16 @@
         }
       }
     },
+    "Search another place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderen Ort suchen"
+          }
+        }
+      }
+    },
     "Searching": {
       "localizations": {
         "de": {
@@ -987,6 +1357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Shape": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form"
           }
         }
       }
@@ -1051,6 +1431,36 @@
         }
       }
     },
+    "South": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süden"
+          }
+        }
+      }
+    },
+    "Southeast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Südosten"
+          }
+        }
+      }
+    },
+    "Southwest": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Südwesten"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "de": {
@@ -1071,6 +1481,16 @@
         }
       }
     },
+    "Square": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viereck"
+          }
+        }
+      }
+    },
     "Start": {
       "localizations": {
         "de": {
@@ -1087,6 +1507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Starte unter Navigation eine Route, dann erscheinen die Pfeile hier und im Cockpit."
+          }
+        }
+      }
+    },
+    "Starting point": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startpunkt"
           }
         }
       }
@@ -1127,6 +1557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zündung einschalten. Falls Rideology installiert ist, schließe es vorher: Das Motorrad spricht immer nur mit einer App."
+          }
+        }
+      }
+    },
+    "Tap a road on the map: the route then leads along there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Straße: Die Route führt dann dort entlang."
           }
         }
       }
@@ -1181,12 +1621,22 @@
         }
       }
     },
-    "To search a place and plan a route, KawaNav sends your search, your position, the destination and the roads of an imported route to Apple. Nothing else leaves the phone, and nothing is sent before you agree.": {
+    "Time": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort, das Ziel und die Straßen einer importierten Route an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
+            "value": "Fahrzeit"
+          }
+        }
+      }
+    },
+    "To search a place and plan a route, KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. Nothing else leaves the phone, and nothing is sent before you agree.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deinen Standort, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Sonst verlässt nichts das Telefon, und nichts wird gesendet, bevor du zustimmst."
           }
         }
       }
@@ -1217,6 +1667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rennstrecken-Anzeige"
+          }
+        }
+      }
+    },
+    "Triangle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreieck"
           }
         }
       }
@@ -1281,6 +1741,16 @@
         }
       }
     },
+    "Undo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        }
+      }
+    },
     "Waiting": {
       "localizations": {
         "de": {
@@ -1311,12 +1781,42 @@
         }
       }
     },
+    "West": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Westen"
+          }
+        }
+      }
+    },
     "Where to?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wohin?"
+          }
+        }
+      }
+    },
+    "Winding": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurvenreich"
+          }
+        }
+      }
+    },
+    "Winding compares several of Apple's routes and takes the one with the most bends, without motorways where possible.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurvenreich vergleicht mehrere Routen von Apple und nimmt die mit den meisten Kurven, möglichst ohne Autobahn."
           }
         }
       }

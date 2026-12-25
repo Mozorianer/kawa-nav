@@ -45,7 +45,7 @@ extension NavEngine {
         checking = Task { @MainActor [weak self] in
             var line: [Coordinate] = []
             for (a, b) in zip(places, places.dropFirst()) {
-                guard case .way(let route)? = await self?.ask(a, b), !Task.isCancelled else {
+                guard case .ways(let ways)? = await self?.ask(a, b), let route = ways.first, !Task.isCancelled else {
                     self?.fail(String(localized: "No route found"))
                     return
                 }
@@ -58,14 +58,18 @@ extension NavEngine {
     // MARK: the turns
 
     private enum Answer {
-        case way(MKRoute), none, offline
+        case ways([MKRoute]), none, offline
     }
 
     private func ask(_ a: Coordinate, _ b: Coordinate) async -> Answer {
+        await ask(request(from: a, to: b, asLine: true))
+    }
+
+    private func ask(_ request: MKDirections.Request) async -> Answer {
         for _ in 0..<6 {
             do {
-                let response = try await MKDirections(request: request(from: a, to: b, asLine: true)).calculate()
-                return response.routes.first.map(Answer.way) ?? .none
+                let response = try await MKDirections(request: request).calculate()
+                return response.routes.isEmpty ? .none : .ways(response.routes)
             } catch let error as MKError where error.code == .loadingThrottled {
                 // Apple answers about fifty a minute
                 try? await Task.sleep(for: .seconds(15))
@@ -91,13 +95,13 @@ extension NavEngine {
                 let answer = await self.ask(a, b)
                 guard !Task.isCancelled, var now = self.following, now.id == id else { return }
                 switch answer {
-                case .way(let way): now.line.apply(NavEngine.steps(way), seconds: way.expectedTravelTime, leftHandTraffic: self.leftHandTraffic)
+                case .ways(let ways): now.line.apply(NavEngine.steps(ways[0]), seconds: ways[0].expectedTravelTime, leftHandTraffic: self.leftHandTraffic)
                 case .none: now.line.giveUp()
                 case .offline: return
                 }
                 self.following = now
                 if now.line.open.isEmpty {
-                    self.store(now)
+                    if self.isSaved(now) { self.store(now) }
                     self.turnsKnown()
                 } else {
                     try? await Task.sleep(for: .seconds(1.2))
@@ -106,9 +110,106 @@ extension NavEngine {
         }
     }
 
+    // MARK: round trips
+
+    /// Plans a round trip and shows it. It is kept when it is ridden or saved, not before.
+    func plan(_ trip: RoundTrip.Request, name: String?) {
+        guard consent, phase != .navigating else { return }
+        stop()
+        phase = .planning
+        planningTrip = true
+        startLocating()
+        var wish = trip
+        wish.leftHandTraffic = NavEngine.drivesLeft(nil)
+        let trip = wish
+        checking = Task { @MainActor [weak self] in
+            var line: LineRoute?, offline = false
+            do {
+                line = try await RoundTrip.plan(trip) { a, b in try await self?.ways(a, b, for: trip) ?? [] }
+            } catch { offline = true }
+            guard let self, !Task.isCancelled else { return }
+            self.planningTrip = false
+            self.phase = .idle
+            guard let line else {
+                self.fail(offline ? String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
+                                  : String(localized: "No round trip found here. Try another length or direction."))
+                self.restIfIdle()
+                return
+            }
+            let km = Format.distance(line.length)
+            let title = name.map { String(localized: "Round trip \(km), \($0)") } ?? String(localized: "Round trip \(km)")
+            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line))
+            self.trip = trip
+            self.tripName = name
+        }
+    }
+
+    /// The same wish, another trip.
+    func anotherTrip() {
+        guard var next = trip else { return }
+        next.seed &+= 1
+        plan(next, name: tripName)
+    }
+
+    private struct Offline: Error {}
+
+    @MainActor
+    private func ways(_ a: Coordinate, _ b: Coordinate, for trip: RoundTrip.Request) async throws -> [RoundTrip.Way] {
+        try Task.checkCancellation()
+        let r = request(from: a, to: b, asLine: false)
+        r.requestsAlternateRoutes = trip.roads != .quick
+        if trip.roads != .quick { r.highwayPreference = .avoid }
+        switch await ask(r) {
+        case .ways(let ways):
+            return ways.map { .init(steps: NavEngine.steps($0), seconds: $0.expectedTravelTime, leftHandTraffic: trip.leftHandTraffic) }
+        case .none: return []
+        case .offline: throw Offline()
+        }
+    }
+
+    // MARK: changing a route
+
+    func isSaved(_ route: SavedRoute) -> Bool { routes.contains { $0.id == route.id } }
+
+    /// Keeps the route shown, a round trip just planned.
+    func saveShown() {
+        if let following, !isSaved(following) { store(following) }
+    }
+
+    func rename(_ route: SavedRoute, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        var r = route
+        r.name = name
+        change(r)
+    }
+
+    /// Stores a changed route; the one shown is shown anew.
+    func change(_ route: SavedRoute) {
+        if isSaved(route) || following?.id != route.id { store(route) }
+        guard following?.id == route.id, phase == .preview else { return }
+        let (trip, name) = (self.trip, tripName)
+        open(route)
+        (self.trip, tripName) = (trip, name)
+    }
+
+    /// The line led through the point, nil when no road goes there.
+    @MainActor
+    func lead(_ line: LineRoute, through point: Coordinate) async -> LineRoute? {
+        let piece = line.detour(through: point)
+        let stops = [line.point(at: piece.from), point, line.point(at: piece.to)]
+        var ways: [RoundTrip.Way] = []
+        for (a, b) in zip(stops, stops.dropFirst()) {
+            guard case .ways(let answer) = await ask(a, b) else { return nil }
+            ways.append(.init(steps: NavEngine.steps(answer[0]), seconds: answer[0].expectedTravelTime,
+                              leftHandTraffic: leftHandTraffic))
+        }
+        return line.replacing(from: piece.from, to: piece.to, with: ways)
+    }
+
     // MARK: demo
 
-    /// With `-demoNav place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
+    /// With `-demoNav trip`: a round trip. With `place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
     /// Apple gives it, turned into an imported one, or that one ridden. `-demoTo "name,lat,lon"` sets where it
     /// goes. For screenshots.
     func demo() {
@@ -117,6 +218,10 @@ extension NavEngine {
         startLocating()
         Task { @MainActor in
             while location == nil { try? await Task.sleep(for: .seconds(0.5)) }
+            if what == "trip", let here = location {
+                plan(RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: 80_000), name: nil)
+                return
+            }
             let to = (UserDefaults.standard.string(forKey: "demoTo") ?? "Kesselberg,47.6093,11.3407").components(separatedBy: ",")
             guard to.count == 3, let lat = Double(to[1]), let lon = Double(to[2]) else { return }
             plan(to: SavedPlace(name: to[0], detail: "", latitude: lat, longitude: lon, country: "DE"))
@@ -171,7 +276,7 @@ extension NavEngine {
             startLocating()
             return
         }
-        var join = line.joining(from: here, after: back ? riddenOnLine : 0)
+        var join = line.joining(from: here, after: back ? riddenOnLine : 0, back: back)
         if !back && !joinNearest { join = (0, Geo.distance(here, line.point(at: 0))) }
         if join.off <= 60 {
             ride(line, from: join.at, approach: [])

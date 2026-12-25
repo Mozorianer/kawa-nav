@@ -23,9 +23,11 @@ same frames in both apps' tests.
 | Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
+| Round trips: start, length, winding or quick roads, direction, shape (`RoundTrip`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS over Apple's directions, not ridden |
+| Saved routes: rename, turn round, lead through another place on the map, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
 | CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | not tried on a CarPlay display |
 
-Not ported: KawaNav's own offline maps and router (curvy routes, round trips), free ride (upcoming
+Not ported: KawaNav's own offline maps and router (curvy routes), free ride (upcoming
 curves), charts of the rides, the diary (refuels, battery, maintenance), settings on the
 bike, speed cameras, call and mail icons, and seven of the nine languages.
 
@@ -42,6 +44,9 @@ bike, speed cameras, call and mail icons, and seven of the nine languages.
   opened as a GPX file instead (share → KawaNav, or Navigation → Import GPX). Apple's directions are
   asked piece by piece for the turns on that line and count only where Apple would ride the same road;
   elsewhere the line's abrupt bends give the arrows. With its turns known, the route needs no network.
+- **Winding roads from the service.** Apple's directions have no such option. A round trip is asked for in
+  several versions, without motorways, and the ones with the most bends are taken (`RoundTrip`); that is
+  less choosy than a planner that knows the roads, such as KawaNav for Android or Kurviger.
 - **The dash as a CarPlay screen.** The Kawasaki TFT is not a CarPlay display and takes only an
   arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
   display made for motorcycles).

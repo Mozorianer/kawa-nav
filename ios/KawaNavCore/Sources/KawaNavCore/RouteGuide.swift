@@ -169,10 +169,18 @@ public struct RouteGuide {
         guard path.count > 1 else {
             return Progress(alongM: 0, offRouteM: 0, next: nil, distanceToNextM: 0, remainingM: 0, arrived: true)
         }
-        var best = nearest(position, from: max(0, segment - 3), to: min(path.count - 2, segment + 60))
+        // not far ahead: a round trip's end is as near to its start as its beginning, and the
+        // segments of a simplified line are long
+        let limit = (last ?? 0) + 3000
+        let ahead = min(path.count - 2, max(segment, (along.firstIndex { $0 > limit } ?? path.count) - 1))
+        var best = nearest(position, from: max(0, segment - 3), to: min(ahead, segment + 60))
         if best.off > 60 {
-            let whole = nearest(position, from: 0, to: path.count - 2)
-            if whole.off < best.off - 20 { best = whole }
+            let near = nearest(position, from: 0, to: ahead)
+            if near.off < best.off - 20 { best = near }
+            if best.off > 300 {
+                let whole = nearest(position, from: 0, to: path.count - 2)
+                if whole.off < best.off - 20 { best = whole }
+            }
         }
         segment = best.segment
         last = best.along

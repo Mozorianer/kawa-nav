@@ -92,7 +92,7 @@ jobs:
 
       # the app with its sample values (-demo YES) on a simulator, one picture per tab
       - name: Screenshots
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
           # simctl hangs now and then on these runners: no single call may take the whole job
           within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
@@ -109,15 +109,18 @@ jobs:
           for theme in dark light; do
             xcrun simctl ui "$sim" appearance $theme
             tab=0
-            for name in home bike navigation settings rides ride track gpx follow; do
-              track=NO ride=NO nav= wait=20
+            for name in home bike navigation settings rides ride track gpx follow trip roundtrip edit; do
+              track=NO ride=NO form=NO edit=NO nav= wait=20
               if [ $name = gpx ]; then tab=2; nav="-demoNav gpx" wait=60; fi
               if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
+              if [ $name = trip ]; then tab=2; nav="-demoNav trip" wait=60; fi
+              if [ $name = roundtrip ]; then tab=2; form=YES; fi
+              if [ $name = edit ]; then tab=2; edit=YES; fi
               if [ $name = ride ]; then tab=4; ride=YES; fi
               if [ $name = track ]; then tab=1; track=YES; fi
               echo "$name $theme"
               within 60 xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -ride $ride -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE || echo "::warning::$name $theme did not start"
+                -demo YES -tab $tab -track $track -ride $ride -roundTrip $form -editRoute $edit -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE || echo "::warning::$name $theme did not start"
               sleep $wait
               within 60 xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png" || echo "::warning::no picture of $name $theme"
               tab=$((tab + 1))

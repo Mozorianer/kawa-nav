@@ -56,7 +56,11 @@ final class NavEngine: NSObject, ObservableObject {
     @Published var following: SavedRoute?
     /// Starts such a route at its nearest point instead of its beginning.
     @Published var joinNearest = false
-    /// The imported routes, the newest first.
+    /// The round trip shown was planned from this, for another one like it.
+    @Published var trip: RoundTrip.Request?
+    @Published var planningTrip = false
+    var tripName: String?
+    /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
     @Published private(set) var progress: RouteGuide.Progress?
     @Published private(set) var location: CLLocation?
@@ -137,7 +141,7 @@ final class NavEngine: NSObject, ObservableObject {
         restIfIdle()
     }
 
-    private func restIfIdle() {
+    func restIfIdle() {
         guard watchers == 0 && phase != .navigating && phase != .arrived else { return }
         manager.stopUpdatingLocation()
         location = nil // the next route must not start where the phone was then
@@ -183,6 +187,7 @@ final class NavEngine: NSObject, ObservableObject {
         ending?.cancel()
         checking?.cancel()
         following = nil
+        trip = nil
         guard let from = location else {
             waitingFor = place // goes on with the first fix
             error = String(localized: "Waiting for your position")
@@ -221,6 +226,7 @@ final class NavEngine: NSObject, ObservableObject {
     func start() {
         guard route != nil, let destination else { return }
         if following != nil {
+            saveShown()
             joinLine(back: false) // goes on in follow(_:shown:)
             return
         }
@@ -267,6 +273,8 @@ final class NavEngine: NSObject, ObservableObject {
         directions = nil
         checking?.cancel()
         following = nil
+        trip = nil
+        planningTrip = false
         waitingFor = nil
         ending?.cancel()
         error = nil

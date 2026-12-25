@@ -1,12 +1,13 @@
+import CoreTransferable
 import Foundation
 import KawaNavCore
 import MapKit
 import UniformTypeIdentifiers
 
-/// An imported route, with its turns once they are known.
+/// An imported route or a round trip, with its turns once they are known.
 struct SavedRoute: Codable, Identifiable, Equatable {
     let id: String
-    let name: String
+    var name: String
     let created: Date
     var line: LineRoute
 }
@@ -65,6 +66,20 @@ struct SavedRoutes {
 
 extension UTType {
     static let gpx = UTType(importedAs: "com.topografix.gpx", conformingTo: .xml)
+}
+
+/// A saved route as a GPX file, written when it is shared.
+struct RouteFile: Transferable {
+    let route: SavedRoute
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .gpx) { file in
+            let name = file.route.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+            let url = URL.temporaryDirectory.appending(path: name + ".gpx")
+            try RideGpx.write(line: file.route.line.path, name: file.route.name).write(to: url, atomically: true, encoding: .utf8)
+            return SentTransferredFile(url)
+        }
+    }
 }
 
 extension Maneuver {

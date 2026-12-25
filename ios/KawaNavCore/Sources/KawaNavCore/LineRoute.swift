@@ -29,8 +29,8 @@ public struct LineRoute: Codable, Equatable {
     public private(set) var maneuvers: [Maneuver]
     /// Pieces not asked about yet.
     public private(set) var open: [Leg]
-    /// Pieces in all, asked and open: for showing how far it is.
-    public private(set) var total: Int
+    /// Metres asked about in all, nil for the whole line (also in files saved before this was kept).
+    private var askedM: Double?
     /// Seconds and metres of the pieces the service knew.
     private var knownS = 0.0, knownM = 0.0
 
@@ -38,12 +38,52 @@ public struct LineRoute: Codable, Equatable {
         path = LineRoute.simplify(line, within: 3)
         maneuvers = []
         open = []
-        total = 0
         let ruler = Ruler(path)
         maneuvers = LineRoute.bends(ruler)
         let n = max(1, Int((ruler.length / LineRoute.legM).rounded()))
         open = (0..<n).map { Leg(from: ruler.length * Double($0) / Double(n), to: ruler.length * Double($0 + 1) / Double(n)) }
-        total = n
+    }
+
+    /// A trip whose ways came from the service, one after the other. Its turns are known but where two of
+    /// them meet: only there it is asked again.
+    init(legs: [RoundTrip.Leg]) {
+        var path: [Coordinate] = [], list: [Maneuver] = [], at = 0.0, joints: [Double] = []
+        func add(_ piece: [Coordinate]) {
+            for c in LineRoute.simplify(piece, within: 3) where path.last != c {
+                if let last = path.last { at += Geo.distance(last, c) }
+                path.append(c)
+            }
+        }
+        for leg in legs {
+            if !path.isEmpty { joints.append(at) }
+            // the points of the turns stay, so that their metres are exact on the simpler line
+            let ruler = Ruler(leg.path)
+            var from = 0.0
+            for m in leg.maneuvers {
+                add(ruler.slice(from, m.at))
+                list.append(Maneuver(at: at, turn: m.turn, instruction: m.instruction))
+                from = m.at
+            }
+            add(ruler.slice(from, ruler.length))
+            knownS += leg.seconds
+            knownM += ruler.length
+        }
+        let ruler = Ruler(path)
+        let bends = LineRoute.bends(ruler).filter { b in
+            joints.contains { abs($0 - b.at) < 100 } && !list.contains { abs($0.at - b.at) < LineRoute.sameTurnM }
+        }
+        self.path = path
+        maneuvers = (list + bends).sorted { $0.at < $1.at }
+        open = joints.map { Leg(from: max(0, $0 - 600), to: min(ruler.length, $0 + 400)) }.filter { $0.to - $0.from > 100 }
+        askedM = open.reduce(0) { $0 + $1.to - $1.from }
+    }
+
+    /// How much of the asking is done, 0...1. In metres, so that a piece asked again in halves does not
+    /// take it back.
+    public var checked: Double {
+        guard !open.isEmpty else { return 1 }
+        let left = open.reduce(0) { $0 + $1.to - $1.from }
+        return max(0, min(1, 1 - left / max(1, askedM ?? length)))
     }
 
     public var length: Double { Ruler(path).length }
@@ -83,7 +123,7 @@ public struct LineRoute: Codable, Equatable {
         var searchFrom = 0.0
         for step in steps.dropLast() {
             guard let junction = step.path.last, !step.instruction.isEmpty else { continue }
-            let hit = part.nearest(junction, from: searchFrom)
+            let hit = part.nearest(junction, from: searchFrom, skip: 0.005)
             searchFrom = hit.along
             if hit.along < 5 || hit.along > part.length - 5 { continue } // the piece's own start and end
             let at = leg.from + hit.along
@@ -104,16 +144,46 @@ public struct LineRoute: Codable, Equatable {
         let middle = (leg.from + leg.to) / 2
         guard leg.to - leg.from >= 2 * LineRoute.shortest else { return }
         open.insert(contentsOf: [Leg(from: leg.from, to: middle), Leg(from: middle, to: leg.to)], at: 0)
-        total += 1
     }
+
+    // MARK: changing it
+
+    /// The piece to plan anew so that the line leads through `point`: from `from` to `to` metres.
+    public func detour(through point: Coordinate) -> (from: Double, to: Double) {
+        let r = Ruler(path)
+        let hit = r.nearest(point, from: 0, skip: 0.0001)
+        let reach = max(1000, 1.5 * hit.off)
+        return (max(0, hit.along - reach), min(r.length, hit.along + reach))
+    }
+
+    /// The line with that piece replaced by the service's ways to the point and on from it.
+    public func replacing(from: Double, to: Double, with ways: [RoundTrip.Way]) -> LineRoute {
+        let speed = max(5, length / max(1, travelTime))
+        var legs: [RoundTrip.Leg] = []
+        for way in ways {
+            var leg = RoundTrip.Leg(way)
+            if !legs.isEmpty { RoundTrip.cutStub(&legs[legs.count - 1], &leg) }
+            legs.append(leg)
+        }
+        if from > 1 { legs.insert(RoundTrip.Leg(self, 0, from, speed: speed), at: 0) }
+        if to < length - 1 { legs.append(RoundTrip.Leg(self, to, length, speed: speed)) }
+        let changed = LineRoute(legs: legs)
+        // turns not looked up yet would be lost: all of it is asked again
+        return open.isEmpty ? changed : LineRoute(line: changed.path)
+    }
+
+    /// The other way round. Its turns are other ones, to be asked for again.
+    public var reversed: LineRoute { LineRoute(line: path.reversed()) }
 
     // MARK: riding it
 
     /// Where to join the line from `position`: the nearest point of what is still to ride after
     /// `after` metres, a little further on so that the way there does not turn round. Metres.
-    public func joining(from position: Coordinate, after: Double = 0) -> (at: Double, off: Double) {
+    /// A round trip ends where it starts: what comes sooner on the line is preferred, much more so when
+    /// the rider only left it for a moment (`back`), who wants to miss as little as possible.
+    public func joining(from position: Coordinate, after: Double = 0, back: Bool = false) -> (at: Double, off: Double) {
         let r = Ruler(path)
-        let hit = r.nearest(position, from: after)
+        let hit = r.nearest(position, from: after, skip: back ? 0.05 : 0.001)
         if hit.off <= 60 { return (hit.along, hit.off) }
         return (min(hit.along + 200, r.length), hit.off)
     }
@@ -237,25 +307,42 @@ struct Ruler {
         return out
     }
 
+    /// The points at every `step` metres, and the end.
+    func each(_ step: Double) -> [Coordinate] {
+        guard path.count > 1 else { return path }
+        var out: [Coordinate] = [], i = 1, at = 0.0
+        while at < length {
+            while i < path.count - 1 && along[i] <= at { i += 1 }
+            let span = along[i] - along[i - 1], f = span > 0 ? (at - along[i - 1]) / span : 0
+            out.append(Coordinate(latitude: path[i - 1].latitude + (path[i].latitude - path[i - 1].latitude) * f,
+                                  longitude: path[i - 1].longitude + (path[i].longitude - path[i - 1].longitude) * f))
+            at += step
+        }
+        return out + [path[path.count - 1]]
+    }
+
     /// The change of course at `metres`, between the `over` metres before and after.
     func bend(_ metres: Double, over: Double) -> Double {
         let p = point(metres)
         return Geo.angleDiff(Geo.bearing(point(metres - over), p), Geo.bearing(p, point(metres + over)))
     }
 
-    /// The nearest place on the line at or after `from` metres.
-    func nearest(_ p: Coordinate, from: Double) -> (along: Double, off: Double) {
+    /// The nearest place on the line at or after `from` metres (and before `to`). Each metre skipped after
+    /// `from` counts as `skip` metres away.
+    func nearest(_ p: Coordinate, from: Double, to: Double = .infinity, skip: Double = 0) -> (along: Double, off: Double) {
         guard path.count > 1 else { return (0, path.first.map { Geo.distance($0, p) } ?? .infinity) }
-        var best = (along: from, off: Double.infinity)
+        var best = (along: from, off: Double.infinity), bestCost = Double.infinity
         let mLat = 111_320.0, mLon = 111_320.0 * cos(p.latitude * .pi / 180)
         for i in max(0, index(after: from) - 1)..<(path.count - 1) {
+            if along[i] > to { break }
             let ax = (path[i].longitude - p.longitude) * mLon, ay = (path[i].latitude - p.latitude) * mLat
             let dx = (path[i + 1].longitude - path[i].longitude) * mLon, dy = (path[i + 1].latitude - path[i].latitude) * mLat
             let len2 = dx * dx + dy * dy, span = along[i + 1] - along[i]
             var t = len2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / len2)) : 0
             if span > 0, along[i] + t * span < from { t = min(1, (from - along[i]) / span) }
             let off = ((ax + t * dx) * (ax + t * dx) + (ay + t * dy) * (ay + t * dy)).squareRoot()
-            if off < best.off { best = (along[i] + t * span, off) }
+            let cost = off + skip * (along[i] + t * span - from)
+            if cost < bestCost { (best, bestCost) = ((along[i] + t * span, off), cost) }
         }
         return best
     }

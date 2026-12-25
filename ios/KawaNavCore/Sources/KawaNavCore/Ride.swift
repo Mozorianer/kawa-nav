@@ -149,6 +149,17 @@ public struct RideMeter {
 
 /// The track as GPX 1.1, for other apps.
 public enum RideGpx {
+    /// A route as a track, for other planners.
+    public static func write(line: [Coordinate], name: String) -> String {
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" creator="KawaNav" xmlns="http://www.topografix.com/GPX/1/1">
+        <trk><name>\(escape(name))</name><trkseg>
+
+        """ + line.map { String(format: "<trkpt lat=\"%.6f\" lon=\"%.6f\"/>\n", $0.latitude, $0.longitude) }.joined()
+            + "</trkseg></trk>\n</gpx>\n"
+    }
+
     public static func write(_ samples: [RideSample], name: String) -> String {
         let iso = ISO8601DateFormatter()
         var out = """
@@ -169,7 +180,7 @@ public enum RideGpx {
         return out + "</trkseg></trk>\n</gpx>\n"
     }
 
-    private static func escape(_ s: String) -> String {
+    static func escape(_ s: String) -> String {
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
     }

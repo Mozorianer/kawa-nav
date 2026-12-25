@@ -110,6 +110,62 @@ final class LineRouteTests: XCTestCase {
         XCTAssertEqual(g.progress(at: at(0, 1000)).next?.turn, 2)
     }
 
+    func testTheProgressNeverGoesBack() {
+        var r = LineRoute(line: [at(0, 0), at(0, 20_000)]), last = 0.0, asked = 0
+        while !r.open.isEmpty && asked < 200 {
+            // every third piece fits, the others are asked again in halves
+            if asked % 3 == 0 {
+                let (a, b) = r.ends(of: r.open[0])
+                XCTAssertTrue(r.apply([RouteStep(path: [a, b], instruction: "")], seconds: 100))
+            } else {
+                r.giveUp()
+            }
+            XCTAssertGreaterThanOrEqual(r.checked, last)
+            last = r.checked
+            asked += 1
+        }
+        XCTAssertEqual(last, 1)
+    }
+
+    func testLeavingARoundTripNearItsStartLeadsBackToItsBeginning() {
+        // the way home runs 150 m beside the way out
+        let r = LineRoute(line: [at(0, 0), at(0, 10_000), at(150, 10_000), at(150, 0)])
+        XCTAssertEqual(r.joining(from: at(140, 500), after: 300, back: true).at, 700, accuracy: 20)
+        XCTAssertEqual(r.joining(from: at(20, 20)).at, 20, accuracy: 2)
+        var g = r.guide()
+        _ = g.progress(at: at(0, 200))
+        XCTAssertLessThan(g.progress(at: at(140, 300)).alongM, 1000)
+        // no position for a long while: found again far ahead
+        XCTAssertEqual(g.progress(at: at(0, 9000)).alongM, 9000, accuracy: 5)
+    }
+
+    func testLeadingTheLineThroughAnotherPoint() {
+        var r = LineRoute(line: [at(0, 0), at(0, 10_000), at(3000, 10_000)])
+        while !r.open.isEmpty { r.giveUp() }
+        let via = at(500, 5000), piece = r.detour(through: via)
+        XCTAssertEqual(piece.from, 4000, accuracy: 20)
+        XCTAssertEqual(piece.to, 6000, accuracy: 20)
+        let there = RoundTrip.Way(steps: [RouteStep(path: [at(0, 4000), at(500, 4000)], instruction: "Turn left"),
+                                          RouteStep(path: [at(500, 4000), via], instruction: "Arrive")], seconds: 100)
+        let on = RoundTrip.Way(steps: [RouteStep(path: [via, at(500, 6000)], instruction: "Turn left"),
+                                       RouteStep(path: [at(500, 6000), at(0, 6000)], instruction: "Arrive")], seconds: 100)
+        let n = r.replacing(from: piece.from, to: piece.to, with: [there, on])
+        XCTAssertEqual(n.length, r.length + 1000, accuracy: 50)
+        XCTAssertLessThan(Ruler(n.path).nearest(via, from: 0).off, 5)
+        // the turn behind the change is kept, at its new place
+        XCTAssertEqual(n.maneuvers.last?.turn, 2)
+        XCTAssertEqual(n.maneuvers.last?.at ?? 0, 11_000, accuracy: 50)
+        XCTAssertEqual(n.reversed.path.first, r.path.last)
+    }
+
+    func testARouteWrittenAndReadAgain() {
+        let line = [at(0, 0), at(0, 1000), at(1000, 1000)]
+        let f = GpxFile(Data(RideGpx.write(line: line, name: "A & B").utf8), fallbackName: "x")
+        XCTAssertEqual(f?.name, "A & B")
+        guard case .line(let l)? = f?.content else { return XCTFail("no line") }
+        XCTAssertEqual(l.count, 3)
+    }
+
     func testSavedAndReadBack() throws {
         let r = LineRoute(line: [at(0, 0), at(0, 1000), at(1000, 1000)])
         let back = try JSONDecoder().decode(LineRoute.self, from: JSONEncoder().encode(r))
