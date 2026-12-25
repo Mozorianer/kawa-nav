@@ -32,6 +32,21 @@ jobs:
     with:
       runner: macos-15
 
+  third-mac:
+    needs: [build, other-mac]
+    if: ${{ always() && !cancelled() && needs.build.outputs.started != 'true' && needs.other-mac.outputs.started != 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-latest
+
+  # the first kind once more: its queue is often shorter an hour later
+  last-mac:
+    needs: [build, other-mac, third-mac]
+    if: ${{ always() && !cancelled() && needs.build.outputs.started != 'true' && needs.other-mac.outputs.started != 'true' && needs.third-mac.outputs.started != 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-15-intel
+
   # On Apple silicon: the simulator on the Intel Macs draws Apple's map in red. Apart from the build, so that
   # the app does not wait for it
   screenshots:
