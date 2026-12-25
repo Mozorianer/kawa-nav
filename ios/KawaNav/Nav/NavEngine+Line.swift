@@ -281,6 +281,8 @@ extension NavEngine {
             self.asking = nil
             guard case .ways(let ways)? = answer else {
                 self.fail(String(localized: "No route found"))
+                // under way (no network): the line stays on the map, and the way to it is asked for again
+                if back && self.phase == .navigating { self.ride(line, from: join.at, approach: []) }
                 return
             }
             self.ride(line, from: join.at, approach: ways[0].steps)

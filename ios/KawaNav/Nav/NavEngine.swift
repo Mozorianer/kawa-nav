@@ -269,6 +269,11 @@ final class NavEngine: NSObject, ObservableObject {
                     String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
                 }
                 if !rerouting { self.phase = .idle }
+                // no way to the stop: the ride goes on as it was
+                if let on = self.resume, self.destination != place {
+                    self.following = on.following
+                    self.resume = nil
+                }
                 return
             }
             let guide = RouteGuide(steps: way.steps, leftHandTraffic: self.leftHandTraffic)
