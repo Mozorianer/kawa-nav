@@ -65,24 +65,24 @@ struct RecordingCard: View {
     @EnvironmentObject private var recorder: RideRecorder
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
                 Label(title, systemImage: recorder.state == .waiting ? "pause.circle.fill" : "record.circle")
                     .font(.headline)
                     .foregroundStyle(recorder.state == .recording ? Theme.danger : Theme.ink)
-                if let ride = recorder.current {
-                    Text("\(Format.distance(ride.distanceM)) · \(Format.duration(ride.activeS))")
-                        .font(Theme.numbers(24)).foregroundStyle(Theme.accentText)
+                Spacer(minLength: 0)
+                Button(recorder.state == .idle ? "Record" : "End") {
+                    if recorder.state == .idle { recorder.start() } else { recorder.stop() }
                 }
-                if let hint { Text(hint).font(.subheadline).foregroundStyle(Theme.inkSecondary) }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
             }
-            Spacer(minLength: 0)
-            Button(recorder.state == .idle ? "Record" : "End") {
-                if recorder.state == .idle { recorder.start() } else { recorder.stop() }
+            if let ride = recorder.current {
+                Text("\(Format.distance(ride.distanceM)) · \(Format.duration(ride.activeS))")
+                    .font(Theme.numbers(24)).foregroundStyle(Theme.accentText)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            if let hint { Text(hint).font(.subheadline).foregroundStyle(Theme.inkSecondary) }
         }
     }
 

@@ -109,19 +109,22 @@ extension NavEngine {
     // MARK: demo
 
     /// With `-demoNav place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
-    /// Apple gives it, turned into an imported one, or that one ridden. For screenshots.
+    /// Apple gives it, turned into an imported one, or that one ridden. `-demoTo "name,lat,lon"` sets where it
+    /// goes. For screenshots.
     func demo() {
         guard BikeSession.demo, let what = UserDefaults.standard.string(forKey: "demoNav") else { return }
         consent = true
         startLocating()
         Task { @MainActor in
             while location == nil { try? await Task.sleep(for: .seconds(0.5)) }
-            plan(to: SavedPlace(name: "Urfeld am Walchensee", detail: "", latitude: 47.6093, longitude: 11.3407, country: "DE"))
+            let to = (UserDefaults.standard.string(forKey: "demoTo") ?? "Kesselberg,47.6093,11.3407").components(separatedBy: ",")
+            guard to.count == 3, let lat = Double(to[1]), let lon = Double(to[2]) else { return }
+            plan(to: SavedPlace(name: to[0], detail: "", latitude: lat, longitude: lon, country: "DE"))
             while phase != .preview { try? await Task.sleep(for: .seconds(0.5)) }
             guard what != "place", let line = guide?.path else { return }
             stop()
-            routes.filter { $0.name == "Kesselberg" }.forEach(delete)
-            add(name: "Kesselberg", line: line)
+            routes.filter { $0.name == to[0] }.forEach(delete)
+            add(name: to[0], line: line)
             while following?.line.open.isEmpty == false { try? await Task.sleep(for: .seconds(0.5)) }
             if what == "ride" { start() }
         }

@@ -18,10 +18,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Apple silicon: the simulator on the Intel Macs draws Apple's map in red
   build:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15-intel
+      runner: macos-15
 
   # GitHub gives up after a quarter of an hour without a free Mac of the kind asked for: another kind then
   other-mac:
@@ -29,4 +30,4 @@ jobs:
     if: ${{ always() && needs.build.outputs.started != 'true' }}
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15
+      runner: macos-15-intel
