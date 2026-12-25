@@ -15,19 +15,27 @@ permissions:
 
 concurrency:
   group: ios-build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
-  # Apple silicon: the simulator on the Intel Macs draws Apple's map in red
+  # The Intel Macs are free sooner
   build:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15
+      runner: macos-15-intel
 
   # GitHub gives up after a quarter of an hour without a free Mac of the kind asked for: another kind then
   other-mac:
     needs: build
-    if: ${{ always() && needs.build.outputs.started != 'true' }}
+    if: ${{ always() && !cancelled() && needs.build.outputs.started != 'true' }}
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15-intel
+      runner: macos-15
+
+  # On Apple silicon: the simulator on the Intel Macs draws Apple's map in red. Apart from the build, so that
+  # the app does not wait for it
+  screenshots:
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-15
+      screenshots: true

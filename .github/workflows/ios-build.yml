@@ -7,6 +7,10 @@ on:
       runner:
         type: string
         required: true
+      screenshots:
+        description: Take the screenshots, instead of testing the core and building the IPA
+        type: boolean
+        default: false
     outputs:
       started:
         description: A runner took the job
@@ -17,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    name: Core tests, app build
+    name: ${{ inputs.screenshots && 'Screenshots' || 'Core tests, app build' }}
     # pinned by ios.yml: macos-latest moves to a new macOS release on its own schedule
     runs-on: ${{ inputs.runner }}
     outputs:
@@ -33,6 +37,7 @@ jobs:
 
       # protocol, frame decoders, dash rules, route progress: plain Swift, no simulator needed
       - name: Core tests
+        if: ${{ !inputs.screenshots }}
         run: swift test --package-path ios/KawaNavCore
 
       # the project file is generated from ios/project.yml, not committed
@@ -58,6 +63,7 @@ jobs:
       # rider's own Apple ID when it installs it. Without Apple's CarPlay entitlement, which such a
       # signature cannot carry.
       - name: Build the unsigned IPA
+        if: ${{ !inputs.screenshots }}
         run: |
           xcodebuild build -project ios/KawaNav.xcodeproj -scheme KawaNav -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO
@@ -67,6 +73,7 @@ jobs:
           ls -la KawaNav-unsigned.ipa
 
       - name: Upload the IPA
+        if: ${{ !inputs.screenshots }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-ipa
@@ -76,7 +83,7 @@ jobs:
 
       # one pre-release, replaced by each push to main: the IPA to download without signing in
       - name: Publish the IPA as the pre-release ios-preview
-        if: github.event_name != 'pull_request'
+        if: ${{ !inputs.screenshots && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -92,6 +99,7 @@ jobs:
 
       # the app with its sample values (-demo YES) on a simulator, one picture per tab
       - name: Screenshots
+        if: ${{ inputs.screenshots }}
         timeout-minutes: 30
         run: |
           # simctl hangs now and then on these runners: no single call may take the whole job
@@ -128,6 +136,7 @@ jobs:
           done
 
       - name: Upload screenshots
+        if: ${{ inputs.screenshots }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-screenshots
@@ -138,7 +147,7 @@ jobs:
       # the pictures also go to a branch of their own (one commit, replaced each time): to look at
       # them without downloading the artifact
       - name: Publish screenshots to the branch screenshots-ios
-        if: github.event_name != 'pull_request'
+        if: ${{ inputs.screenshots && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
