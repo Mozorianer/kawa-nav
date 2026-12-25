@@ -161,7 +161,9 @@ public enum RoundTrip {
     static func choose(_ ways: [Way], _ roads: Roads, _ ridden: Ridden) -> Way? {
         let shortest = ways.map(\.guide.length).min() ?? 0
         func cost(_ w: Way) -> Double {
-            let again = 1 + 2 * ridden.share(of: w.guide.path)
+            // slower than 45 km/h: farm tracks and villages, however winding
+            let slow = max(1, w.seconds * 12.5 / max(1, w.guide.length))
+            let again = (1 + 2 * ridden.share(of: w.guide.path)) * (roads == .quick ? 1 : slow * slow)
             switch roads {
             case .quick: return w.seconds * again
             case .mixed: return w.guide.length / (1 + curviness(w.guide.path) / 500) * again
@@ -196,8 +198,10 @@ public enum RoundTrip {
         }
         let length = max(1, legs.reduce(0) { $0 + $1.length })
         let bends = legs.reduce(0) { $0 + curviness($1.path) * $1.length } / length
+        let speed = length / max(1, legs.reduce(0) { $0 + $1.seconds })
         let weight = r.roads == .winding ? 1 : r.roads == .mixed ? 0.4 : 0
         return weight * min(bends, 600) - 2500 * max(0, off - tolerance) - 400 * again / length
+            - (r.roads == .quick ? 0 : 60 * max(0, 12.5 - speed))
     }
 
     /// Degrees of bend per kilometre (`Curviness.java`): a junction, all its angle in one point, counts little.

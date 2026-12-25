@@ -110,6 +110,22 @@ final class LineRouteTests: XCTestCase {
         XCTAssertEqual(g.progress(at: at(0, 1000)).next?.turn, 2)
     }
 
+    func testATurnIntoAStreetBesideTheServicesWayKeepsItsArrow() {
+        // the line goes round a block 35 m deep, the service straight past it
+        var r = LineRoute(line: [at(0, 0), at(0, 1000), at(-35, 1000), at(-35, 1200), at(0, 1200), at(0, 2000)])
+        XCTAssertEqual(r.maneuvers.map(\.turn), [1, 2, 2, 1].prefix(r.maneuvers.count).map { $0 })
+        XCTAssertTrue(r.apply([RouteStep(path: [at(0, 0), at(0, 2000)], instruction: "Arrive")], seconds: 120))
+        XCTAssertFalse(r.maneuvers.isEmpty)
+    }
+
+    func testABendTheServiceTakesWithoutAWordIsNoTurn() {
+        let line = [at(0, 0), at(0, 1000), at(1000, 1000)]
+        var r = LineRoute(line: line)
+        XCTAssertEqual(r.maneuvers.count, 1)
+        XCTAssertTrue(r.apply([RouteStep(path: line, instruction: "Arrive")], seconds: 120))
+        XCTAssertTrue(r.maneuvers.isEmpty)
+    }
+
     func testTheProgressNeverGoesBack() {
         var r = LineRoute(line: [at(0, 0), at(0, 20_000)]), last = 0.0, asked = 0
         while !r.open.isEmpty && asked < 200 {

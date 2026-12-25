@@ -76,6 +76,13 @@ final class RoundTripTests: XCTestCase {
         XCTAssertNil(RoundTrip.choose([], .quick, none))
     }
 
+    func testATrackIsNoWindingRoad() {
+        let a = at(0, 0), b = at(10_000, 0)
+        let road = RoundTrip.Way(steps: [RouteStep(path: [a, at(5000, 2000), b], instruction: "Arrive")], seconds: 600)
+        let track = RoundTrip.Way(steps: wiggly(a, b), seconds: 2400)
+        XCTAssertEqual(RoundTrip.choose([road, track], .winding, RoundTrip.Ridden(near: start))?.seconds, 600)
+    }
+
     func testARoadAlreadyRiddenIsAvoided() {
         let a = at(3000, 0), b = at(13_000, 0)
         let old = RoundTrip.Way(steps: [RouteStep(path: [a, b], instruction: "Arrive")], seconds: 400)

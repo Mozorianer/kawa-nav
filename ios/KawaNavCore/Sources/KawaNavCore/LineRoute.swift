@@ -21,6 +21,8 @@ public struct LineRoute: Codable, Equatable {
     static let overlapM = 200.0
     /// The service's way is the line's while the two are this close.
     static let sameRoadM = 40.0
+    /// It takes a bend of the line when it comes this close to it.
+    static let sameBendM = 15.0
     /// Two turns closer than this are the same one.
     static let sameTurnM = 40.0
 
@@ -117,8 +119,13 @@ public struct LineRoute: Codable, Equatable {
         open.removeFirst()
         knownS += seconds
         knownM += end - leg.from
-        // its sentences replace the bends found by the line alone
-        maneuvers.removeAll { $0.instruction.isEmpty && $0.at >= leg.from && $0.at <= end }
+        // Where its way takes the same bend and says nothing, it is only a bend. One it does not take (it
+        // stayed on a street beside the line's) keeps its arrow.
+        let way = Ruler(answer)
+        maneuvers.removeAll {
+            $0.instruction.isEmpty && $0.at >= leg.from && $0.at <= end
+                && way.nearest(ruler.point($0.at), from: 0).off <= LineRoute.sameBendM
+        }
         let part = Ruler(piece)
         var searchFrom = 0.0
         for step in steps.dropLast() {
@@ -133,6 +140,8 @@ public struct LineRoute: Codable, Equatable {
                                           ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic),
                                       instruction: step.instruction))
         }
+        let named = maneuvers.filter { !$0.instruction.isEmpty }
+        maneuvers.removeAll { m in m.instruction.isEmpty && named.contains { abs($0.at - m.at) < LineRoute.sameTurnM } }
         maneuvers.sort { $0.at < $1.at }
         return true
     }
