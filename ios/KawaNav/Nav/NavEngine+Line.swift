@@ -123,9 +123,18 @@ extension NavEngine {
         wish.leftHandTraffic = NavEngine.drivesLeft(nil)
         let trip = wish
         checking = Task { @MainActor [weak self] in
-            var line: LineRoute?, offline = false
+            var line: LineRoute?, offline = false, unpaved: [Surface.Stretch]?
             do {
-                line = try await RoundTrip.plan(trip) { a, b in try await self?.ways(a, b, for: trip) ?? [] }
+                let trips = try await RoundTrip.trips(trip) { a, b in try await self?.ways(a, b, for: trip) ?? [] }
+                line = trips.first
+                if SurfaceCheck.wanted {
+                    // the best trip without gravel, else the one with the least of it
+                    for t in trips.prefix(3) {
+                        guard let s = await SurfaceCheck.stretches(of: t) else { break }
+                        if unpaved == nil || SurfaceCheck.metres(s) < SurfaceCheck.metres(unpaved!) { (line, unpaved) = (t, s) }
+                        if SurfaceCheck.metres(s) < 200 { break }
+                    }
+                }
             } catch { offline = true }
             guard let self, !Task.isCancelled else { return }
             self.planningTrip = false
@@ -138,7 +147,7 @@ extension NavEngine {
             }
             let km = Format.distance(line.length)
             let title = name.map { String(localized: "Round trip \(km), \($0)") } ?? String(localized: "Round trip \(km)")
-            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line))
+            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line), surface: unpaved)
             self.trip = trip
             self.tripName = name
         }
@@ -193,18 +202,16 @@ extension NavEngine {
         (self.trip, tripName) = (trip, name)
     }
 
-    /// The line led through the point, nil when no road goes there.
+    /// The ways from stop to stop for a changed piece of a route, nil when no road goes there.
     @MainActor
-    func lead(_ line: LineRoute, through point: Coordinate) async -> LineRoute? {
-        let piece = line.detour(through: point)
-        let stops = [line.point(at: piece.from), point, line.point(at: piece.to)]
+    func ways(along stops: [Coordinate]) async -> [RoundTrip.Way]? {
         var ways: [RoundTrip.Way] = []
         for (a, b) in zip(stops, stops.dropFirst()) {
             guard case .ways(let answer) = await ask(a, b) else { return nil }
             ways.append(.init(steps: NavEngine.steps(answer[0]), seconds: answer[0].expectedTravelTime,
                               leftHandTraffic: leftHandTraffic))
         }
-        return line.replacing(from: piece.from, to: piece.to, with: ways)
+        return ways
     }
 
     // MARK: demo
@@ -238,7 +245,7 @@ extension NavEngine {
     // MARK: riding it
 
     /// Shows the route; `start()` rides it.
-    func open(_ route: SavedRoute) {
+    func open(_ route: SavedRoute, surface known: [Surface.Stretch]? = nil) {
         guard consent, phase != .navigating, let end = route.line.path.last else { return }
         stop()
         following = route
@@ -249,6 +256,18 @@ extension NavEngine {
         phase = .preview
         startLocating()
         check()
+        if let known { surface = .known(known) } else { lookAtSurface() }
+    }
+
+    /// Asks OpenStreetMap for gravel on the route shown, when the rider wants that.
+    private func lookAtSurface() {
+        guard SurfaceCheck.wanted, let route = following else { return }
+        surface = .checking
+        surfacing = Task { @MainActor [weak self] in
+            let s = await SurfaceCheck.stretches(of: route.line)
+            guard let self, !Task.isCancelled, self.following?.id == route.id else { return }
+            self.surface = s.map(SurfaceState.known) ?? .failed
+        }
     }
 
     /// The turns are all known: into the preview, or into the ride going on.

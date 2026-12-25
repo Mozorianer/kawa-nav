@@ -2,6 +2,7 @@ import KawaNavCore
 import SwiftUI
 
 struct SettingsView: View {
+    @AppStorage(SurfaceCheck.key) private var gravel = false
     @EnvironmentObject private var bike: BikeSession
     @EnvironmentObject private var nav: NavEngine
     @EnvironmentObject private var rides: RideRecorder
@@ -43,10 +44,11 @@ struct SettingsView: View {
                 }
                 Section {
                     Toggle("Search and routes from Apple Maps", isOn: $nav.consent)
+                    Toggle("Check routes for gravel", isOn: $gravel)
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
+                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With the first switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. With the gravel check on, planned and imported routes also go to overpass-api.de, a server of the OpenStreetMap community, which sees them and your IP address. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
                 }
                 Section {
                     Button("Show the log") { showLog = true }

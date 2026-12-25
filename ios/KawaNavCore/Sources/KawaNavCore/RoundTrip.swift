@@ -50,8 +50,13 @@ public enum RoundTrip {
     /// The trip nearest to the wish, nil when no roads lead round. `ask` gives the ways between two
     /// points, none when there is no road, and throws when the service cannot be reached.
     public static func plan(_ r: Request, ask: (Coordinate, Coordinate) async throws -> [Way]) async throws -> LineRoute? {
+        try await trips(r, ask: ask).first
+    }
+
+    /// The trips found, the best first.
+    public static func trips(_ r: Request, ask: (Coordinate, Coordinate) async throws -> [Way]) async throws -> [LineRoute] {
         var random = Random(state: r.seed &* 7919 &+ 17)
-        var best: (score: Double, legs: [Leg])?
+        var found: [(score: Double, line: LineRoute)] = []
         var left = questions
         var factor = roadFactor
         for _ in 0..<(r.roads == .quick ? 1 : 3) {
@@ -67,14 +72,14 @@ public enum RoundTrip {
                     factor *= 1.2 // a smaller shape may reach roads
                     continue
                 }
-                let length = legs.reduce(0) { $0 + $1.length }, off = abs(length / r.lengthM - 1)
-                let s = score(legs, r, off: off)
-                if best == nil || s > best!.score { best = (s, legs) }
+                let line = LineRoute(legs: legs).withoutSpurs()
+                let length = line.length, off = abs(length / r.lengthM - 1)
+                found.append((score(line, legs, r, off: off), line))
                 if off <= tolerance { break }
                 factor *= max(0.5, min(2, length / r.lengthM)) // too long: a smaller shape, too short: a wider one
             }
         }
-        return best.map { LineRoute(legs: $0.legs) }
+        return found.sorted { $0.score > $1.score }.map(\.line)
     }
 
     /// Corners besides the start.
@@ -190,14 +195,14 @@ public enum RoundTrip {
 
     // MARK: how good it is
 
-    private static func score(_ legs: [Leg], _ r: Request, off: Double) -> Double {
+    private static func score(_ line: LineRoute, _ legs: [Leg], _ r: Request, off: Double) -> Double {
         var again = 0.0, ridden = Ridden(near: r.start)
         for leg in legs {
             again += ridden.share(of: leg.path) * leg.length
             ridden.add(leg.path)
         }
         let length = max(1, legs.reduce(0) { $0 + $1.length })
-        let bends = legs.reduce(0) { $0 + curviness($1.path) * $1.length } / length
+        let bends = curviness(line.path)
         let speed = length / max(1, legs.reduce(0) { $0 + $1.seconds })
         let weight = r.roads == .winding ? 1 : r.roads == .mixed ? 0.4 : 0
         return weight * min(bends, 600) - 2500 * max(0, off - tolerance) - 400 * again / length

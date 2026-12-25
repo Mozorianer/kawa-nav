@@ -128,4 +128,87 @@ final class RoundTripTests: XCTestCase {
             XCTFail("no error")
         } catch { XCTAssertTrue(error is Offline) }
     }
+
+    // MARK: spurs, surface, changing
+
+    /// Asked for and answered: straight there.
+    private func straight(_ stops: [Coordinate]) -> [RoundTrip.Way] {
+        zip(stops, stops.dropFirst()).map { a, b in .init(steps: [RouteStep(path: [a, b], instruction: "Arrive")], seconds: 100) }
+    }
+
+    /// 20 km round, with a way out and back of 1 km at the far corner that ends in a small loop.
+    private var outlier: LineRoute {
+        var l = LineRoute(line: [at(0, 0), at(0, 5000), at(5000, 5000), at(5000, 6000), at(5040, 6060), at(5060, 6000), at(5005, 5950),
+                                 at(5005, 5000), at(5000, 0), at(0, 0)])
+        while !l.open.isEmpty { l.giveUp() }
+        return l
+    }
+
+    func testAnOutAndBackIsFoundAndCut() {
+        let s = outlier.spurs()
+        XCTAssertEqual(s.count, 1)
+        XCTAssertEqual(s.first?.from ?? 0, 10_000, accuracy: 60)
+        XCTAssertEqual(s.first?.length ?? 0, 2100, accuracy: 150)
+        let cut = outlier.withoutSpurs()
+        XCTAssertEqual(cut.length, 20_000, accuracy: 80)
+        XCTAssertTrue(cut.spurs().isEmpty)
+    }
+
+    func testRoundTripsAndHairpinsAreNoSpurs() {
+        XCTAssertTrue(LineRoute(line: [at(0, 0), at(0, 3000), at(3000, 3000), at(3000, 0), at(0, 0)]).spurs().isEmpty)
+        // a pass road, its arms 40 m apart
+        let pass = (0..<12).flatMap { i -> [Coordinate] in
+            let y = Double(i) * 40
+            return i % 2 == 0 ? [at(0, y), at(300, y)] : [at(300, y), at(0, y)]
+        }
+        XCTAssertTrue(LineRoute(line: pass).spurs().isEmpty)
+        // the same road home at the end of a trip is the trip's own
+        XCTAssertTrue(LineRoute(line: [at(0, 0), at(0, 2000), at(4000, 6000), at(-4000, 6000), at(3, 2000), at(3, 0)]).spurs().isEmpty)
+    }
+
+    func testPointsAreMovedTakenOutAndAdded() {
+        var l = LineRoute(line: [at(0, 0), at(0, 40_000)])
+        while !l.open.isEmpty { l.giveUp() }
+        let e = RouteEdit(l)
+        XCTAssertEqual(e.marks.count, 5)
+        let place = at(3000, 20_000)
+        let moved = e.moving(2, to: place, straight(e.stops(moving: 2, to: place)))
+        XCTAssertEqual(moved.marks.count, 5)
+        XCTAssertLessThan(Geo.distance(moved.points[2], place), 20)
+        XCTAssertLessThan(Geo.distance(moved.points[4], e.points[4]), 20)
+        XCTAssertGreaterThan(moved.line.length, l.length + 1000)
+        let out = moved.without(2, straight(moved.stops(without: 2)))
+        XCTAssertEqual(out.marks.count, 4)
+        XCTAssertEqual(out.line.length, l.length, accuracy: 20)
+        let more = e.leading(through: at(500, 3000), straight(e.stops(through: at(500, 3000))))
+        XCTAssertEqual(more.marks.count, 6)
+        XCTAssertEqual(more.marks, more.marks.sorted())
+        XCTAssertLessThan(Geo.distance(more.points[0], at(500, 3000)), 20)
+        let back = e.reversed
+        XCTAssertLessThan(Geo.distance(back.points[0], e.points[4]), 5)
+    }
+
+    func testCuttingASpurKeepsTheOtherPoints() {
+        let e = RouteEdit(outlier)
+        let cut = e.cutting(outlier.spurs()[0])
+        XCTAssertEqual(cut.line.length, 20_000, accuracy: 80)
+        XCTAssertLessThan(Geo.distance(cut.points[cut.points.count - 1], e.points[e.points.count - 1]), 30)
+    }
+
+    func testGravelAlongTheLineCountsAndAcrossItDoesNot() throws {
+        let l = LineRoute(line: [at(0, 0), at(0, 5000)])
+        let answer = """
+        {"elements":[{"type":"way","id":1,"geometry":[{"lat":\(at(4, 1000).latitude),"lon":\(at(4, 1000).longitude)},{"lat":\(at(4, 1800).latitude),"lon":\(at(4, 1800).longitude)}],"tags":{"surface":"gravel"}},
+        {"type":"way","id":2,"geometry":[{"lat":\(at(-500, 3000).latitude),"lon":\(at(-500, 3000).longitude)},{"lat":\(at(500, 3000).latitude),"lon":\(at(500, 3000).longitude)}]}]}
+        """
+        let roads = try XCTUnwrap(Surface.roads(in: Data(answer.utf8)))
+        XCTAssertEqual(roads.count, 2)
+        let s = Surface.stretches(of: l, on: roads)
+        XCTAssertEqual(s.count, 1)
+        XCTAssertEqual(s[0].from, 1000, accuracy: 25)
+        XCTAssertEqual(s[0].length, 800, accuracy: 45)
+        XCTAssertNil(Surface.roads(in: Data("<html>busy</html>".utf8)))
+        XCTAssertNil(Surface.roads(in: Data("{\"elements\":[],\"remark\":\"runtime error: timed out\"}".utf8)))
+        XCTAssertTrue(Surface.query(l).contains("way(around:16,52.75000,13.10000,"))
+    }
 }

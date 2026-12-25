@@ -24,7 +24,8 @@ same frames in both apps' tests.
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
 | Round trips: start, length, winding or quick roads, direction, shape (`RoundTrip`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS over Apple's directions, not ridden |
-| Saved routes: rename, turn round, lead through another place on the map, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
+| Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
+| Gravel on a route, from OpenStreetMap, off until switched on (`Surface`) | `KawaNavCore`, `KawaNav/Nav/SurfaceCheck.swift` | new for iOS |
 | CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | not tried on a CarPlay display |
 
 Not ported: KawaNav's own offline maps and router (curvy routes), free ride (upcoming
@@ -53,7 +54,8 @@ bike, speed cameras, call and mail icons, and seven of the nine languages.
 
 MapKit needs the network and sends the search, the position and the destination to Apple. The app
 asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
-with the rule that KawaNav sends nothing off the phone unless the rider asks for it.
+with the rule that KawaNav sends nothing off the phone unless the rider asks for it. The gravel check
+(`SurfaceCheck`) sends the route to overpass-api.de and is off until switched on where it says so.
 
 ## Build
 

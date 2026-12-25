@@ -1008,7 +1008,7 @@ the simulator but has not been tried on a bike yet, and most of what the Android
 ported. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
 app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is. The app also
 plans round trips (start, length, winding or quick roads, direction), and saved routes can be renamed, turned
-round and led along another road on the map.
+round and changed point by point on the map. If you switch it on, routes are checked for gravel with OpenStreetMap.
 
 ## 📜 License
 

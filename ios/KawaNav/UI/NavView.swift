@@ -27,6 +27,12 @@ private struct NavMap: View {
                 MapPolyline(route.polyline).stroke(.black.opacity(0.35), lineWidth: 9)
                 MapPolyline(route.polyline).stroke(Theme.accentText, lineWidth: 6)
             }
+            if case .known(let parts) = nav.surface, let line = nav.following?.line {
+                ForEach(parts, id: \.from) { part in
+                    MapPolyline(ShownRoute(line.piece(from: part.from, to: part.to), distance: 0, time: 0).polyline)
+                        .stroke(Theme.warnFill, lineWidth: 6)
+                }
+            }
             if let place = nav.destination {
                 Marker(place.name, systemImage: "flag.checkered", coordinate: place.coordinate).tint(Theme.accentText)
             }
@@ -66,7 +72,7 @@ private struct NavMap: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.gpx, .xml]) { result in
             if case .success(let url) = result { nav.importGpx(url) }
         }
-        .sheet(isPresented: $roundTrip) { RoundTripView() }
+        .sheet(isPresented: $roundTrip) { RoundTripView(nav: nav) }
         .fullScreenCover(item: $editing) { RouteEditor(route: $0) }
     }
 
@@ -188,7 +194,7 @@ private struct StartPanel: View {
                 ForEach(nav.routes) { route in
                     HStack(spacing: 0) {
                         row("point.topleft.down.to.point.bottomright.curvepath", route.name, Format.distance(route.line.length)) { nav.open(route) }
-                        RouteMenu(route: route, editing: $editing)
+                        RouteMenu(nav: nav, route: route, saved: true, editing: $editing)
                     }
                 }
                 if !nav.recents.isEmpty { header("Recent") }
@@ -227,8 +233,10 @@ private struct StartPanel: View {
 
 /// What can be done with a route: change it on the map, rename, turn round, share, delete.
 struct RouteMenu: View {
-    @EnvironmentObject private var nav: NavEngine
+    /// Not observed: an open menu must not be drawn anew.
+    let nav: NavEngine
     let route: SavedRoute
+    let saved: Bool
     @Binding var editing: SavedRoute?
     @State private var renaming = false
     @State private var deleting = false
@@ -247,7 +255,7 @@ struct RouteMenu: View {
                 nav.change(r)
             } label: { Label("Ride it the other way round", systemImage: "arrow.left.arrow.right") }
             ShareLink(item: RouteFile(route: route), preview: SharePreview(route.name)) { Label("Share as GPX", systemImage: "square.and.arrow.up") }
-            if nav.isSaved(route) {
+            if saved {
                 Button(role: .destructive) { deleting = true } label: { Label("Delete route", systemImage: "trash") }
             }
         } label: {
@@ -304,7 +312,7 @@ private struct PreviewPanel: View {
                     }
                 }
                 Spacer(minLength: 0)
-                if let route = nav.following { RouteMenu(route: route, editing: $editing) }
+                if let route = nav.following { RouteMenu(nav: nav, route: route, saved: nav.isSaved(route), editing: $editing) }
                 Button { nav.stop() } label: {
                     Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.inkSecondary)
                         .frame(width: 44, height: 48)
@@ -323,6 +331,7 @@ private struct PreviewPanel: View {
                     .tint(Theme.accentText)
                     .animation(.default, value: route.line.checked)
                 }
+                SurfaceLine()
                 if nav.trip == nil {
                     Toggle("Join at the nearest point", isOn: $nav.joinNearest).tint(Theme.accentText)
                 } else {
@@ -345,6 +354,27 @@ private struct PreviewPanel: View {
         }
         .padding(16)
         .modifier(Floating())
+    }
+}
+
+/// Gravel on the route, when the rider asked for that check.
+private struct SurfaceLine: View {
+    @EnvironmentObject private var nav: NavEngine
+
+    var body: some View {
+        Group {
+            switch nav.surface {
+            case .checking: Label("Looking for gravel…", systemImage: "road.lanes").foregroundStyle(Theme.inkSecondary)
+            case .failed: Label("The surface could not be checked.", systemImage: "questionmark.circle").foregroundStyle(Theme.inkSecondary)
+            case .known(let parts) where parts.isEmpty:
+                Label("No gravel known on this route", systemImage: "road.lanes").foregroundStyle(Theme.inkSecondary)
+            case .known(let parts):
+                Label("\(Format.distance(SurfaceCheck.metres(parts))) not paved, orange on the map", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.warn)
+            case nil: EmptyView()
+            }
+        }
+        .font(.subheadline)
     }
 }
 

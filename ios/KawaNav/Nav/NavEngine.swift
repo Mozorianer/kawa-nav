@@ -59,11 +59,19 @@ final class NavEngine: NSObject, ObservableObject {
     /// The round trip shown was planned from this, for another one like it.
     @Published var trip: RoundTrip.Request?
     @Published var planningTrip = false
+    /// What OpenStreetMap says about the surface of the route shown, nil when it is not asked.
+    @Published var surface: SurfaceState?
+    var surfacing: Task<Void, Never>?
     var tripName: String?
     /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
     @Published private(set) var progress: RouteGuide.Progress?
-    @Published private(set) var location: CLLocation?
+    /// Not published: a fix a second would draw every screen anew, and open menus flicker then.
+    private(set) var location: CLLocation? {
+        didSet { if (location != nil) != located { located = location != nil } }
+    }
+    /// There is a position.
+    @Published private(set) var located = false
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
     @Published var error: String?
     @Published private(set) var recents: [SavedPlace] = []
@@ -188,6 +196,8 @@ final class NavEngine: NSObject, ObservableObject {
         checking?.cancel()
         following = nil
         trip = nil
+        surface = nil
+        surfacing?.cancel()
         guard let from = location else {
             waitingFor = place // goes on with the first fix
             error = String(localized: "Waiting for your position")
@@ -275,6 +285,8 @@ final class NavEngine: NSObject, ObservableObject {
         following = nil
         trip = nil
         planningTrip = false
+        surface = nil
+        surfacing?.cancel()
         waitingFor = nil
         ending?.cancel()
         error = nil

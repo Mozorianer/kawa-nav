@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ not paved, orange on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ unbefestigt, auf der Karte orange"
+          }
+        }
+      }
+    },
     "%@ rpm": {
       "localizations": {
         "de": {
@@ -101,12 +111,32 @@
         }
       }
     },
-    "Any direction": {
+    "Any": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Egal"
+          }
+        }
+      }
+    },
+    "Any direction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Richtungen"
+          }
+        }
+      }
+    },
+    "Apple does not say how a road is paved, OpenStreetMap does. With this on, planned and imported routes go to overpass-api.de, a server of the OpenStreetMap community, which sees the route and your IP address. Roads nobody has described there stay unknown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple verrät den Straßenbelag nicht, OpenStreetMap schon. Ist das an, gehen geplante und importierte Routen an overpass-api.de, einen Server der OpenStreetMap-Gemeinschaft, der die Route und deine IP-Adresse sieht. Straßen, die dort niemand beschrieben hat, bleiben unbekannt."
           }
         }
       }
@@ -167,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durchschnittsverbrauch"
+          }
+        }
+      }
+    },
+    "Avoid gravel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schotter meiden"
           }
         }
       }
@@ -241,6 +281,16 @@
         }
       }
     },
+    "Check routes for gravel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routen auf Schotter prüfen"
+          }
+        }
+      }
+    },
     "Circle": {
       "localizations": {
         "de": {
@@ -311,6 +361,16 @@
         }
       }
     },
+    "Cut away the way out and back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hin- und Rückweg wegschneiden"
+          }
+        }
+      }
+    },
     "Delete ride": {
       "localizations": {
         "de": {
@@ -371,16 +431,6 @@
         }
       }
     },
-    "Direction and shape": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Richtung und Form"
-          }
-        }
-      }
-    },
     "Distance": {
       "localizations": {
         "de": {
@@ -397,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "E": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O"
           }
         }
       }
@@ -591,12 +651,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With the first switch on, your searches, your position, your destinations, round trips and imported routes go to Apple to find places and plan routes. With the gravel check on, planned and imported routes also go to overpass-api.de, a server of the OpenStreetMap community, which sees them and your IP address. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist dieser Schalter an, gehen deine Suchen, dein Standort, deine Ziele, Rundkurse und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
+            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Telefon. Ist der erste Schalter an, gehen deine Suchen, dein Standort, deine Ziele, Rundkurse und importierte Routen an Apple, um Orte zu finden und Routen zu planen. Ist die Schotterprüfung an, gehen geplante und importierte Routen außerdem an overpass-api.de, einen Server der OpenStreetMap-Gemeinschaft, der sie und deine IP-Adresse sieht. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Telefon."
           }
         }
       }
@@ -711,6 +771,16 @@
         }
       }
     },
+    "Looking for gravel…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach Schotter …"
+          }
+        }
+      }
+    },
     "Looking for your bike…": {
       "localizations": {
         "de": {
@@ -771,6 +841,16 @@
         }
       }
     },
+    "N": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -791,6 +871,16 @@
         }
       }
     },
+    "NE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NO"
+          }
+        }
+      }
+    },
     "No bike paired": {
       "localizations": {
         "de": {
@@ -807,6 +897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch kein Motorrad"
+          }
+        }
+      }
+    },
+    "No gravel known on this route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Schotter auf dieser Route bekannt"
           }
         }
       }
@@ -921,6 +1021,16 @@
         }
       }
     },
+    "NW": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NW"
+          }
+        }
+      }
+    },
     "Odometer": {
       "localizations": {
         "de": {
@@ -981,6 +1091,16 @@
         }
       }
     },
+    "Orange: the route only goes out and back there. The scissors cut it away.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange: Dort geht es nur hin und auf demselben Weg zurück. Die Schere schneidet das weg."
+          }
+        }
+      }
+    },
     "Pair your bike": {
       "localizations": {
         "de": {
@@ -1037,6 +1157,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route wird geplant …"
+          }
+        }
+      }
+    },
+    "Point %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt %lld"
+          }
+        }
+      }
+    },
+    "Point %lld: tap its new place on the map, or take it out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt %lld: Tippe auf seine neue Stelle oder nimm ihn heraus."
           }
         }
       }
@@ -1281,6 +1421,16 @@
         }
       }
     },
+    "S": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "de": {
@@ -1307,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespeicherte Routen und letzte Ziele"
+          }
+        }
+      }
+    },
+    "SE": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SO"
           }
         }
       }
@@ -1541,6 +1701,16 @@
         }
       }
     },
+    "SW": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SW"
+          }
+        }
+      }
+    },
     "Switch the ignition on and pair the bike once.": {
       "localizations": {
         "de": {
@@ -1561,12 +1731,32 @@
         }
       }
     },
-    "Tap a road on the map: the route then leads along there.": {
+    "Take out": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf eine Straße: Die Route führt dann dort entlang."
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Tap a point to move it or take it out. Tap a road to lead the route along there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Punkt, um ihn zu verschieben oder zu löschen. Tippe auf eine Straße, damit die Route dort entlangführt."
+          }
+        }
+      }
+    },
+    "The surface could not be checked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Belag konnte nicht geprüft werden."
           }
         }
       }
@@ -1747,6 +1937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "W": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W"
           }
         }
       }
