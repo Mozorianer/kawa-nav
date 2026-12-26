@@ -350,6 +350,18 @@ final class OfflineMapTests: XCTestCase {
         }
     }
 
+    func testABumpInASideStreetIsNotOnTheWay() throws {
+        var m = TestMap()
+        _ = m.node(1000, 6, ["traffic_calming": "hump"]) // in the side street, close to the junction
+        _ = m.node(2000, 0, ["traffic_calming": "hump"])
+        m.way([(0, 0), (1000, 0), (2000, 0), (3000, 0)], name: "Main")
+        m.way([(1000, 0), (1000, 6), (1000, 500)], name: "Side")
+        let g = try m.graph()
+        XCTAssertEqual(RoadReport([TestMap.at(0, 0), TestMap.at(3000, 0)], graph: g).spots.map { $0.from.rounded() }, [2000])
+        // a line from elsewhere, drawn 5 m beside the road
+        XCTAssertEqual(RoadReport([TestMap.at(0, -5), TestMap.at(3000, -5)], graph: g).spots.map { $0.from.rounded() }, [2000])
+    }
+
     // MARK: what waits on the road
 
     func testHazardsLimitsAndFuelOnTheLine() throws {

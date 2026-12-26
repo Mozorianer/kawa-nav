@@ -116,7 +116,14 @@ public struct RoadReport: Equatable {
                     continue
                 }
                 let hit = ruler.nearest(position, from: max(0, at(best.i) - 40), to: at(best.i) + 40)
-                if hit.off <= 9, let k = Hazard.Kind(rawValue: kind) { found.append(Spot(kind: k, from: hit.along, to: hit.along)) }
+                guard hit.off <= 9, let k = Hazard.Kind(rawValue: kind) else { continue }
+                // a line drawn a little beside its road still has it, a side street's own is not on the way; signs
+                // stand beside the road
+                if hit.off > 3, [.bump, .cattleGrid, .levelCrossing, .ford].contains(k) {
+                    let here = graph.road(at: ruler.point(hit.along), course: Geo.bearing(ruler.point(hit.along - 10), ruler.point(hit.along + 10)), within: 15)
+                    guard let on = graph.nearest(position, within: 5, { _, _ in true }), on.edge == here?.edge else { continue }
+                }
+                found.append(Spot(kind: k, from: hit.along, to: hit.along))
             }
         }
         fuel.sort { $0.at < $1.at }
