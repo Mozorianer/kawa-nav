@@ -250,6 +250,7 @@ public class NavActivity extends KawaActivity {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return android.view.WindowInsets.CONSUMED;
         });
+        systemBarsFollowTheme();
         setContentView(frame);
         boolean up = prefs.getBoolean(Hub.KEY_NAV_HEADING_UP, true);
         map.setHeadingUp(up);

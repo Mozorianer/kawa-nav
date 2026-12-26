@@ -94,7 +94,7 @@ public abstract class KawaActivity extends Activity {
     }
 
     /** Dark status and navigation bar icons on the light theme, light ones on the dark theme. */
-    private void systemBarsFollowTheme() {
+    protected void systemBarsFollowTheme() {
         int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                 | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         android.view.WindowInsetsController c = getWindow().getDecorView().getWindowInsetsController();

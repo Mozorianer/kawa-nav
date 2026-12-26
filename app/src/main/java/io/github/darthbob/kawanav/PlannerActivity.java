@@ -225,6 +225,7 @@ public class PlannerActivity extends KawaActivity {
         View.OnLayoutChangeListener cover = (v, a, b, c, d, e, f, g, h) -> main.post(this::cover);
         bar.addOnLayoutChangeListener(cover);
         sheet.addOnLayoutChangeListener(cover);
+        systemBarsFollowTheme();
         setContentView(frame);
         if (missingMaps()) return;
 
@@ -426,6 +427,7 @@ public class PlannerActivity extends KawaActivity {
         rtBox = column();
         rtBox.addView(chip(Lang.t(R.string.planner_via), R.drawable.ic_pin, v -> pickFor(RouteMapView.VIA, -1)), chipGap());
         LinearLayout lengthRow = row();
+        lengthRow.setPadding(0, dp(Ui.SPACE2), 0, 0);
         lengthRow.addView(itemTitle(Lang.t(R.string.planner_length)), weight());
         kmText = value("");
         lengthRow.addView(kmText);
