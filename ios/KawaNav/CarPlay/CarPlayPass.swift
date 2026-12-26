@@ -1,7 +1,7 @@
 import Foundation
 import StoreKit
 
-/// Navigation on CarPlay as a purchase, paid once. Where the App Store does not know the purchase, as in a build
+/// Navigation on CarPlay as a purchase, paid once. Who has it sees no ads either: whatever shows one asks `owned` first. Where the App Store does not know the purchase, as in a build
 /// of one's own or before it is on sale, CarPlay is open to everyone. Main thread only.
 final class CarPlayPass: ObservableObject, @unchecked Sendable {
     static let productId = (Bundle.main.bundleIdentifier ?? "") + ".carplay"
@@ -17,6 +17,9 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
     }
     @Published private(set) var busy = false
     @Published var error: String?
+
+    /// `-demoPrice` stands in for the App Store in the screenshots.
+    var price: String { product?.displayPrice ?? (BikeSession.demo ? UserDefaults.standard.string(forKey: "demoPrice") : nil) ?? "…" }
 
     var locked: Bool { onSale && !owned }
 

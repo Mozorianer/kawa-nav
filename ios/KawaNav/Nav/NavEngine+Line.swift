@@ -217,7 +217,7 @@ extension NavEngine {
         end: SavedPlace(name: "Tegernsee", detail: "Bayern", latitude: 47.7100, longitude: 11.7560, country: "DE"))
 
     /// With `-demoNav trip`: a round trip, `stops`: one through two places, `detour`: a longer way to a place. With `place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
-    /// Apple gives it, turned into an imported one, or that one ridden. `-demoTo "name,lat,lon"` sets where it
+    /// Apple gives it, turned into an imported one, or that one ridden; `go`: on the way to its first real turn. `-demoTo "name,lat,lon"` sets where it
     /// goes. For screenshots.
     func demo() {
         guard BikeSession.demo, let what = UserDefaults.standard.string(forKey: "demoNav") else { return }
@@ -246,12 +246,38 @@ extension NavEngine {
             guard to.count == 3, let lat = Double(to[1]), let lon = Double(to[2]) else { return }
             plan(to: SavedPlace(name: to[0], detail: "", latitude: lat, longitude: lon, country: "DE"))
             while phase != .preview { try? await Task.sleep(for: .seconds(0.5)) }
+            if what == "go" {
+                await rideDemo()
+                return
+            }
             guard what != "place", let line = guide?.path else { return }
             stop()
             routes.filter { $0.name == to[0] }.forEach(delete)
             add(name: to[0], line: line)
             while following?.line.open.isEmpty == false { try? await Task.sleep(for: .seconds(0.5)) }
             if what == "ride" { start() }
+        }
+    }
+
+    /// Rides up to the first left or right turn, and waits 250 m before it.
+    @MainActor private func rideDemo() async {
+        guard let guide, let turn = guide.maneuvers.first(where: { $0.at > 900 && (1...4).contains($0.turn) }) ?? guide.maneuvers.last else { return }
+        manager.delegate = nil // the simulator stands still
+        start()
+        var at = max(0, turn.at - 550)
+        while phase == .navigating {
+            var before = 0.0, i = 1
+            while i < guide.path.count - 1, before + Geo.distance(guide.path[i - 1], guide.path[i]) < at {
+                before += Geo.distance(guide.path[i - 1], guide.path[i])
+                i += 1
+            }
+            let a = guide.path[i - 1], b = guide.path[i], share = min(1, (at - before) / max(0.1, Geo.distance(a, b)))
+            let here = CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * share,
+                                              longitude: a.longitude + (b.longitude - a.longitude) * share)
+            locationManager(manager, didUpdateLocations: [CLLocation(coordinate: here, altitude: 600, horizontalAccuracy: 4, verticalAccuracy: 4,
+                                                                     course: Geo.bearing(a, b), speed: 14, timestamp: Date())])
+            at = min(turn.at - 250, at + 14)
+            try? await Task.sleep(for: .seconds(1))
         }
     }
 

@@ -11,6 +11,10 @@ on:
         description: Take the screenshots, instead of testing the core and building the IPA
         type: boolean
         default: false
+      store:
+        description: With screenshots, take those for the App Store, in each of its languages
+        type: boolean
+        default: false
     outputs:
       started:
         description: A runner took the job
@@ -21,7 +25,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ inputs.screenshots && 'Screenshots' || 'Core tests, app build' }}
+    name: ${{ inputs.store && 'Store screenshots' || inputs.screenshots && 'Screenshots' || 'Core tests, app build' }}
     # pinned by ios.yml: macos-latest moves to a new macOS release on its own schedule
     runs-on: ${{ inputs.runner }}
     outputs:
@@ -93,7 +97,7 @@ jobs:
           # others the app is still the same, and is published for the newest (GitHub may refuse an older one)
           newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
           if [ "$newest" != "$GITHUB_SHA" ] && [ -n "$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$newest" \
-            --jq '.files[].filename | select(startswith("ios/") or startswith(".github/workflows/ios"))')" ]; then
+            --jq '.files[].filename | select((startswith("ios/") and (startswith("ios/store/") or endswith(".md") | not)) or startswith(".github/workflows/ios"))')" ]; then
             echo "the iOS app has moved on: not published"
             exit 0
           fi
@@ -102,69 +106,47 @@ jobs:
             --target "$newest" --prerelease --title "KawaNav for iPhone (preview)" \
             --notes "Unsigned build of the iOS port from $GITHUB_SHA, for sideloading (AltStore, Sideloadly). Work in progress: not tested on a bike yet, no CarPlay in a sideloaded build. See ios/README.md."
 
-      # the app with its sample values (-demo YES) on a simulator, one picture per tab
+      # the app with its sample values (-demo YES) on a simulator
       - name: Screenshots
         if: ${{ inputs.screenshots }}
-        timeout-minutes: 30
-        run: |
-          # simctl hangs now and then on these runners: no single call may take the whole job
-          within() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          app=build/Build/Products/Debug-iphonesimulator/KawaNav.app
-          id=io.github.darthbob.kawanav
-          sim=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$sim"
-          xcrun simctl bootstatus "$sim" -b
-          xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100
-          xcrun simctl install "$sim" "$app"
-          xcrun simctl privacy "$sim" grant location "$id"
-          xcrun simctl location "$sim" set 47.6560,11.3650
-          mkdir -p screenshots
-          for theme in dark light; do
-            xcrun simctl ui "$sim" appearance $theme
-            tab=0
-            for name in home bike navigation settings rides ride track gpx follow trip roundtrip edit maps country stops there throughstops; do
-              track=NO ride=NO form=NO edit=NO nav= wait=20
-              if [ $name = gpx ]; then tab=2; nav="-demoNav gpx" wait=60; fi
-              if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
-              if [ $name = trip ]; then tab=2; nav="-demoNav trip" wait=60; fi
-              if [ $name = roundtrip ]; then tab=2; form=YES; fi
-              if [ $name = edit ]; then tab=2; edit=YES; fi
-              if [ $name = stops ]; then tab=2; form=YES; nav="-demoTrip round -tripKind round"; fi
-              if [ $name = there ]; then tab=2; form=YES; nav="-demoTrip there -tripKind there"; fi
-              if [ $name = throughstops ]; then tab=2; nav="-demoNav stops" wait=60; fi
-              if [ $name = maps ]; then tab=2; nav="-demoMaps list" wait=45; fi
-              if [ $name = country ]; then tab=2; nav="-demoMaps germany" wait=45; fi
-              if [ $name = ride ]; then tab=4; ride=YES; fi
-              if [ $name = track ]; then tab=1; track=YES; fi
-              echo "$name $theme"
-              within 60 xcrun simctl launch --terminate-running-process "$sim" "$id" \
-                -demo YES -tab $tab -track $track -ride $ride -roundTrip $form -editRoute $edit -mapConsent YES $nav -AppleLanguages '(de)' -AppleLocale de_DE || echo "::warning::$name $theme did not start"
-              sleep $wait
-              within 60 xcrun simctl io "$sim" screenshot "screenshots/$name-$theme.png" || echo "::warning::no picture of $name $theme"
-              tab=$((tab + 1))
-            done
-          done
+        timeout-minutes: 40
+        env:
+          STORE: ${{ inputs.store }}
+        run: bash ios/scripts/screenshots.sh "$STORE"
 
       - name: Upload screenshots
         if: ${{ inputs.screenshots }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-screenshots
-          path: screenshots/*.png
+          name: ${{ inputs.store && 'ios-store-screenshots' || 'ios-screenshots' }}
+          path: screenshots
           if-no-files-found: error
           retention-days: 14
 
       # the pictures also go to a branch of their own (one commit, replaced each time): to look at
-      # them without downloading the artifact
+      # them without downloading the artifact. The App Store's are in its folder store/
       - name: Publish screenshots to the branch screenshots-ios
         if: ${{ inputs.screenshots && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          STORE: ${{ inputs.store }}
         run: |
-          cd screenshots
-          git init -q -b screenshots-ios
-          git add ./*.png
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -qm "Screenshots of $GITHUB_SHA"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots-ios
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for try in 1 2 3; do
+            rm -rf branch
+            git clone -q --depth 1 -b screenshots-ios "$url" branch || git init -q branch
+            if [ "$STORE" = true ]; then rm -rf branch/store; else rm -f branch/*.png; fi
+            cp -R screenshots/. branch/
+            cd branch
+            was=$(git rev-parse -q --verify HEAD || true)
+            git checkout -q --orphan new
+            git add -A
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -qm "Screenshots of $GITHUB_SHA"
+            # not over what the other screenshot job has published meanwhile
+            git push -q --force-with-lease="screenshots-ios:$was" "$url" new:screenshots-ios && exit 0
+            cd ..
+            sleep 5
+          done
+          exit 1

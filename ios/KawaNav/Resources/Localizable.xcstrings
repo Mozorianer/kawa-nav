@@ -3701,12 +3701,12 @@
         }
       }
     },
-    "The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Everything on the phone and on the bike's dash works without it.": {
+    "The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Should KawaNav show ads one day, you will not see any. Everything on the phone and on the bike's dash works without it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Karte mit deiner Route und den nächsten Abbiegern auf dem CarPlay-Bildschirm. Einmal bezahlt, kein Abo. Alles auf dem iPhone und im Cockpit funktioniert auch ohne."
+            "value": "Die Karte mit deiner Route und den nächsten Abbiegern auf dem CarPlay-Bildschirm. Einmal bezahlt, kein Abo. Sollte KawaNav einmal Werbung zeigen, siehst du keine. Alles auf dem iPhone und im Cockpit funktioniert auch ohne."
           }
         }
       }

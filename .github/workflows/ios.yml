@@ -54,3 +54,10 @@ jobs:
     with:
       runner: macos-latest
       screenshots: true
+
+  store-screenshots:
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-15
+      screenshots: true
+      store: true

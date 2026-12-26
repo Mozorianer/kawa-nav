@@ -141,7 +141,7 @@ final class NavEngine: NSObject, ObservableObject {
     }
 
     let maps: OfflineMaps
-    private let manager = CLLocationManager()
+    let manager = CLLocationManager()
     private let voice = AVSpeechSynthesizer()
     private let savedRoutes = SavedRoutes()
     private(set) var guide: RouteGuide?
