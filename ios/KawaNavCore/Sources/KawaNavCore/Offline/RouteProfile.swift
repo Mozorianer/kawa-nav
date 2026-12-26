@@ -37,6 +37,8 @@ public struct RouteProfile: Equatable {
     private static let curvyFactor = [[1.0, 1.0, 1.0, 1.0], [1.0, 0.75, 0.55, 0.45], [1.0, 0.6, 0.38, 0.25]]
     private static let urbanFactor = [1.0, 2.2, 3.5]
     private static let surfaceFactor = [[1.0, 1.1, 2.0, 5.0], [1.0, 1.3, 4.0, 12.0], [1.0, 1.3, 4.0, 12.0]]
+    /// The winding profiles dislike towns so much that an obstacle has to weigh more to count there.
+    static let obstacleFactor = [1.0, 3.0, 4.0]
     /// m/s, for the search's estimate.
     static let maxSpeed = 150 / 3.6
 

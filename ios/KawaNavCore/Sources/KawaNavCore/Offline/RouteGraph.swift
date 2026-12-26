@@ -329,7 +329,7 @@ public final class RouteGraph {
         let lat = places.map(\.latitude), lon = places.map(\.longitude)
         let high = max(lat.max()! - lat.min()!, 0.1) / 2, wide = max(lon.max()! - lon.min()!, 0.1) / 2
         let rows = lat.min()! - high...lat.max()! + high, columns = lon.min()! - wide...lon.max()! + wide
-        var out: [Int: Double] = [:]
+        var out: [Int: Double] = [:], meeting: [Int] = []
         eachPlace { kind, position, _ in
             guard let k = Hazard.Kind(rawValue: kind), rows.contains(position.latitude), columns.contains(position.longitude) else { return }
             let seconds: Double
@@ -341,7 +341,15 @@ public final class RouteGraph {
             case .levelCrossing: seconds = 20
             default: return // game and rocks are everywhere where it is nice
             }
-            if let hit = nearest(position, within: 5, { _, f in RouteProfile.usable(f) }) { out[hit.edge, default: 0] += seconds }
+            guard let hit = nearest(position, within: 5, { _, f in RouteProfile.usable(f) }) else { return }
+            let ends = self.ends(hit.edge)
+            if hit.along > 1 && hit.along < length(hit.edge) - 1 {
+                out[hit.edge, default: 0] += seconds
+            } else {
+                // where roads meet: whoever comes by rides two of them
+                self.out(hit.along <= 1 ? ends.a : ends.b, &meeting)
+                for s in meeting { out[s >> 1, default: 0] += seconds / 2 }
+            }
         }
         return out
     }

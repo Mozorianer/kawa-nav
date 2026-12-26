@@ -50,7 +50,7 @@ extension OfflineDirections {
             let router = Router(self.graph, cancelled: cancelled)
             let found = r.isPlain ? (try? self.trip(one, profile, router, obstacles, cancelled)).map { (route: $0, length: $0.length) }
                 : try? self.trip(through: r.anchors, one, wish, profile, router, obstacles, cancelled)
-            let result = found.map { (route: $0.route, score: self.score($0.route, r, $0.length, wish)) }
+            let result = found.map { (route: $0.route, score: self.score($0.route, r, $0.length, wish, obstacles)) }
             lock.withLock {
                 routes[n] = result
                 done += 1
@@ -171,19 +171,21 @@ extension OfflineDirections {
     }
 
     /// Bends, the wished length, no road twice, no gravel.
-    private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ length: Double, _ wish: Double?) -> Double {
-        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, rough = 0.0, urban = 0.0
+    private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ length: Double, _ wish: Double?,
+                       _ obstacles: [Int: Double]) -> Double {
+        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, rough = 0.0, bother = 0.0, urban = 0.0
         for s in route.states {
             let e = s >> 1, len = graph.length(e), f = graph.flags(e)
             if !seen.insert(e).inserted { again += len }
             if f.surface >= 2 { unpaved += len }
             if r.avoidRough && (f.hasCobbles || f.surface == 1) { rough += len }
+            if !obstacles.isEmpty { bother += obstacles[e] ?? 0 }
             if f.isUrban { urban += len }
         }
         let total = max(1, route.length)
         let weight = r.roads == .winding ? 1.0 : r.roads == .mixed ? 0.5 : 0
         let bends = (route.byLevel[1] * 0.4 + route.byLevel[2] * 0.8 + route.byLevel[3]) / total
-        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * (unpaved + rough) / total
+        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * (unpaved + rough) / total - 8 * bother / max(1, route.time)
             - 5 * r.excess(length, wish: wish)
     }
 }

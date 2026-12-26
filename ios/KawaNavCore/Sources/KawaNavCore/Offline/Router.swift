@@ -108,7 +108,7 @@ public final class Router {
             let dy = (Double(g.lat7(node)) - toLat) * mLat, dx = (Double(g.lon7(node)) - toLon) * mLon
             return (dx * dx + dy * dy).squareRoot() * perMetre
         }
-        let obstacles = r.obstacles ?? [:], clear = obstacles.isEmpty
+        let obstacles = r.obstacles ?? [:], clear = obstacles.isEmpty, dislike = RouteProfile.obstacleFactor[profile.kind.rawValue]
         var costs: [Int32: Double] = [:] // per kind of road and metre
         func cost(_ edge: Int, _ f: RouteGraph.Flags, _ metres: Double) -> Double {
             let one: Double
@@ -117,7 +117,7 @@ public final class Router {
                 costs[f.raw] = one
             }
             return one * metres * (r.reusePenalty > 1 && ridden.contains(edge) ? r.reusePenalty : 1)
-                + (clear || metres <= 0 ? 0 : obstacles[edge] ?? 0)
+                + (clear || metres <= 0 ? 0 : (obstacles[edge] ?? 0) * dislike)
         }
 
         var labels = Labels(), heap = Heap()
