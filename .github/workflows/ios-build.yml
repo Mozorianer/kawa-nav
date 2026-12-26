@@ -87,14 +87,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # a newer commit is on main already: its own run publishes, and GitHub may refuse this one
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
-            echo "main has moved on: not published"
+          # newer commits on main that change the iOS app have a run of their own, which publishes; with
+          # others the app is still the same, and is published for the newest (GitHub may refuse an older one)
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$newest" != "$GITHUB_SHA" ] && [ -n "$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$newest" \
+            --jq '.files[].filename | select(startswith("ios/") or startswith(".github/workflows/ios"))')" ]; then
+            echo "the iOS app has moved on: not published"
             exit 0
           fi
           gh release delete ios-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create ios-preview KawaNav-unsigned.ipa --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "KawaNav for iPhone (preview)" \
+            --target "$newest" --prerelease --title "KawaNav for iPhone (preview)" \
             --notes "Unsigned build of the iOS port from $GITHUB_SHA, for sideloading (AltStore, Sideloadly). Work in progress: not tested on a bike yet, no CarPlay in a sideloaded build. See ios/README.md."
 
       # the app with its sample values (-demo YES) on a simulator, one picture per tab
