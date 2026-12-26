@@ -452,7 +452,11 @@ private struct RoadSummary: View {
             VStack(alignment: .leading, spacing: 6) {
                 let sharp = r.bends.filter { $0.severity == 2 }.count, hairpins = r.bends.filter { $0.severity == 3 }.count
                 if sharp + hairpins > 0 {
-                    Label("\(hairpins) hairpins, \(sharp) sharp bends", systemImage: "arrow.triangle.turn.up.right.diamond").foregroundStyle(Theme.inkSecondary)
+                    Label {
+                        Text(verbatim: [hairpins > 0 ? String(localized: "\(hairpins) hairpins") : nil, sharp > 0 ? String(localized: "\(sharp) sharp bends") : nil]
+                            .compactMap { $0 }.joined(separator: ", "))
+                    } icon: { Image(systemName: "arrow.triangle.turn.up.right.diamond") }
+                        .foregroundStyle(Theme.inkSecondary)
                 }
                 if r.known > 0.5 {
                     let rough = r.unpaved.reduce(0) { $0 + $1.length }
@@ -464,7 +468,11 @@ private struct RoadSummary: View {
                     let kinds = Hazard.Kind.allCases.filter { k in k != .unpaved && k != .badRoad && r.spots.contains { $0.kind == k } }
                     if !kinds.isEmpty {
                         Label {
-                            Text(verbatim: kinds.map { k in "\(Sentences.hazard(k)) \(r.spots.filter { $0.kind == k }.count)×" }.joined(separator: ", "))
+                            Text(verbatim: kinds.map { k in
+                                let of = r.spots.filter { $0.kind == k }
+                                let metres = k == .cobbles ? " (\(Format.distance(of.reduce(0) { $0 + $1.length })))" : ""
+                                return "\(Sentences.hazard(k)) \(of.count)×\(metres)"
+                            }.joined(separator: ", "))
                         } icon: { Image(systemName: "exclamationmark.triangle") }
                             .foregroundStyle(Theme.inkSecondary)
                     }

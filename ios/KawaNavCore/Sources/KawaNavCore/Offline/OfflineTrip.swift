@@ -15,6 +15,7 @@ extension OfflineDirections {
                      progress: @escaping (Double) -> Void = { _ in }) throws -> LineRoute? {
         var profile = RouteProfile(r.roads == .winding ? .extraCurvy : r.roads == .mixed ? .curvy : .fastest)
         profile.avoidTolls = avoidTolls
+        profile.avoidCobbles = r.avoidCobbles
         profile.avoidMotorways = avoidMotorways || r.roads != .quick
         var wish: Double? = r.lengthM, direct: OfflineRoute?
         if !r.isPlain {
@@ -118,6 +119,7 @@ extension OfflineDirections {
         let plain = { (f: RouteGraph.Flags) in
             RouteProfile.usable(f) && !f.isMotorway && !f.isLink && f.roadClass != RouteGraph.residential
                 && f.roadClass != RouteGraph.livingStreet && !f.isUrban && f.surface < 2 && f.access == 0
+                && !(profile.avoidCobbles && f.hasCobbles)
         }
         if profile.kind != .fastest {
             for level in [2, 1] {
@@ -160,17 +162,18 @@ extension OfflineDirections {
 
     /// Bends, the wished length, no road twice, no gravel.
     private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ length: Double, _ wish: Double?) -> Double {
-        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, urban = 0.0
+        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, cobbles = 0.0, urban = 0.0
         for s in route.states {
             let e = s >> 1, len = graph.length(e), f = graph.flags(e)
             if !seen.insert(e).inserted { again += len }
             if f.surface >= 2 { unpaved += len }
+            if r.avoidCobbles && f.hasCobbles { cobbles += len }
             if f.isUrban { urban += len }
         }
         let total = max(1, route.length)
         let weight = r.roads == .winding ? 1.0 : r.roads == .mixed ? 0.5 : 0
         let bends = (route.byLevel[1] * 0.4 + route.byLevel[2] * 0.8 + route.byLevel[3]) / total
-        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * unpaved / total
+        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * (unpaved + cobbles) / total
             - 5 * r.excess(length, wish: wish)
     }
 }

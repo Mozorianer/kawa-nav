@@ -41,6 +41,7 @@ struct SettingsView: View {
                     Toggle("Avoid motorways", isOn: $nav.avoidHighways)
                     Toggle("Avoid toll roads", isOn: $nav.avoidTolls)
                     Toggle("Avoid gravel", isOn: $nav.avoidGravel)
+                    Toggle("Avoid cobblestones", isOn: $nav.avoidCobbles)
                     if !nav.recents.isEmpty {
                         Button("Clear recent places", role: .destructive) { nav.forgetRecents() }
                     }

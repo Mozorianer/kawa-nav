@@ -20,10 +20,12 @@ struct RoundTripView: View {
     /// Degrees, −1: any.
     @AppStorage("tripHeading") private var heading = -1
     @AppStorage("tripKeepOrder") private var keepOrder = false
+    @State private var avoidCobbles: Bool
     @State private var places: NavEngine.TripPlaces
 
     init(nav: NavEngine) {
         self.nav = nav
+        _avoidCobbles = State(initialValue: nav.avoidCobbles)
         var places = nav.lastPlaces
         if BikeSession.demo, let form = UserDefaults.standard.string(forKey: "demoTrip") {
             places = NavEngine.demoPlaces
@@ -73,8 +75,12 @@ struct RoundTripView: View {
                         Text("Quick").tag(RoundTrip.Roads.quick)
                     }
                     .pickerStyle(.segmented)
+                    // Apple says nothing about the surface
+                    if nav.maps.graph != nil {
+                        Toggle("Avoid cobblestones", isOn: $avoidCobbles).onChange(of: avoidCobbles) { nav.avoidCobbles = avoidCobbles }
+                    }
                 } header: { Text("Roads") } footer: {
-                    Text("With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel.")
+                    Text("With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel or cobblestones.")
                 }
                 // with places to pass, they say where it leads
                 if isRound && places.stops.isEmpty {

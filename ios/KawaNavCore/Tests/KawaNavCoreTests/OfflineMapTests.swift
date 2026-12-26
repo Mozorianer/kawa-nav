@@ -314,6 +314,26 @@ final class OfflineMapTests: XCTestCase {
         XCTAssertNil(try d.trip(off))
     }
 
+    func testCobblestonesAreRiddenRoundWhenAsked() throws {
+        var m = TestMap()
+        m.way([(0, 0), (1000, 0)], name: "Before")
+        m.way([(1000, 0), (2000, 0)], name: "Old town", ["surface": "sett"])
+        m.way([(2000, 0), (3000, 0)], name: "After")
+        m.way([(1000, 0), (1000, 800), (2000, 800), (2000, 0)], name: "Round it")
+        // the only way to here has them
+        m.way([(3000, 0), (3500, 0)], name: "Alley", ["surface": "cobblestone"])
+        let router = Router(try m.graph())
+        for kind in RouteProfile.Kind.allCases {
+            let r = { (avoid: Bool, to: Double) in
+                try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(to, 0)], profile: .init(kind, avoidCobbles: avoid))).length
+            }
+            XCTAssertEqual(try r(true, 2900), 4490, accuracy: 20)
+            XCTAssertEqual(try r(true, 3400), 4990, accuracy: 20)
+        }
+        let plain = try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(2900, 0)], profile: .init(.fastest)))
+        XCTAssertEqual(plain.length, 2890, accuracy: 20)
+    }
+
     // MARK: what waits on the road
 
     func testHazardsLimitsAndFuelOnTheLine() throws {

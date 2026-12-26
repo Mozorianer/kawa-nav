@@ -49,7 +49,8 @@ extension NavEngine {
     func ask(_ a: Coordinate, _ b: Coordinate, asLine: Bool, course: Double? = nil) async -> Answer {
         if let d = offline(a, b) {
             var r = Router.Request(points: [a, b], profile: asLine ? RouteProfile(.fastest, avoidUnpaved: false)
-                                       : RouteProfile(style, avoidMotorways: avoidHighways, avoidTolls: avoidTolls, avoidUnpaved: avoidGravel))
+                                       : RouteProfile(style, avoidMotorways: avoidHighways, avoidTolls: avoidTolls, avoidUnpaved: avoidGravel,
+                                                      avoidCobbles: avoidCobbles))
             r.startCourse = course
             r.leftHandTraffic = leftHandTraffic
             r.reach = 400

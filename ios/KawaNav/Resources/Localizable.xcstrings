@@ -71,12 +71,42 @@
         }
       }
     },
-    "%lld hairpins, %lld sharp bends": {
+    "%lld hairpins": {
       "localizations": {
         "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld Kehren, %2$lld scharfe Kurven"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Kehre"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Kehren"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hairpin"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hairpins"
+                }
+              }
+            }
           }
         }
       }
@@ -147,6 +177,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld Karten auf diesem Handy"
+          }
+        }
+      }
+    },
+    "%lld sharp bends": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld scharfe Kurve"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld scharfe Kurven"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sharp bend"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sharp bends"
+                }
+              }
+            }
           }
         }
       }
@@ -417,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durchschnittsverbrauch"
+          }
+        }
+      }
+    },
+    "Avoid cobblestones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfsteinpflaster vermeiden"
           }
         }
       }
@@ -3301,12 +3381,12 @@
         }
       }
     },
-    "With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel.": {
+    "With an offline map of the region KawaNav looks for winding, paved roads itself. Without one it compares several of Apple's routes, and nothing is known about gravel or cobblestones.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit einer Offline-Karte der Region sucht KawaNav selbst nach kurvigen, befestigten Straßen. Ohne sie vergleicht es mehrere Routen von Apple, und über Schotter ist nichts bekannt."
+            "value": "Mit einer Offline-Karte der Region sucht KawaNav selbst nach kurvigen, befestigten Straßen. Ohne sie vergleicht es mehrere Routen von Apple, und über Schotter oder Kopfsteinpflaster ist nichts bekannt."
           }
         }
       }

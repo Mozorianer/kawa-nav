@@ -104,6 +104,7 @@ extension NavEngine {
         planningTrip = true
         startLocating()
         var wish = trip
+        wish.avoidCobbles = avoidCobbles
         wish.leftHandTraffic = NavEngine.drivesLeft(nil)
         let trip = wish
         checking = Task { @MainActor [weak self] in
