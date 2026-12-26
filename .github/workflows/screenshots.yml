@@ -103,6 +103,13 @@ jobs:
               sleep 2
             done
           }
+          # a small offline map for the route planner
+          adb shell am start-foreground-service -n "$id/.OfflineService" --es offline_region liechtenstein
+          for _ in $(seq 36); do
+            sleep 5
+            if adb shell "ls -R /data/data/$id" | grep -q obstacles.bin; then break; fi
+          done
+          sleep 10
           for theme in dark light; do
             adb shell cmd uimode night "$([ $theme = dark ] && echo yes || echo no)"
             for screen in Main Bike Rides Settings Fuel Maintenance; do
@@ -115,8 +122,9 @@ jobs:
             # the route planner with a shared route, then the round trip through its stops
             adb shell am force-stop $id
             adb shell am start -W -n "$id/.PlannerActivity" --es shared "https://www.google.com/maps/dir/47.139,9.522/47.113,9.527/47.090,9.525/47.067,9.503"
-            sleep 6
+            sleep 12
             answer
+            sleep 3
             adb exec-out screencap -p > "screenshots/planner-$theme.png"
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
             box=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Round trip"[^>]*' \
@@ -124,8 +132,7 @@ jobs:
             if [ -n "$box" ]; then
               set -- $box
               adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
-              sleep 3
-              answer
+              sleep 12
               adb exec-out screencap -p > "screenshots/roundtrip-$theme.png"
             fi
           done
