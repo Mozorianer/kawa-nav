@@ -71,6 +71,7 @@ def pictures(localization, locale):
         group = answer["data"]
     there = ask(f"appScreenshotSets/{group['id']}/appScreenshots?limit=50")["data"]
     was = [x["attributes"].get("sourceFileChecksum") for x in there]
+    print(f"Pictures {locale}:", ", ".join(str((x["attributes"].get("assetDeliveryState") or {}).get("state")) for x in there) or "none yet")
     if was == sums:
         print(f"Pictures {locale}: up to date")
         return
@@ -217,5 +218,13 @@ for p in settings["purchases"]:
     picture = STORE / f"{p['id']}-review.jpg"
     if picture.exists() and not (ask(f"v2/inAppPurchases/{item['id']}/appStoreReviewScreenshot", quiet=True) or {}).get("data"):
         failed |= not upload("inAppPurchaseAppStoreReviewScreenshots", picture, {"inAppPurchaseV2": of["inAppPurchase"]})
+    shown = (ask(f"v2/inAppPurchases/{item['id']}/appStoreReviewScreenshot", quiet=True) or {}).get("data")
+    print("Picture for the purchase's review:", (shown["attributes"].get("assetDeliveryState") or {}).get("state") if shown else "MISSING")
+    for x in ask(f"v2/inAppPurchases/{item['id']}/inAppPurchaseLocalizations?limit=50")["data"]:
+        print("Purchase", x["attributes"]["locale"], "-", x["attributes"].get("name"), "-", x["attributes"].get("state"))
+    price = ask(f"inAppPurchasePriceSchedules/{item['id']}/manualPrices?limit=5&include=inAppPurchasePricePoint", quiet=True) or {}
+    print("Purchase price:", ", ".join(x["attributes"].get("customerPrice", "?") for x in price.get("included", [])) or "MISSING")
+    available = ask(f"v2/inAppPurchases/{item['id']}/inAppPurchaseAvailability", quiet=True)
+    print("Purchase on sale:", "yes" if available and available.get("data") else "NO")
     print("Purchase", product_id, "- state", ask(f"v2/inAppPurchases/{item['id']}")["data"]["attributes"]["state"])
 sys.exit(1 if failed else 0)
