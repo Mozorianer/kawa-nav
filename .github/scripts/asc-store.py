@@ -120,7 +120,8 @@ if info:
 # free, everywhere; what was set by hand stays
 territory = settings["territory"]
 schedule = ask(f"apps/{app['id']}/appPriceSchedule", quiet=True)
-if not (schedule and schedule.get("data")) or not ask(f"appPriceSchedules/{schedule['data']['id']}/manualPrices?limit=1")["data"]:
+prices = schedule and schedule.get("data") and ask(f"appPriceSchedules/{schedule['data']['id']}/manualPrices?limit=1", quiet=True)
+if not prices or not prices["data"]:
     points = ask(f"apps/{app['id']}/appPricePoints?limit=200&filter[territory]={territory}")["data"]
     free = next(x for x in points if float(x["attributes"]["customerPrice"]) == 0)
     write("appPriceSchedules", "POST", {"type": "appPriceSchedules", "relationships": {

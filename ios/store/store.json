@@ -51,7 +51,7 @@
     "socialMediaAgeRestricted": false,
     "alcoholTobaccoOrDrugUseOrReferences": "NONE",
     "contests": "NONE",
-    "datingAndRelationships": "NONE",
+    "datingAndRelationships": false,
     "gamblingSimulated": "NONE",
     "gunsOrOtherWeapons": "NONE",
     "medicalOrTreatmentInformation": "NONE",
