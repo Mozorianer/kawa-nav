@@ -111,6 +111,22 @@ turns are handed over as `CPManeuver`, so that a car can show them in its instru
 `project.yml`. The CarPlay simulator (Xcode → I/O → External Displays → CarPlay) works without
 Apple's approval.
 
+### TestFlight
+
+The `TestFlight` workflow signs the app for a developer account, with CarPlay, and uploads it to App Store
+Connect; no Mac of your own is needed. It wants, besides the App ID with the CarPlay capability (above):
+
+1. An app in App Store Connect (Apps → + → New App) with that bundle identifier.
+2. An API key: App Store Connect → Users and Access → Integrations → App Store Connect API, role *Admin*
+   (Apple signs in the cloud for no other role). The `.p8` file can be downloaded once.
+3. In the GitHub repository, Settings → Secrets and variables → Actions:
+   variables `APPLE_TEAM_ID` and `APP_BUNDLE_ID`, secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY`
+   (the whole text of the `.p8` file).
+
+Every push to `main` that touches `ios/` is then uploaded; Actions → TestFlight → Run workflow does it at any
+time. Until the five values are set the workflow only builds. Create an internal testing group in App Store
+Connect with yourself in it: its builds need no review by Apple.
+
 ### Distribution
 
 KawaNav is under the GNU GPL v3. The App Store's terms add restrictions the GPL does not allow, so
