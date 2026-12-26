@@ -39,9 +39,9 @@ extension OfflineDirections {
             var one = r
             one.seed = r.seed &* 31 &+ UInt64(n)
             let router = Router(self.graph, cancelled: cancelled)
-            let route = r.isPlain ? try? self.trip(one, profile, router, cancelled)
+            let found = r.isPlain ? (try? self.trip(one, profile, router, cancelled)).map { (route: $0, length: $0.length) }
                 : try? self.trip(through: r.anchors, one, wish, profile, router, cancelled)
-            let result = route.map { (route: $0, score: self.score($0, r, wish)) }
+            let result = found.map { (route: $0.route, score: self.score($0.route, r, $0.length, wish)) }
             lock.withLock {
                 routes[n] = result
                 done += 1
@@ -79,32 +79,35 @@ extension OfflineDirections {
         return best
     }
 
-    /// Through the places, longer by corners beside the way where the wish asks for it.
+    /// Through the places, longer by corners beside the way where the wish asks for it; with the length it has
+    /// once the ways out and back to such corners are cut away.
     private func trip(through anchors: [Coordinate], _ r: RoundTrip.Request, _ wish: Double?, _ profile: RouteProfile, _ router: Router,
-                      _ cancelled: () -> Bool) throws -> OfflineRoute? {
-        var profile = profile, best: OfflineRoute?
-        let random = RoundTrip.Random(state: r.seed &* 7919 &+ 17), sum = RoundTrip.straight(anchors)
-        var metres = max(sum, (wish ?? 0) / RoundTrip.roadFactor)
+                      _ cancelled: () -> Bool) throws -> (route: OfflineRoute, length: Double)? {
+        var profile = profile, best: (route: OfflineRoute, length: Double)?
+        let random = RoundTrip.Random(state: r.seed &* 7919 &+ 17)
+        var aim = RoundTrip.Aim(least: RoundTrip.straight(anchors), wish: wish ?? 0)
         for _ in 0..<7 {
             if cancelled() { throw CancellationError() }
-            let stops = RoundTrip.layOut(anchors, closed: r.end == nil, metres: metres, random: random).compactMap { s in
+            let stops = RoundTrip.layOut(anchors, closed: r.end == nil, metres: aim.metres, random: random).compactMap { s in
                 s.fixed ? s : onRoad(s.at, profile, router).map { RoundTrip.Stop(at: $0, fixed: false) }
             }
             let corners = stops.contains { !$0.fixed }
             let milder = RouteProfile.Kind(rawValue: profile.kind.rawValue - 1)
             guard let route = try withoutStubs(stops, profile, router, r) else {
                 // too far for the search on winding roads, or a corner without a way
-                if corners { metres = sum + (metres - sum) / 2 } else if let milder { profile.kind = milder } else { break }
+                if corners { aim.nearer() } else if let milder { profile.kind = milder } else { break }
                 continue
             }
-            guard let wish else { return route }
-            if best.map({ abs(route.length - wish) < abs($0.length - wish) }) ?? true { best = route }
-            if abs(route.length - wish) <= r.toleranceM { break }
-            if !corners && route.length > wish {
+            guard let wish else { return (route, route.length) }
+            let length = corners ? LineRoute(line: route.path).withoutSpurs(keeping: r.vias).length : route.length
+            if best.map({ abs(length - wish) < abs($0.length - wish) }) ?? true { best = (route, length) }
+            if abs(length - wish) <= r.toleranceM { break }
+            if !corners && length > wish {
                 guard let milder else { break }
                 profile.kind = milder
+                aim.forget()
             } else {
-                metres = max(metres, sum) * max(0.5, min(2, wish / route.length))
+                aim.got(length, wish: wish)
             }
         }
         return best
@@ -156,7 +159,7 @@ extension OfflineDirections {
     }
 
     /// Bends, the wished length, no road twice, no gravel.
-    private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ wish: Double?) -> Double {
+    private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ length: Double, _ wish: Double?) -> Double {
         var seen = Set<Int>(), again = 0.0, unpaved = 0.0, urban = 0.0
         for s in route.states {
             let e = s >> 1, len = graph.length(e), f = graph.flags(e)
@@ -168,6 +171,6 @@ extension OfflineDirections {
         let weight = r.roads == .winding ? 1.0 : r.roads == .mixed ? 0.5 : 0
         let bends = (route.byLevel[1] * 0.4 + route.byLevel[2] * 0.8 + route.byLevel[3]) / total
         return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * unpaved / total
-            - 5 * r.excess(total, wish: wish)
+            - 5 * r.excess(length, wish: wish)
     }
 }

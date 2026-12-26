@@ -127,6 +127,32 @@ extension RoundTrip {
         return out + [Stop(at: anchors[anchors.count - 1], fixed: true)]
     }
 
+    /// Finds how long the straight lines must be for the length wished: step by step, and between two that
+    /// came out too short and too long, halfway.
+    struct Aim {
+        let least: Double
+        private(set) var metres: Double
+        private var short: Double?, long: Double?
+
+        init(least: Double, wish: Double) {
+            self.least = least
+            metres = max(least, wish / roadFactor)
+        }
+
+        mutating func got(_ length: Double, wish: Double) {
+            metres = max(metres, least)
+            if length < wish { short = max(short ?? 0, metres) } else { long = min(long ?? .infinity, metres) }
+            let step = metres * max(0.5, min(2, wish / length))
+            if let short, let long, short < long, step <= short || step >= long { metres = (short + long) / 2 } else { metres = step }
+        }
+
+        /// A corner without a way: nearer ones may have one.
+        mutating func nearer() { metres = least + (metres - least) / 2 }
+
+        /// Other roads, other lengths.
+        mutating func forget() { (short, long) = (nil, nil) }
+    }
+
     /// The next milder kind of road, for a trip that gets too long on winding ones.
     static func milder(_ roads: Roads) -> Roads? { roads == .winding ? .mixed : roads == .mixed ? .quick : nil }
 
@@ -159,13 +185,13 @@ extension RoundTrip {
         for _ in 0..<(wish == nil || r.roads == .quick ? 1 : 3) {
             _ = random.within(1)
             let sides = random
-            var one = r, metres = max(sum, (wish ?? 0) / roadFactor)
+            var one = r, aim = Aim(least: sum, wish: wish ?? 0)
             for _ in 0..<5 {
                 try Task.checkCancellation()
-                let stops = layOut(anchors, closed: r.end == nil, metres: metres, random: sides), corners = stops.contains { !$0.fixed }
+                let stops = layOut(anchors, closed: r.end == nil, metres: aim.metres, random: sides), corners = stops.contains { !$0.fixed }
                 if corners && left < stops.count { break }
                 guard let legs = try await join(stops, one, cached) else {
-                    metres = sum + (metres - sum) / 2
+                    aim.nearer()
                     continue
                 }
                 let line = LineRoute(legs: legs).withoutSpurs(keeping: r.vias), length = line.length
@@ -174,8 +200,9 @@ extension RoundTrip {
                 if !corners && length > wish {
                     guard let next = milder(one.roads) else { break }
                     one.roads = next
+                    aim.forget()
                 } else {
-                    metres = max(metres, sum) * max(0.5, min(2, wish / length))
+                    aim.got(length, wish: wish)
                 }
             }
         }
