@@ -1,5 +1,6 @@
 """Talks to App Store Connect. Needs KEY_ID, ISSUER_ID and PRIVATE_KEY (the .p8 file's text). Prints no secret."""
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -51,3 +52,23 @@ def ask(path, method="GET", data=None, included=None, quiet=False):
             why = ""
         print(f"::error::App Store Connect says {e.code} to {method} {path.split('?')[0]}. {why}")
         return None
+
+
+def upload(kind, picture, relationships):
+    """A picture: reserved, sent in the parts Apple asks for, and closed. Whether it worked."""
+    data = picture.read_bytes()
+    answer = ask(kind, "POST", {"type": kind, "attributes": {"fileName": picture.name, "fileSize": len(data)}, "relationships": relationships})
+    if answer is None:
+        return False
+    item = answer["data"]
+    for part in item["attributes"]["uploadOperations"]:
+        request = urllib.request.Request(part["url"], method=part["method"], data=data[part["offset"]:part["offset"] + part["length"]],
+                                         headers={h["name"]: h["value"] for h in part["requestHeaders"]})
+        try:
+            urllib.request.urlopen(request, timeout=120).close()
+        except urllib.error.URLError as e:
+            print(f"::error::{picture} was not taken: {getattr(e, 'code', '')} {e.reason}")
+            ask(f"{kind}/{item['id']}", "DELETE")
+            return False
+    return ask(f"{kind}/{item['id']}", "PATCH", {"type": kind, "id": item["id"], "attributes": {
+        "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}) is not None

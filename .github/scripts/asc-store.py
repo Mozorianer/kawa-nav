@@ -1,4 +1,4 @@
-"""Puts the store texts of ios/store into the app's page in App Store Connect.
+"""Puts the texts, pictures and settings of ios/store into the app's page in App Store Connect.
 
 Only what is empty there, or an earlier text from here, is written, so that nothing written there by hand is lost; FORCE=yes replaces it.
 Nothing is submitted, and a version Apple has approved waits for a person to release it. Needs what asc.py
@@ -9,9 +9,10 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.parse
 
-from asc import ask
+from asc import ask, upload
 
 STORE = pathlib.Path("ios/store")
 FORCE = os.environ.get("FORCE") == "yes"
@@ -53,6 +54,37 @@ def fill(kind, parent, parent_kind, children, wanted, always=None):
         print(f"{kind} {locale}: filled in {', '.join(new) or 'nothing'}" + (f"; left as it is: {', '.join(kept)}" if kept else ""))
 
 
+def pictures(localization, locale):
+    """The pictures of ios/store/<locale>, in the order of their names; others put there by hand stay."""
+    global failed
+    files = sorted((STORE / locale).glob("*.jpg"))
+    if not files:
+        return
+    sums = [hashlib.md5(f.read_bytes()).hexdigest() for f in files]
+    sets = ask(f"appStoreVersionLocalizations/{localization['id']}/appScreenshotSets?limit=50")["data"]
+    group = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == settings["screenshots"]), None)
+    if group is None:
+        answer = write("appScreenshotSets", "POST", {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": settings["screenshots"]},
+            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": localization["id"]}}}})
+        if answer is None:
+            return
+        group = answer["data"]
+    there = ask(f"appScreenshotSets/{group['id']}/appScreenshots?limit=50")["data"]
+    was = [x["attributes"].get("sourceFileChecksum") for x in there]
+    if was == sums:
+        print(f"Pictures {locale}: up to date")
+        return
+    by_hand = [x["attributes"].get("fileName") for x in there if not str(x["attributes"].get("fileName")).startswith("kawanav-")]
+    if by_hand and not FORCE:
+        print(f"Pictures {locale}: left as they are: {', '.join(map(str, by_hand))}")
+        return
+    for x in there:
+        write(f"appScreenshots/{x['id']}", "DELETE", None)
+    done = [upload("appScreenshots", f, {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": group["id"]}}}) for f in files]
+    failed |= not all(done)
+    print(f"Pictures {locale}: {sum(done)} of {len(files)} sent")
+
+
 settings = json.loads((STORE / "store.json").read_text())
 texts = {d.name: {f.stem: f.read_text().strip() for f in sorted(d.glob("*.txt"))} for d in sorted(STORE.iterdir()) if d.is_dir()}
 limits = {"subtitle": 30, "keywords": 100, "promotionalText": 170, "description": 4000}
@@ -78,7 +110,33 @@ if info:
         k: {"data": {"type": "appCategories", "id": settings[k]}} for k in ("primaryCategory", "secondaryCategory")}})
     age = ask(f"appInfos/{info['id']}/ageRatingDeclaration")
     if age and age.get("data"):
-        print("Age rating, not answered yet:", ", ".join(k for k, v in age["data"]["attributes"].items() if v is None) or "nothing")
+        have = age["data"]["attributes"]
+        new = {k: v for k, v in settings["ageRating"].items() if k in have and have[k] is None}
+        if new:
+            write(f"ageRatingDeclarations/{age['data']['id']}", "PATCH", {"type": "ageRatingDeclarations", "id": age["data"]["id"], "attributes": new})
+            have = ask(f"appInfos/{info['id']}/ageRatingDeclaration")["data"]["attributes"]
+        print("Age rating, not answered:", ", ".join(k for k, v in have.items() if v is None) or "nothing")
+
+# free, everywhere; what was set by hand stays
+territory = settings["territory"]
+schedule = ask(f"apps/{app['id']}/appPriceSchedule", quiet=True)
+if not (schedule and schedule.get("data")) or not ask(f"appPriceSchedules/{schedule['data']['id']}/manualPrices?limit=1")["data"]:
+    points = ask(f"apps/{app['id']}/appPricePoints?limit=200&filter[territory]={territory}")["data"]
+    free = next(x for x in points if float(x["attributes"]["customerPrice"]) == 0)
+    write("appPriceSchedules", "POST", {"type": "appPriceSchedules", "relationships": {
+        "app": {"data": {"type": "apps", "id": app["id"]}}, "baseTerritory": {"data": {"type": "territories", "id": territory}},
+        "manualPrices": {"data": [{"type": "appPrices", "id": "${price}"}]}}},
+        [{"type": "appPrices", "id": "${price}", "attributes": {"startDate": None},
+          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}])
+    print("Price: free")
+everywhere = [x["id"] for x in ask("territories?limit=200")["data"]]
+if not ask(f"apps/{app['id']}/appAvailabilityV2", quiet=True):
+    write("v2/appAvailabilities", "POST", {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
+        "app": {"data": {"type": "apps", "id": app["id"]}},
+        "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${" + t + "}"} for t in everywhere]}}},
+        [{"type": "territoryAvailabilities", "id": "${" + t + "}", "attributes": {"available": True},
+          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in everywhere])
+    print("Countries: all")
 
 versions = ask(f"apps/{app['id']}/appStoreVersions?limit=10&filter[platform]=IOS")["data"]
 version = next((x for x in versions if state(x) in EDITABLE), None)
@@ -88,10 +146,33 @@ if version is None and not versions:
 if version:
     # released by hand only
     write(f"appStoreVersions/{version['id']}", "PATCH", {"type": "appStoreVersions", "id": version["id"],
-          "attributes": {"versionString": settings["version"], "releaseType": "MANUAL"}})
+          "attributes": {"versionString": settings["version"], "releaseType": "MANUAL", "copyright": settings["copyright"]}})
     fill("appStoreVersionLocalizations", version, "appStoreVersions", "appStoreVersionLocalizations",
          {l: {"description": t["description"], "keywords": t["keywords"], "promotionalText": t["promotionalText"],
               "supportUrl": settings["supportUrl"]} for l, t in texts.items()})
+    for x in ask(f"appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50")["data"]:
+        pictures(x, x["attributes"]["locale"])
+    review = ask(f"appStoreVersions/{version['id']}/appStoreReviewDetail", quiet=True)
+    if not (review and review.get("data")):
+        write("appStoreReviewDetails", "POST", {"type": "appStoreReviewDetails", "attributes": {"notes": settings["reviewNotes"], "demoAccountRequired": False},
+              "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}})
+    elif not review["data"]["attributes"].get("notes"):
+        write(f"appStoreReviewDetails/{review['data']['id']}", "PATCH", {"type": "appStoreReviewDetails", "id": review["data"]["id"],
+              "attributes": {"notes": settings["reviewNotes"]}})
+    contact = ((review or {}).get("data") or {"attributes": {}})["attributes"]
+    print("Contact for Apple's review:", "there" if contact.get("contactPhone") and contact.get("contactEmail") else "MISSING")
+    # just uploaded: Apple lists it after a moment and works on it for some minutes
+    for _ in range(30 if os.environ.get("WAIT") == "yes" else 0):
+        time.sleep(30)
+        newest = ask(f"builds?limit=1&sort=-uploadedDate&filter[app]={app['id']}")["data"]
+        if newest and newest[0]["attributes"]["version"] == os.environ["BUILD"] and newest[0]["attributes"]["processingState"] != "PROCESSING":
+            break
+    # the newest build Apple has worked through: the store page takes its icon from it
+    ready = ask(f"builds?limit=1&sort=-uploadedDate&filter[app]={app['id']}&filter[processingState]=VALID"
+                f"&filter[preReleaseVersion.version]={settings['version']}")["data"]
+    if ready:
+        write(f"appStoreVersions/{version['id']}/relationships/build", "PATCH", {"type": "builds", "id": ready[0]["id"]})
+        print("Build of the version:", ready[0]["attributes"]["version"], "- icon", "yes" if ready[0]["attributes"].get("iconAssetToken") else "NO")
     print("Version", settings["version"], "- state", state(version))
 
 for b in ask(f"builds?limit=5&sort=-uploadedDate&filter[app]={app['id']}")["data"]:
@@ -130,8 +211,10 @@ for p in settings["purchases"]:
                 "inAppPurchaseV2": of["inAppPurchase"],
                 "inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": point["id"]}}}}])
     if not ask(f"v2/inAppPurchases/{item['id']}/inAppPurchaseAvailability", quiet=True):
-        everywhere = [{"type": "territories", "id": x["id"]} for x in ask("territories?limit=200")["data"]]
         write("inAppPurchaseAvailabilities", "POST", {"type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True},
-              "relationships": {**of, "availableTerritories": {"data": everywhere}}})
+              "relationships": {**of, "availableTerritories": {"data": [{"type": "territories", "id": t} for t in everywhere]}}})
+    picture = STORE / f"{p['id']}-review.jpg"
+    if picture.exists() and not (ask(f"v2/inAppPurchases/{item['id']}/appStoreReviewScreenshot", quiet=True) or {}).get("data"):
+        failed |= not upload("inAppPurchaseAppStoreReviewScreenshots", picture, {"inAppPurchaseV2": of["inAppPurchase"]})
     print("Purchase", product_id, "- state", ask(f"v2/inAppPurchases/{item['id']}")["data"]["attributes"]["state"])
 sys.exit(1 if failed else 0)
