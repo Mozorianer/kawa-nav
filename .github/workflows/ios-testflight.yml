@@ -43,16 +43,9 @@ jobs:
       - name: Generate the Xcode project
         run: |
           xcodebuild -version
-          curl -sfL --retry 3 -m 120 -o "$RUNNER_TEMP/xcodegen.zip" \
-            https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-          unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          cd ios
-          if [ -n "$BUNDLE_ID" ]; then
-            sed -i '' "s/APP_BUNDLE_ID: .*/APP_BUNDLE_ID: $BUNDLE_ID/" project.yml
-          fi
           # Apple takes each build number once
-          sed -i '' "s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"$((100 + GITHUB_RUN_NUMBER))\"/" project.yml
-          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          BUILD=$((100 + GITHUB_RUN_NUMBER)) ios/ci_scripts/ci_post_clone.sh
+          git diff --exit-code
 
       # Archived without an account: signing here would make a new development certificate on every run. The
       # export signs for the store and takes the entitlements from the signature put on by hand

@@ -132,6 +132,22 @@ Every push to `main` that touches `ios/` is then uploaded; Actions → TestFligh
 time. Until the five values are set the workflow only builds. Create an internal testing group in App Store
 Connect with yourself in it: its builds need no review by Apple.
 
+### Xcode Cloud
+
+A second way to TestFlight, not in use yet: for when GitHub's Macs lack an Xcode that Apple asks for. Apple's
+builds run `ios/ci_scripts/ci_post_clone.sh`, which writes the project; the GitHub workflow runs the same script.
+To set it up, once, on a Mac with Xcode:
+
+1. Clone the repository and write the project:
+   `BUNDLE_ID=<bundle identifier> TEAM_ID=<team> ios/ci_scripts/ci_post_clone.sh`, then open `ios/KawaNav.xcodeproj`.
+2. Sign in to Xcode with the developer account, then Integrate → Create Workflow, and allow access to the repository.
+3. In the workflow: the environment variable `BUNDLE_ID`; the action Archive, iOS, for TestFlight (internal testing);
+   the start condition by hand, as long as GitHub builds too.
+4. App Store Connect → the app → Xcode Cloud → Settings → Build Number: a number well above the last TestFlight
+   build, such as 1000. Apple takes each number once, and GitHub's go on counting from 100.
+5. Once its build has arrived in TestFlight, start it by itself on changes to `main`, and take `push` out of
+   `.github/workflows/ios-testflight.yml`.
+
 ### The App Store page
 
 `ios/store` holds the page: texts, pictures (`kawanav-N.jpg`), price, age rating and the purchase. The workflow
