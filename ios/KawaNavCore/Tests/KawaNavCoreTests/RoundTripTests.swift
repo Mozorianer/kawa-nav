@@ -121,6 +121,78 @@ final class RoundTripTests: XCTestCase {
         XCTAssertNil(nothing)
     }
 
+    // MARK: places to pass, another end
+
+    private func passes(_ line: LineRoute, _ p: Coordinate, within metres: Double = 60) -> Bool {
+        Ruler(line.path).nearest(p, from: 0).off <= metres
+    }
+
+    func testARoundTripPassesEveryPlace() async throws {
+        let sets = [[at(12_000, 5000)], [at(20_000, 0), at(-5000, 14_000)], [at(500, 300)],
+                    [at(9000, 9000), at(-9000, 9000), at(9000, -9000), at(-9000, -9000), at(0, 15_000)]]
+        for places in sets {
+            for seed in 0..<4 {
+                var r = RoundTrip.Request(start: start, lengthM: 140_000), asked = 0
+                r.vias = places
+                r.seed = UInt64(seed)
+                let trip = try await RoundTrip.plan(r) { a, b in
+                    asked += 1
+                    return [.init(steps: self.corner(a, b), seconds: Geo.distance(a, b) / 15)]
+                }
+                let line = try XCTUnwrap(trip)
+                for p in places { XCTAssertTrue(passes(line, p), "\(places.count) places, seed \(seed)") }
+                XCTAssertEqual(line.length, 140_000, accuracy: 140_000 * 0.15, "\(places.count) places, seed \(seed)")
+                XCTAssertLessThan(Geo.distance(line.path[0], line.path[line.path.count - 1]), 1)
+                XCTAssertLessThanOrEqual(asked, RoundTrip.questions)
+            }
+        }
+    }
+
+    func testPlacesCountMoreThanTheLength() async throws {
+        var r = RoundTrip.Request(start: start, lengthM: 30_000)
+        r.vias = [at(40_000, 10_000)]
+        let trip = try await RoundTrip.plan(r) { a, b in [.init(steps: self.corner(a, b), seconds: 600)] }
+        let line = try XCTUnwrap(trip)
+        XCTAssertTrue(passes(line, r.vias[0]))
+        XCTAssertLessThan(line.length, 105_000)
+        // and no trip without one of them
+        let place = r.vias[0]
+        let none = try await RoundTrip.plan(r) { a, b in b == place ? [] : [.init(steps: self.corner(a, b), seconds: 600)] }
+        XCTAssertNil(none)
+    }
+
+    func testFromHereToThereWithADetour() async throws {
+        let end = at(40_000, 20_000)
+        for extra in [nil, 10_000.0, 30_000, 80_000] as [Double?] {
+            var r = RoundTrip.Request(start: start, lengthM: 0)
+            r.end = end
+            r.extraM = extra
+            r.vias = [at(15_000, 15_000)]
+            let trip = try await RoundTrip.plan(r) { a, b in [.init(steps: self.corner(a, b), seconds: 600)] }
+            let line = try XCTUnwrap(trip)
+            XCTAssertEqual(line.length, 60_000 + (extra ?? 0), accuracy: max(5000, (extra ?? 0) * 0.25), "\(extra ?? -1)")
+            XCTAssertLessThan(Geo.distance(line.path[0], start), 1)
+            XCTAssertLessThan(Geo.distance(line.path[line.path.count - 1], end), 1)
+            XCTAssertTrue(passes(line, r.vias[0]))
+        }
+    }
+
+    func testTheShortestOrderOrTheOneGiven() {
+        var r = RoundTrip.Request(start: start, lengthM: 100_000)
+        r.end = at(50_000, 0)
+        r.vias = [at(40_000, 0), at(10_000, 0), at(30_000, 0), at(20_000, 0)]
+        XCTAssertEqual(r.anchors, [at(0, 0), at(10_000, 0), at(20_000, 0), at(30_000, 0), at(40_000, 0), at(50_000, 0)])
+        r.keepOrder = true
+        XCTAssertEqual(r.anchors, [start] + r.vias + [at(50_000, 0)])
+    }
+
+    func testTheWayToAPlaceInADeadEndStays() {
+        // 1 km up to the place and back down; and the same stub at another corner without one
+        let line = LineRoute(line: [at(0, 0), at(5000, 0), at(5000, 1000), at(5000, 0), at(12_000, 0), at(12_000, 1000), at(12_000, 0), at(20_000, 0)])
+        XCTAssertEqual(line.withoutSpurs(keeping: [at(5000, 1000)]).length, 22_000, accuracy: 60)
+        XCTAssertEqual(line.withoutSpurs(keeping: []).length, 20_000, accuracy: 60)
+    }
+
     func testNoNetworkIsAnError() async {
         struct Offline: Error {}
         do {

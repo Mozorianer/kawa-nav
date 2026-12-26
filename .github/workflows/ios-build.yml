@@ -117,13 +117,16 @@ jobs:
           for theme in dark light; do
             xcrun simctl ui "$sim" appearance $theme
             tab=0
-            for name in home bike navigation settings rides ride track gpx follow trip roundtrip edit maps country; do
+            for name in home bike navigation settings rides ride track gpx follow trip roundtrip edit maps country stops there throughstops; do
               track=NO ride=NO form=NO edit=NO nav= wait=20
               if [ $name = gpx ]; then tab=2; nav="-demoNav gpx" wait=60; fi
               if [ $name = follow ]; then tab=2; nav="-demoNav ride" wait=60; fi
               if [ $name = trip ]; then tab=2; nav="-demoNav trip" wait=60; fi
               if [ $name = roundtrip ]; then tab=2; form=YES; fi
               if [ $name = edit ]; then tab=2; edit=YES; fi
+              if [ $name = stops ]; then tab=2; form=YES; nav="-demoTrip round -tripKind round"; fi
+              if [ $name = there ]; then tab=2; form=YES; nav="-demoTrip there -tripKind there"; fi
+              if [ $name = throughstops ]; then tab=2; nav="-demoNav stops" wait=60; fi
               if [ $name = maps ]; then tab=2; nav="-demoMaps list" wait=45; fi
               if [ $name = country ]; then tab=2; nav="-demoMaps germany" wait=45; fi
               if [ $name = ride ]; then tab=4; ride=YES; fi

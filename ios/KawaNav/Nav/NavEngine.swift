@@ -79,7 +79,10 @@ final class NavEngine: NSObject, ObservableObject {
     var freePath: RouteGuide?
     var freeAlong = 0.0
     var lookingAhead = false
-    var tripName: String?
+    /// The places it was planned with.
+    var tripPlaces = TripPlaces()
+    /// What the form was last sent with: opened again, it still holds the places.
+    var lastPlaces = TripPlaces()
     /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
     @Published var progress: RouteGuide.Progress?

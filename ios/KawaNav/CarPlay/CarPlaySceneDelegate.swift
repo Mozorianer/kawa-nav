@@ -297,7 +297,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 guard let here = nav.location else { return nav.fail(String(localized: "Waiting for your position")) }
                 var trip = RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: Double(km) * 1000)
                 trip.seed = UInt64.random(in: 0...1_000_000)
-                nav.plan(trip, name: nil)
+                nav.plan(trip)
             })
         }
         let routes = nav.routes.prefix(12).map { route -> CPListItem in

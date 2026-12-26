@@ -35,6 +35,7 @@ private struct NavMap: View {
                 MapPolyline(route.polyline).stroke(Theme.accentText, lineWidth: 6)
             }
             if nav.phase != .free, let marks { roadMarks(marks) }
+            ForEach(nav.following?.stops ?? []) { Marker($0.name, systemImage: "mappin", coordinate: $0.coordinate).tint(.orange) }
             if let place = nav.destination {
                 Marker(place.name, systemImage: "flag.checkered", coordinate: place.coordinate).tint(Theme.accentText)
             }
@@ -400,12 +401,18 @@ private struct PreviewPanel: View {
                     .tint(Theme.accentText)
                     .animation(.default, value: route.line.checked)
                 }
+                if let trip = nav.trip, trip.end == nil, !trip.vias.isEmpty, route.line.length > trip.lengthM * 1.15 {
+                    Label("Your stops need more than the \(Format.distance(trip.lengthM)) you wished for.", systemImage: "info.circle")
+                        .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                }
                 if nav.trip == nil {
                     Toggle("Join at the nearest point", isOn: $nav.joinNearest).tint(Theme.accentText)
                 } else {
                     HStack(spacing: 10) {
-                        Button { nav.anotherTrip() } label: {
-                            Label("Another one", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 36)
+                        if nav.trip?.varies == true {
+                            Button { nav.anotherTrip() } label: {
+                                Label("Another one", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 36)
+                            }
                         }
                         Button { nav.saveShown() } label: {
                             Label(nav.isSaved(route) ? "Saved" : "Save", systemImage: nav.isSaved(route) ? "checkmark" : "bookmark")

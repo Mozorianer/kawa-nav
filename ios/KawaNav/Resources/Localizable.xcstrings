@@ -191,6 +191,26 @@
         }
       }
     },
+    "About so much longer than the quickest way, for better roads.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungefähr so viel länger als der schnellste Weg, für schönere Straßen."
+          }
+        }
+      }
+    },
+    "Add a stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischenziel hinzufügen"
+          }
+        }
+      }
+    },
     "Africa": {
       "localizations": {
         "de": {
@@ -541,6 +561,26 @@
         }
       }
     },
+    "Choose a destination": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Ziel"
+          }
+        }
+      }
+    },
+    "Choose on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte wählen"
+          }
+        }
+      }
+    },
     "Circle": {
       "localizations": {
         "de": {
@@ -691,12 +731,32 @@
         }
       }
     },
+    "Destination": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel"
+          }
+        }
+      }
+    },
     "Destinations": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ziele"
+          }
+        }
+      }
+    },
+    "Detour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umweg"
           }
         }
       }
@@ -981,6 +1041,16 @@
         }
       }
     },
+    "Hold a stop and drag it to change the order.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte ein Zwischenziel gedrückt und zieh es, um die Reihenfolge zu ändern."
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "de": {
@@ -1127,6 +1197,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rechts halten: %@"
+          }
+        }
+      }
+    },
+    "Keep this order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Reihenfolge behalten"
+          }
+        }
+      }
+    },
+    "Kind of trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art der Tour"
           }
         }
       }
@@ -1391,6 +1481,16 @@
         }
       }
     },
+    "Move the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte verschieben"
+          }
+        }
+      }
+    },
     "My position": {
       "localizations": {
         "de": {
@@ -1491,6 +1591,16 @@
         }
       }
     },
+    "No detour asked for": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Umweg vorgegeben"
+          }
+        }
+      }
+    },
     "No gravel known on this route": {
       "localizations": {
         "de": {
@@ -1547,6 +1657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Route gefunden"
+          }
+        }
+      }
+    },
+    "No route through all these places. Is each of them on a road?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Route durch alle diese Orte. Liegt jeder davon an einer Straße?"
           }
         }
       }
@@ -1621,6 +1741,16 @@
         }
       }
     },
+    "Nothing found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts gefunden"
+          }
+        }
+      }
+    },
     "Nothing sent to the bike": {
       "localizations": {
         "de": {
@@ -1687,6 +1817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf diesem Handy"
+          }
+        }
+      }
+    },
+    "Only the kind of roads decides how long it gets.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die Art der Straßen entscheidet, wie lang es wird."
           }
         }
       }
@@ -1781,12 +1921,32 @@
         }
       }
     },
+    "Plan a trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tour planen"
+          }
+        }
+      }
+    },
     "Plan the round trip": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Rundkurs planen"
+          }
+        }
+      }
+    },
+    "Plan the route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route planen"
           }
         }
       }
@@ -1817,6 +1977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Punkt %lld: Tippe auf seine neue Stelle oder nimm ihn heraus."
+          }
+        }
+      }
+    },
+    "Point on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt auf der Karte"
           }
         }
       }
@@ -1927,6 +2097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatik an"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
           }
         }
       }
@@ -2531,6 +2711,16 @@
         }
       }
     },
+    "Stops": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischenziele"
+          }
+        }
+      }
+    },
     "Switch the ignition on and pair the bike once.": {
       "localizations": {
         "de": {
@@ -2641,6 +2831,16 @@
         }
       }
     },
+    "Take this point": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Punkt nehmen"
+          }
+        }
+      }
+    },
     "Tap a point to move it or take it out. Tap a road to lead the route along there.": {
       "localizations": {
         "de": {
@@ -2667,6 +2867,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Größen gelten für den Download. Auf dem Handy belegt eine Karte danach ein Zehntel bis ein Fünftel davon."
+          }
+        }
+      }
+    },
+    "The stops come first: when they need more, the trip gets longer.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenziele gehen vor: Brauchen sie mehr, wird die Tour länger."
+          }
+        }
+      }
+    },
+    "The trip leads through every stop, in the shortest order.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tour führt durch jedes Zwischenziel, in der kürzesten Reihenfolge."
           }
         }
       }
@@ -2747,6 +2967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fahrzeit"
+          }
+        }
+      }
+    },
+    "To a place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start – Ziel"
           }
         }
       }
@@ -2907,6 +3137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auswahl aufheben"
+          }
+        }
+      }
+    },
+    "Up to %lld places the trip has to lead through.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu %lld Orte, durch die die Tour führen muss."
           }
         }
       }
@@ -3097,6 +3337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Motorrad"
+          }
+        }
+      }
+    },
+    "Your stops need more than the %@ you wished for.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Zwischenziele brauchen mehr als die gewünschten %@."
           }
         }
       }

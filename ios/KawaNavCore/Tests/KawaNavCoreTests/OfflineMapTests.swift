@@ -283,6 +283,37 @@ final class OfflineMapTests: XCTestCase {
         }
     }
 
+    func testTripsThroughPlacesOnAGridOfRoads() throws {
+        var m = TestMap()
+        for i in 0...20 {
+            let line = (0...20).map { Double($0) * 2000 }
+            m.way(line.map { ($0, Double(i) * 2000) }, name: "Row \(i)")
+            m.way(line.map { (Double(i) * 2000, $0) }, name: "Column \(i)")
+        }
+        m.way([(26_000, 26_000), (26_700, 26_700)], name: "Dead end")
+        let d = OfflineDirections(try m.graph()) { "\($0.kind)" }
+        let places = [TestMap.at(26_700, 26_700), TestMap.at(14_000, 25_000)]
+        for roads in RoundTrip.Roads.allCases {
+            for (end, extra, wish) in [(nil, nil, 80_000), (TestMap.at(36_000, 20_000), 20_000, nil), (TestMap.at(36_000, 20_000), nil, nil)] as [(Coordinate?, Double?, Double?)] {
+                var r = RoundTrip.Request(start: TestMap.at(20_000, 20_000), lengthM: wish ?? 0)
+                (r.roads, r.end, r.extraM, r.vias) = (roads, end, extra, places)
+                let line = try XCTUnwrap(try d.trip(r)), ruler = Ruler(line.path)
+                for p in places { XCTAssertLessThan(ruler.nearest(p, from: 0).off, 30, "\(roads)") }
+                XCTAssertLessThan(Geo.distance(line.path[line.path.count - 1], end ?? r.start), 5)
+                if let wish { XCTAssertEqual(line.length, wish, accuracy: wish * 0.15, "\(roads)") }
+                if let extra {
+                    var direct = r
+                    (direct.extraM, direct.roads) = (nil, .quick)
+                    let short = try XCTUnwrap(try d.trip(direct))
+                    XCTAssertEqual(line.length, short.length + extra, accuracy: 5000, "\(roads)")
+                }
+            }
+        }
+        var off = RoundTrip.Request(start: TestMap.at(20_000, 20_000), lengthM: 80_000)
+        off.vias = [TestMap.at(20_000, -30_000)]
+        XCTAssertNil(try d.trip(off))
+    }
+
     // MARK: what waits on the road
 
     func testHazardsLimitsAndFuelOnTheLine() throws {

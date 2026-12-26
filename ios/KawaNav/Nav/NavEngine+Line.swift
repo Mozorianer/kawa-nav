@@ -89,8 +89,15 @@ extension NavEngine {
 
     // MARK: round trips
 
-    /// Plans a round trip and shows it. It is kept when it is ridden or saved, not before.
-    func plan(_ trip: RoundTrip.Request, name: String?) {
+    /// The places of a trip with their names, nil: the rider's position; without an end it is a round trip.
+    struct TripPlaces: Equatable {
+        var start: SavedPlace?
+        var stops: [SavedPlace] = []
+        var end: SavedPlace?
+    }
+
+    /// Plans a trip and shows it. It is kept when it is ridden or saved, not before.
+    func plan(_ trip: RoundTrip.Request, places: TripPlaces = TripPlaces()) {
         guard consent, phase != .navigating else { return }
         stop()
         phase = .planning
@@ -102,7 +109,7 @@ extension NavEngine {
         checking = Task { @MainActor [weak self] in
             var line: LineRoute?, offline = false
             // on the phone's own roads when there are some around the start, else on Apple's
-            let own = self?.offline(trip.start), tolls = self?.avoidTolls ?? false, motorways = self?.avoidHighways ?? false
+            let own = self?.offline(all: [trip.start] + trip.vias + (trip.end.map { [$0] } ?? [])), tolls = self?.avoidTolls ?? false, motorways = self?.avoidHighways ?? false
             if let own { line = try? await NavEngine.beside { try own.trip(trip, avoidTolls: tolls, avoidMotorways: motorways) } }
             let isOwn = line != nil
             if line == nil && !Task.isCancelled {
@@ -115,16 +122,27 @@ extension NavEngine {
             self.phase = .idle
             guard let line else {
                 self.fail(offline ? String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
-                                  : String(localized: "No round trip found here. Try another length or direction."))
+                                  : trip.vias.isEmpty && trip.end == nil
+                                  ? String(localized: "No round trip found here. Try another length or direction.")
+                                  : String(localized: "No route through all these places. Is each of them on a road?"))
                 self.restIfIdle()
                 return
             }
             let km = Format.distance(line.length)
-            let title = name.map { String(localized: "Round trip \(km), \($0)") } ?? String(localized: "Round trip \(km)")
-            self.open(SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line))
+            let title: String
+            if let end = places.end {
+                title = places.start.map { "\($0.name) – \(end.name)" } ?? end.name
+            } else {
+                // after its places, else after its start
+                let names = places.stops.isEmpty ? places.start?.name : places.stops.prefix(3).map(\.name).joined(separator: ", ")
+                title = names.map { String(localized: "Round trip \(km), \($0)") } ?? String(localized: "Round trip \(km)")
+            }
+            var route = SavedRoute(id: UUID().uuidString, name: title, created: Date(), line: line)
+            if !places.stops.isEmpty { route.stops = places.stops }
+            self.open(route)
             self.isOffline = isOwn
             self.trip = trip
-            self.tripName = name
+            self.tripPlaces = places
         }
     }
 
@@ -132,7 +150,7 @@ extension NavEngine {
     func anotherTrip() {
         guard var next = trip else { return }
         next.seed &+= 1
-        plan(next, name: tripName)
+        plan(next, places: tripPlaces)
     }
 
     private struct Offline: Error {}
@@ -172,9 +190,9 @@ extension NavEngine {
     func change(_ route: SavedRoute) {
         if isSaved(route) || following?.id != route.id { store(route) }
         guard following?.id == route.id, phase == .preview else { return }
-        let (trip, name) = (self.trip, tripName)
+        let (trip, places) = (self.trip, tripPlaces)
         open(route)
-        (self.trip, tripName) = (trip, name)
+        (self.trip, tripPlaces) = (trip, places)
     }
 
     /// The ways from stop to stop for a changed piece of a route, nil when no road goes there.
@@ -191,7 +209,12 @@ extension NavEngine {
 
     // MARK: demo
 
-    /// With `-demoNav trip`: a round trip. With `place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
+    static let demoPlaces = TripPlaces(
+        stops: [SavedPlace(name: "Kesselberg", detail: "Kochel am See", latitude: 47.6093, longitude: 11.3407, country: "DE"),
+                SavedPlace(name: "Sylvensteinsee", detail: "Lenggries", latitude: 47.5807, longitude: 11.5461, country: "DE")],
+        end: SavedPlace(name: "Tegernsee", detail: "Bayern", latitude: 47.7100, longitude: 11.7560, country: "DE"))
+
+    /// With `-demoNav trip`: a round trip, `stops`: one through two places, `detour`: a longer way to a place. With `place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
     /// Apple gives it, turned into an imported one, or that one ridden. `-demoTo "name,lat,lon"` sets where it
     /// goes. For screenshots.
     func demo() {
@@ -204,8 +227,17 @@ extension NavEngine {
                 rideFree()
                 return
             }
-            if what == "trip", let here = location {
-                plan(RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: 80_000), name: nil)
+            if what == "trip" || what == "stops" || what == "detour", let here = location {
+                var trip = RoundTrip.Request(start: NavEngine.core(here.coordinate), lengthM: 80_000), places = TripPlaces()
+                if what != "trip" {
+                    trip.lengthM = 130_000
+                    places = NavEngine.demoPlaces
+                    if what == "stops" { places.end = nil } else { places.stops = [places.stops[0]] }
+                    trip.vias = places.stops.map { NavEngine.core($0.coordinate) }
+                    trip.end = places.end.map { NavEngine.core($0.coordinate) }
+                    trip.extraM = 30_000
+                }
+                plan(trip, places: places)
                 return
             }
             let to = (UserDefaults.standard.string(forKey: "demoTo") ?? "Kesselberg,47.6093,11.3407").components(separatedBy: ",")

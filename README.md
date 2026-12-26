@@ -1011,7 +1011,8 @@ bumps, cattle grids, fords, wild animals and falling rocks, shows your speed wit
 the range the bike reports. "Just ride" does the same without a destination. Without an offline map the routes come from Apple Maps.
 Speed cameras are not shown on the iPhone. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
 app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is. The app also
-plans round trips (start, length, winding or quick roads, direction), and saved routes can be renamed, turned
+plans round trips (start, length, winding or quick roads, direction) and trips to a place that are longer than the direct way by as much as
+you like, both through up to ten places you want to pass, and saved routes can be renamed, turned
 round and changed point by point on the map.
 
 ## 📜 License

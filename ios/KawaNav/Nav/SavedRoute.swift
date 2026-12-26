@@ -10,6 +10,8 @@ struct SavedRoute: Codable, Identifiable, Equatable {
     var name: String
     let created: Date
     var line: LineRoute
+    /// The places a planned trip has to pass, for the map.
+    var stops: [SavedPlace]?
 }
 
 /// The route as the screens draw it, from Apple Maps or from a file.

@@ -23,7 +23,7 @@ same frames in both apps' tests.
 | Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
-| Round trips: start, length, winding or quick roads, direction, shape (`RoundTrip`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS on the offline map or over Apple's directions, not ridden |
+| Round trips: start, length, winding or quick roads, direction, shape; places they have to pass; trips to a place with a detour of so many km (`RoundTrip`, `TripStops`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS on the offline map or over Apple's directions, not ridden |
 | Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
 | Offline maps: a region from Geofabrik (OpenStreetMap PBF) loaded and turned into a road network on the phone (`MapImporter`, `RouteGraph`) | `KawaNavCore/Offline`, `KawaNav/Nav/OfflineMaps.swift` | ported from the Android app in a more compact form, tested with real regions |
 | Router on it: quick, winding, very winding, round trips, maneuvers with the dash's arrows (`Router`, `OfflineDirections`) | `KawaNavCore/Offline` | ported, not ridden |

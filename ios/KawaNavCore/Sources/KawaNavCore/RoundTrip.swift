@@ -22,6 +22,14 @@ public enum RoundTrip {
         /// Another seed, another trip.
         public var seed: UInt64 = 0
         public var leftHandTraffic = false
+        /// Places the trip has to pass. With one of them, or an `end`, shape and heading say nothing.
+        public var vias: [Coordinate] = []
+        /// They are ridden in the order given, not in the shortest one.
+        public var keepOrder = false
+        /// Where the trip ends, nil: where it starts. `lengthM` says nothing then, `extraM` does: so much
+        /// longer than the direct way, nil: as the roads chosen come.
+        public var end: Coordinate?
+        public var extraM: Double?
 
         public init(start: Coordinate, lengthM: Double) {
             self.start = start
@@ -55,6 +63,7 @@ public enum RoundTrip {
 
     /// The trips found, the best first.
     public static func trips(_ r: Request, ask: (Coordinate, Coordinate) async throws -> [Way]) async throws -> [LineRoute] {
+        if !r.isPlain { return try await tripsThrough(r, ask: ask) }
         var random = Random(state: r.seed &* 7919 &+ 17)
         var found: [(score: Double, line: LineRoute)] = []
         var left = questions
@@ -68,13 +77,14 @@ public enum RoundTrip {
                 guard left > k else { break }
                 try Task.checkCancellation()
                 let points = layOut(r.start, perimeter: r.lengthM / factor, heading: heading, jitter: jitter)
-                guard let legs = try await join(points, r, &left, ask) else {
+                let stops = points.map { Stop(at: $0, fixed: false) } + [Stop(at: r.start, fixed: true)]
+                guard let legs = try await join([Stop(at: r.start, fixed: true)] + stops, r, { left -= 1; return try await ask($0, $1) }) else {
                     factor *= 1.2 // a smaller shape may reach roads
                     continue
                 }
                 let line = LineRoute(legs: legs).withoutSpurs()
                 let length = line.length, off = abs(length / r.lengthM - 1)
-                found.append((score(line, legs, r, off: off), line))
+                found.append((score(line, legs, r, excess: max(0, off - tolerance)), line))
                 if off <= tolerance { break }
                 factor *= max(0.5, min(2, length / r.lengthM)) // too long: a smaller shape, too short: a wider one
             }
@@ -142,25 +152,24 @@ public enum RoundTrip {
         }
     }
 
-    /// Start, corners, start. A corner no road leads to is left out.
-    private static func join(_ corners: [Coordinate], _ r: Request, _ left: inout Int,
-                             _ ask: (Coordinate, Coordinate) async throws -> [Way]) async throws -> [Leg]? {
+    /// From stop to stop. A corner no road leads to is left out.
+    static func join(_ stops: [Stop], _ r: Request, _ ask: (Coordinate, Coordinate) async throws -> [Way]) async throws -> [Leg]? {
         var legs: [Leg] = [], ridden = Ridden(near: r.start)
-        var from = r.start
-        for (i, to) in (corners + [r.start]).enumerated() {
-            left -= 1
-            let ways = try await ask(from, to).filter { $0.guide.length > 1 }
+        var from = stops[0]
+        for to in stops.dropFirst() {
+            let ways = try await ask(from.at, to.at).filter { $0.guide.length > 1 }
             guard let way = choose(ways, r.roads, ridden) else {
-                if i == corners.count { return nil }
+                if to.fixed { return nil }
                 continue
             }
             var leg = Leg(way)
-            if !legs.isEmpty { cutStub(&legs[legs.count - 1], &leg) }
+            // the way to a place the rider wants to see stays, even when it leads back the same road
+            if !legs.isEmpty && !from.fixed { cutStub(&legs[legs.count - 1], &leg) }
             ridden.add(way.guide.path)
             legs.append(leg)
             from = to
         }
-        return legs.count > 1 ? legs : nil
+        return legs.count > (r.isPlain ? 1 : 0) ? legs : nil
     }
 
     static func choose(_ ways: [Way], _ roads: Roads, _ ridden: Ridden) -> Way? {
@@ -195,7 +204,7 @@ public enum RoundTrip {
 
     // MARK: how good it is
 
-    private static func score(_ line: LineRoute, _ legs: [Leg], _ r: Request, off: Double) -> Double {
+    static func score(_ line: LineRoute, _ legs: [Leg], _ r: Request, excess: Double) -> Double {
         var again = 0.0, ridden = Ridden(near: r.start)
         for leg in legs {
             again += ridden.share(of: leg.path) * leg.length
@@ -205,7 +214,7 @@ public enum RoundTrip {
         let bends = curviness(line.path)
         let speed = length / max(1, legs.reduce(0) { $0 + $1.seconds })
         let weight = r.roads == .winding ? 1 : r.roads == .mixed ? 0.4 : 0
-        return weight * min(bends, 600) - 2500 * max(0, off - tolerance) - 400 * again / length
+        return weight * min(bends, 600) - 2500 * excess - 400 * again / length
             - (r.roads == .quick ? 0 : 60 * max(0, 12.5 - speed))
     }
 
