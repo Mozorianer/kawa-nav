@@ -28,6 +28,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private var nav: NavEngine { AppModel.shared.nav }
     private var bike: BikeSession { AppModel.shared.bike }
+    private var pass: CarPlayPass { AppModel.shared.carPlay }
+    /// Once open, it stays open until the car is left: no ride is cut off.
+    private var isOpen = false
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
@@ -37,8 +40,34 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         map = controller
         mapTemplate.mapDelegate = self
         mapTemplate.guidanceBackgroundColor = UIColor(rgb: 0x1A1C1E)
-        mapTemplate.mapButtons = mapButtons()
         interfaceController.setRootTemplate(mapTemplate, animated: false, completion: nil)
+        isOpen = false
+        pass.objectWillChange.map { _ in () }.prepend(()).receive(on: DispatchQueue.main).sink { [weak self] in
+            guard let self, !self.isOpen, self.interface != nil else { return }
+            if self.pass.locked { self.showLocked() } else { self.open() }
+        }.store(in: &subscriptions)
+    }
+
+    /// Not bought: the map only, and once where to buy it. Apple allows no purchase on CarPlay itself.
+    private func showLocked() {
+        guard let interface, interface.presentedTemplate == nil, mapTemplate.trailingNavigationBarButtons.isEmpty else { return }
+        let how = CPBarButton(title: String(localized: "Unlock")) { [weak self] _ in self?.sayHowToUnlock() }
+        mapTemplate.trailingNavigationBarButtons = [how]
+        sayHowToUnlock()
+    }
+
+    private func sayHowToUnlock() {
+        let ok = CPAlertAction(title: "OK", style: .default) { [weak self] _ in self?.interface?.dismissTemplate(animated: true, completion: nil) }
+        interface?.presentTemplate(CPAlertTemplate(titleVariants: [
+            String(localized: "Navigation on CarPlay is an extra. Unlock it in KawaNav on the iPhone, under Settings."),
+            String(localized: "Unlock CarPlay on the iPhone"),
+        ], actions: [ok]), animated: true, completion: nil)
+    }
+
+    private func open() {
+        isOpen = true
+        if interface?.presentedTemplate != nil { interface?.dismissTemplate(animated: true, completion: nil) }
+        mapTemplate.mapButtons = mapButtons()
         nav.watchPosition()
         // @Published tells before the value is set: read it on the next turn of the main queue
         nav.fixes.receive(on: DispatchQueue.main).sink { [weak self] fix in

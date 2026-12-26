@@ -104,6 +104,9 @@ with the entitlement in place. Once Apple has assigned it to your account:
 The unsigned IPA of the `ios-preview` release carries no entitlement: signed with a sideloading tool it
 runs on the phone, but not on CarPlay.
 
+CarPlay is a purchase, paid once (`CarPlayPass`, product `<bundle identifier>.carplay`), wherever the App Store
+sells it. A build whose bundle identifier has no such product in the App Store has CarPlay open.
+
 By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The
 turns are handed over as `CPManeuver`, so that a car can show them in its instrument cluster too.
 

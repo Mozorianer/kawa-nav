@@ -15,6 +15,7 @@ motorcycle and the app's log. Files leave the phone only when you share them you
 - **Offline maps:** loading one asks download.geofabrik.de, which sees your IP address and the region.
 - **Google Maps links:** a short link you import is opened once at Google to read where it leads, after you
   agree. Google sees the link and your IP address. A route you share as a Google Maps link holds its points.
+- **Buying CarPlay** goes through the App Store: Apple handles the payment, KawaNav only learns whether it was bought.
 
 **Permissions:** Bluetooth to reach the motorcycle; location to navigate and to record rides, in the
 background too while you ride.
@@ -37,6 +38,7 @@ gelesenen Werte und das Protokoll der App. Dateien verlassen das iPhone nur, wen
 - **Google-Maps-Links:** Ein Kurzlink, den du importierst, wird nach deiner Zustimmung einmal bei Google
   geöffnet, um zu lesen, wohin er führt. Google sieht den Link und deine IP-Adresse. Eine Route, die du als
   Google-Maps-Link teilst, enthält ihre Punkte.
+- **Der Kauf von CarPlay** läuft über den App Store: Apple wickelt die Zahlung ab, KawaNav erfährt nur, ob gekauft wurde.
 
 **Berechtigungen:** Bluetooth für die Verbindung zum Motorrad; Standort zum Navigieren und Aufzeichnen, während
 der Fahrt auch im Hintergrund.

@@ -1,9 +1,10 @@
 """Puts the store texts of ios/store into the app's page in App Store Connect.
 
-Only what is empty there is filled in, so that nothing written there by hand is lost; FORCE=yes replaces it.
+Only what is empty there, or an earlier text from here, is written, so that nothing written there by hand is lost; FORCE=yes replaces it.
 Nothing is submitted, and a version Apple has approved waits for a person to release it. Needs what asc.py
 needs, and BUNDLE_ID.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -18,9 +19,9 @@ EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADAT
 failed = False
 
 
-def write(path, method, data):
+def write(path, method, data, included=None):
     global failed
-    answer = ask(path, method, data)
+    answer = ask(path, method, data, included)
     failed |= answer is None
     return answer
 
@@ -28,6 +29,11 @@ def write(path, method, data):
 def state(x):
     a = x["attributes"]
     return a.get("state") or a.get("appVersionState") or a.get("appStoreState")
+
+
+def ours(text):
+    """Nothing written there, or an earlier text of ours (its SHA-256 is under "earlier" in store.json)."""
+    return not text or hashlib.sha256(text.strip().encode()).hexdigest() in settings["earlier"]
 
 
 def fill(kind, parent, parent_kind, children, wanted, always=None):
@@ -40,7 +46,7 @@ def fill(kind, parent, parent_kind, children, wanted, always=None):
                                  "relationships": {parent_kind[:-1]: {"data": {"type": parent_kind, "id": parent["id"]}}}})
             print(f"{kind} {locale}: new")
             continue
-        new = {k: v for k, v in texts.items() if v != old["attributes"].get(k) and (FORCE or not old["attributes"].get(k))}
+        new = {k: v for k, v in texts.items() if v != old["attributes"].get(k) and (FORCE or ours(old["attributes"].get(k)))}
         kept = [k for k, v in texts.items() if old["attributes"].get(k) not in (None, "", v) and k not in new]
         if new:
             write(f"{kind}/{old['id']}", "PATCH", {"type": kind, "id": old["id"], "attributes": new})
@@ -93,5 +99,39 @@ for b in ask(f"builds?limit=5&sort=-uploadedDate&filter[app]={app['id']}")["data
 for g in ask(f"apps/{app['id']}/betaGroups?limit=20")["data"]:
     print("TestFlight group:", "internal" if g["attributes"].get("isInternalGroup") else "external",
           "- all builds" if g["attributes"].get("hasAccessToAllBuilds") else "- builds chosen by hand")
-print("In-app purchases:", len((ask(f"apps/{app['id']}/inAppPurchasesV2?limit=50") or {"data": []})["data"]))
+
+sold = {x["attributes"]["productId"]: x for x in ask(f"apps/{app['id']}/inAppPurchasesV2?limit=50")["data"]}
+for p in settings["purchases"]:
+    product_id = f"{os.environ['BUNDLE_ID']}.{p['id']}"
+    item = sold.get(product_id)
+    if item is None:
+        answer = write("v2/inAppPurchases", "POST", {
+            "type": "inAppPurchases", "attributes": {"name": p["name"], "productId": product_id, "inAppPurchaseType": "NON_CONSUMABLE",
+                                                     "reviewNote": p["reviewNote"], "familySharable": False},
+            "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}})
+        if answer is None:
+            continue
+        item = answer["data"]
+    of = {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": item["id"]}}}
+    here = {x["attributes"]["locale"] for x in ask(f"v2/inAppPurchases/{item['id']}/inAppPurchaseLocalizations?limit=50")["data"]}
+    for locale, t in p["texts"].items():
+        if locale not in here:
+            write("inAppPurchaseLocalizations", "POST", {"type": "inAppPurchaseLocalizations", "attributes": {"locale": locale, **t},
+                  "relationships": {"inAppPurchaseV2": of["inAppPurchase"]}})
+    # a price set by hand stays; Apple works the other countries' prices out from this one
+    schedule = ask(f"inAppPurchasePriceSchedules/{item['id']}/manualPrices?limit=1", quiet=True)
+    if not schedule or not schedule["data"]:
+        points = ask(f"v2/inAppPurchases/{item['id']}/pricePoints?limit=8000&filter[territory]={p['territory']}")["data"]
+        point = next(x for x in points if float(x["attributes"]["customerPrice"]) == p["price"])
+        write("inAppPurchasePriceSchedules", "POST", {"type": "inAppPurchasePriceSchedules", "relationships": {
+            **of, "baseTerritory": {"data": {"type": "territories", "id": p["territory"]}},
+            "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${price}"}]}}},
+            [{"type": "inAppPurchasePrices", "id": "${price}", "attributes": {"startDate": None}, "relationships": {
+                "inAppPurchaseV2": of["inAppPurchase"],
+                "inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": point["id"]}}}}])
+    if not ask(f"v2/inAppPurchases/{item['id']}/inAppPurchaseAvailability", quiet=True):
+        everywhere = [{"type": "territories", "id": x["id"]} for x in ask("territories?limit=200")["data"]]
+        write("inAppPurchaseAvailabilities", "POST", {"type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True},
+              "relationships": {**of, "availableTerritories": {"data": everywhere}}})
+    print("Purchase", product_id, "- state", ask(f"v2/inAppPurchases/{item['id']}")["data"]["attributes"]["state"])
 sys.exit(1 if failed else 0)

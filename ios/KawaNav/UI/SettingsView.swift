@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var bike: BikeSession
     @EnvironmentObject private var nav: NavEngine
     @EnvironmentObject private var rides: RideRecorder
+    @EnvironmentObject private var carPlay: CarPlayPass
     @State private var pairing = false
     @State private var showLog = false
 
@@ -64,6 +65,25 @@ struct SettingsView: View {
                     Text("Warnings")
                 } footer: {
                     Text("A bend you come at too fast is always announced, unless bends are off. Hazards are gravel, level crossings, bumps, cattle grids, fords, wild animals and falling rocks, as far as OpenStreetMap knows them; they need an offline map. Speed cameras are not shown: German law forbids it while riding.")
+                }
+                if carPlay.onSale {
+                    Section {
+                        if carPlay.owned {
+                            Label("Unlocked", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.accentText)
+                        } else {
+                            Button { Task { await carPlay.buy() } } label: {
+                                LabeledContent("Unlock CarPlay", value: carPlay.product?.displayPrice ?? "…")
+                            }
+                            .disabled(carPlay.product == nil || carPlay.busy)
+                            Button("Restore purchase") { Task { await carPlay.restore() } }.disabled(carPlay.busy)
+                        }
+                        if let error = carPlay.error { Text(error).font(.footnote).foregroundStyle(Theme.danger) }
+                    } header: {
+                        Text(verbatim: "CarPlay")
+                    } footer: {
+                        Text("The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Everything on the phone and on the bike's dash works without it.")
+                    }
+                    .task { await carPlay.refresh() }
                 }
                 Section {
                     Toggle("Search and routes from Apple Maps", isOn: $nav.consent)

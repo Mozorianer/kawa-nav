@@ -17,7 +17,7 @@ ON THE ROAD
 • Hazards ahead, as far as OpenStreetMap knows them
 • Petrol stations nearby
 • "Just ride": bends and hazards ahead without a destination
-• Navigation on CarPlay
+• Navigation on CarPlay (one-time in-app purchase)
 
 OFFLINE MAPS
 Load countries or states onto your iPhone. Routes are then worked out on the phone, without a network too.

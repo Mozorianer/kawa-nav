@@ -6,5 +6,31 @@
   "privacyPolicyUrl": {
     "de-DE": "https://github.com/Mozorianer/kawa-nav/blob/main/ios/PRIVACY.md#deutsch",
     "en-US": "https://github.com/Mozorianer/kawa-nav/blob/main/ios/PRIVACY.md"
-  }
+  },
+  "purchases": [
+    {
+      "id": "carplay",
+      "name": "CarPlay",
+      "price": 9.99,
+      "territory": "DEU",
+      "reviewNote": "Unlocks navigation on CarPlay. Bought in the app on the iPhone: Settings, CarPlay, Unlock CarPlay. Without it the CarPlay screen shows the map and says where to unlock it.",
+      "texts": {
+        "de-DE": {
+          "name": "CarPlay-Navigation",
+          "description": "Deine Route auf CarPlay, einmal bezahlt"
+        },
+        "en-US": {
+          "name": "CarPlay navigation",
+          "description": "Your route on CarPlay, paid once"
+        }
+      }
+    }
+  ],
+  "replace": [
+    "description"
+  ],
+  "earlier": [
+    "248fa83e55e6615072539d9d5981eac3dc92dcb3bfe8dd66ea6cfe56e6bd7041",
+    "ec256ef213aee32e1b2ea3a26a73e2f472ab0b007e80a894769d90a726707d1c"
+  ]
 }

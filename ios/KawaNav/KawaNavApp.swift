@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     let maps = OfflineMaps()
     let nav: NavEngine
     let rides: RideRecorder
+    let carPlay = CarPlayPass()
     private var timer: Timer?
 
     private init() {
@@ -40,6 +41,7 @@ struct KawaNavApp: App {
                 .environmentObject(model.nav)
                 .environmentObject(model.rides)
                 .environmentObject(model.maps)
+                .environmentObject(model.carPlay)
                 .tint(Theme.accentText)
         }
     }

@@ -17,7 +17,7 @@ UNTERWEGS
 • Hinweise auf Gefahrenstellen, soweit sie in OpenStreetMap eingetragen sind
 • Tankstellen in der Nähe
 • „Einfach fahren“: Kurven und Gefahren voraus, ohne Ziel
-• Navigation auf CarPlay
+• Navigation auf CarPlay (einmaliger In-App-Kauf)
 
 OFFLINE-KARTEN
 Lade Länder oder Bundesländer auf das iPhone. Routen werden dann auf dem Gerät berechnet, auch ohne Netz.

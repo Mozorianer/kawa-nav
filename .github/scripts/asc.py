@@ -34,15 +34,17 @@ def token():
     return text + "." + b64(numbers)
 
 
-def ask(path, method="GET", data=None):
+def ask(path, method="GET", data=None, included=None, quiet=False):
     """The answer; None when Apple refuses, after saying why."""
-    request = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/" + path, method=method,
-                                     data=None if data is None else json.dumps({"data": data}).encode(),
+    request = urllib.request.Request("https://api.appstoreconnect.apple.com/" + (path if path.startswith("v2/") else "v1/" + path), method=method,
+                                     data=None if data is None else json.dumps({"data": data, **({"included": included} if included else {})}).encode(),
                                      headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:
             return json.loads(answer.read() or b"{}")
     except urllib.error.HTTPError as e:
+        if quiet and e.code == 404:
+            return None
         try:
             why = "; ".join(x.get("code", "") + ": " + x.get("detail", "") for x in json.load(e)["errors"])
         except (ValueError, KeyError):

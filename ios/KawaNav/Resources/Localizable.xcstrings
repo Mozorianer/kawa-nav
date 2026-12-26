@@ -3610,6 +3610,106 @@
           }
         }
       }
+    },
+    "The App Store could not confirm the purchase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der App Store konnte den Kauf nicht bestätigen."
+          }
+        }
+      }
+    },
+    "The purchase waits for approval.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf wartet auf Genehmigung."
+          }
+        }
+      }
+    },
+    "No earlier purchase found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein früherer Kauf gefunden."
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freischalten"
+          }
+        }
+      }
+    },
+    "Navigation on CarPlay is an extra. Unlock it in KawaNav on the iPhone, under Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation auf CarPlay ist ein Extra. Schalte sie in KawaNav auf dem iPhone frei, unter Einstellungen."
+          }
+        }
+      }
+    },
+    "Unlock CarPlay on the iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay auf dem iPhone freischalten"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeschaltet"
+          }
+        }
+      }
+    },
+    "Unlock CarPlay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay freischalten"
+          }
+        }
+      }
+    },
+    "Restore purchase": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kauf wiederherstellen"
+          }
+        }
+      }
+    },
+    "The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Everything on the phone and on the bike's dash works without it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte mit deiner Route und den nächsten Abbiegern auf dem CarPlay-Bildschirm. Einmal bezahlt, kein Abo. Alles auf dem iPhone und im Cockpit funktioniert auch ohne."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
