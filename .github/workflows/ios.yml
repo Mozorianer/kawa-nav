@@ -61,3 +61,21 @@ jobs:
       runner: macos-15
       screenshots: true
       store: true
+
+  store-other-mac:
+    needs: store-screenshots
+    if: ${{ always() && !cancelled() && needs.store-screenshots.outputs.started != 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-latest
+      screenshots: true
+      store: true
+
+  store-third-mac:
+    needs: [store-screenshots, store-other-mac]
+    if: ${{ always() && !cancelled() && needs.store-screenshots.outputs.started != 'true' && needs.store-other-mac.outputs.started != 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      runner: macos-26
+      screenshots: true
+      store: true

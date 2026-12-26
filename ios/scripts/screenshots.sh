@@ -36,7 +36,7 @@ if [ "$store" = true ]; then
   rm -f screenshots/store/warmup.png
   for l in de en; do
     price=$([ $l = de ] && echo '9,99 €' || echo '€9.99')
-    shot store/$l/trip 45 $l -tab 2 -demoNav stops
+    shot store/$l/trip 45 $l -tab 2 -demoNav trip
     shot store/$l/go 60 $l -tab 2 -demoNav go -demoTo 'Sylvensteinsee,47.5807,11.5461'
     shot store/$l/plan 15 $l -tab 2 -roundTrip YES -demoTrip round -tripKind round
     shot store/$l/home 12 $l -tab 0

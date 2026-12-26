@@ -132,6 +132,14 @@ Every push to `main` that touches `ios/` is then uploaded; Actions → TestFligh
 time. Until the five values are set the workflow only builds. Create an internal testing group in App Store
 Connect with yourself in it: its builds need no review by Apple.
 
+### The App Store page
+
+`ios/store` holds the page: texts, pictures (`kawanav-N.jpg`), price, age rating and the purchase. The workflow
+"App Store texts" puts them into App Store Connect at each change and after each TestFlight build, and leaves alone
+what was written there by hand. It submits nothing. The pictures are made with `ios/scripts/store-pictures.js` from the
+screenshots in the folder `store/` of the branch `screenshots-ios`. By hand remain: the contact for the review, the
+privacy questions, the rights to the content, the agreement for paid apps, and sending the version in.
+
 ### Distribution
 
 KawaNav is under the GNU GPL v3. The App Store's terms add restrictions the GPL does not allow, so

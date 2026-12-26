@@ -274,7 +274,8 @@ final class RideRecorder: NSObject, ObservableObject {
     private static func demoRoute(start: Double, minutes: Double) -> [RideSample] {
         let n = Int(minutes * 12)
         return (0...n).map { i in
-            let a = Double(i) / Double(n) * 2 * .pi, r = minutes / 1000 * (1 + 0.25 * sin(5 * a) + 0.08 * sin(17 * a))
+            let a = Double(i) / Double(n) * 2 * .pi, r = minutes / 1000 * (1 + 0.22 * sin(2 * a + 1) + 0.13 * sin(3 * a)
+                + 0.05 * sin(7 * a + 2) + 0.022 * sin(16 * a) + 0.012 * sin(37 * a + 1))
             var s = RideSample(time: start + Double(i) * 5)
             s.latitude = 47.62 + r * sin(a)
             s.longitude = 11.34 + r * 1.48 * cos(a)
