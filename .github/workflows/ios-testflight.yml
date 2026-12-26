@@ -89,9 +89,21 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath KawaNav.xcarchive -exportOptionsPlist export.plist -exportPath export \
-            -allowProvisioningUpdates -authenticationKeyPath "$keys/AuthKey_$KEY_ID.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          sign() {
+            rm -rf export
+            xcodebuild -exportArchive -archivePath KawaNav.xcarchive -exportOptionsPlist export.plist -exportPath export \
+              -allowProvisioningUpdates -authenticationKeyPath "$keys/AuthKey_$KEY_ID.p8" \
+              -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          }
+          # Apple's service turns a valid key away now and then
+          for try in 1 2 3 4; do
+            if sign; then break; fi
+            # what Apple answered, without the headers, which hold the login
+            grep -rhoE '"(title|detail|code|resultString|userString)" ?: ?"[^"]{1,300}"' "$TMPDIR"/*.xcdistributionlogs | sort -u | head -20 || true
+            if [ $try = 4 ]; then exit 1; fi
+            rm -rf "$TMPDIR"/*.xcdistributionlogs
+            sleep $((try * 45))
+          done
           ipa=$(ls export/*.ipa | head -1)
           unzip -q "$ipa" -d signed
           if ! codesign -d --entitlements - --xml signed/Payload/KawaNav.app | grep -q carplay-maps; then
