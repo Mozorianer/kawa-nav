@@ -31,8 +31,8 @@ public final class RouteGpx {
         head(sb, name, 0);
         for (int i = 0; i < r.asked.size(); i++) {
             double[] p = r.asked.get(i);
-            String what = i == 0 ? "Start" : i == r.asked.size() - 1 ? "Destination" : "Via " + i;
-            if (r.hidesVias() && i > 0 && i < r.asked.size() - 1) continue;
+            String what = i == 0 ? "Start" : i == r.asked.size() - 1 ? "Destination" : "Via " + r.viaNumber(i - 1);
+            if (i > 0 && i < r.asked.size() - 1 && r.hidesVia(i - 1)) continue;
             sb.append(String.format(Locale.ROOT, "  <wpt lat=\"%.6f\" lon=\"%.6f\"><name>%s</name></wpt>\n", p[0], p[1], what));
         }
         sb.append("  <trk><name>").append(escape(name)).append("</name><trkseg>\n");
@@ -60,6 +60,9 @@ public final class RouteGpx {
                     .append("\" avoidMotorways=\"").append(s.avoidMotorways)
                     .append("\" avoidTolls=\"").append(s.avoidTolls)
                     .append("\" avoidUnpaved=\"").append(s.avoidUnpaved)
+                    .append("\" avoidRough=\"").append(s.avoidRough)
+                    .append("\" avoidObstacles=\"").append(s.avoidObstacles)
+                    .append(s.corners == null ? "" : "\" corners=\"" + SavedRoutes.numbers(s.corners))
                     .append(String.format(Locale.ROOT, "\" km=\"%.1f", s.km)).append("\"/></extensions>\n");
             for (Places.Place p : s.points) {
                 sb.append(String.format(Locale.ROOT, "    <rtept lat=\"%.6f\" lon=\"%.6f\">", p.lat, p.lon));
@@ -99,7 +102,8 @@ public final class RouteGpx {
         final List<Places.Place> waypoints = new ArrayList<>();
         /** KawaNav's own options of the route, null in another app's file. */
         String profile;
-        boolean roundTrip, avoidMotorways, avoidTolls, avoidUnpaved = true;
+        boolean roundTrip, avoidMotorways, avoidTolls, avoidUnpaved = true, avoidRough = true, avoidObstacles = true;
+        java.util.Set<Integer> corners;
         /** The planned length KawaNav kept, 0 when unknown. */
         double km;
         /** Times of the track points (epoch ms, 0 when a point has none). */
@@ -131,6 +135,9 @@ public final class RouteGpx {
                 s.avoidMotorways = c.avoidMotorways;
                 s.avoidTolls = c.avoidTolls;
                 s.avoidUnpaved = c.avoidUnpaved;
+                s.avoidRough = c.avoidRough;
+                s.avoidObstacles = c.avoidObstacles;
+                s.corners = c.corners;
                 s.km = c.km;
             }
             // another app's route has no length on the roads until it is planned: the list shows none
@@ -226,6 +233,9 @@ public final class RouteGpx {
                 c.avoidMotorways = Boolean.parseBoolean(a.getValue("avoidMotorways"));
                 c.avoidTolls = Boolean.parseBoolean(a.getValue("avoidTolls"));
                 c.avoidUnpaved = !"false".equals(a.getValue("avoidUnpaved"));
+                c.avoidRough = !"false".equals(a.getValue("avoidRough"));
+                c.avoidObstacles = !"false".equals(a.getValue("avoidObstacles"));
+                if (a.getValue("corners") != null) c.corners = SavedRoutes.numbers(a.getValue("corners"));
                 double km = number(a.getValue("km"));
                 c.km = km == km && km > 0 ? km : 0;
             }

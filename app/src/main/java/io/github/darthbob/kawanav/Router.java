@@ -144,7 +144,8 @@ public final class Router {
 
     private double edgeCost(Request r, int edge, int flags, double metres) {
         double c = r.profile.cost(flags, metres);
-        return penalty > 1 && penalised.contains(edge) ? c * penalty : c;
+        if (penalty > 1 && penalised.contains(edge)) c *= penalty;
+        return r.profile.avoidObstacles && metres > 0 ? c + r.profile.obstacleCost(g.obstacle(edge)) : c;
     }
 
     Leg leg(RouteGraph.Snap from, RouteGraph.Snap to, Request r, double heading, double turnRoundCost,

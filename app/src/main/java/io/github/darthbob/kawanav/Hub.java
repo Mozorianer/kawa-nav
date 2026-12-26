@@ -140,13 +140,19 @@ public final class Hub {
     /** Gravel and dirt roads avoided (on unless turned off). */
     public static final String KEY_NAV_AVOID_UNPAVED = "nav_avoid_unpaved";
 
+    /** Cobblestones and rough roads avoided (on unless turned off). */
+    public static final String KEY_NAV_AVOID_ROUGH = "nav_avoid_rough";
+    /** Speed bumps, fords, level crossings and the like avoided (on unless turned off). */
+    public static final String KEY_NAV_AVOID_OBSTACLES = "nav_avoid_obstacles";
+
     /** The route profile the settings choose. */
     public static RouteProfile routeProfile(Context c) {
         SharedPreferences p = prefs(c);
         RouteProfile.Kind[] kinds = RouteProfile.Kind.values();
         int k = Math.max(0, Math.min(kinds.length - 1, p.getInt(KEY_NAV_PROFILE, RouteProfile.Kind.CURVY.ordinal())));
         return new RouteProfile(kinds[k], p.getBoolean(KEY_NAV_AVOID_MOTORWAYS, false),
-                p.getBoolean(KEY_NAV_AVOID_TOLLS, false), p.getBoolean(KEY_NAV_AVOID_UNPAVED, true));
+                p.getBoolean(KEY_NAV_AVOID_TOLLS, false), p.getBoolean(KEY_NAV_AVOID_UNPAVED, true),
+                p.getBoolean(KEY_NAV_AVOID_ROUGH, true), p.getBoolean(KEY_NAV_AVOID_OBSTACLES, true));
     }
 
     // --- live state

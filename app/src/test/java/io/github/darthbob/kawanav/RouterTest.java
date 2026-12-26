@@ -183,4 +183,55 @@ public class RouterTest {
         }
         assertEquals(r.length, r.stateTo[r.states.length - 1], 1e-6);
     }
+
+    @Test
+    public void roughRoadsAndObstaclesAreRiddenRoundWhenAsked() throws Exception {
+        int cobbles = RouteGraphBuilder.attributes("sett", "", "", "", "", "", "", "");
+        // straight on over 1 km, or round it over 2.6 km
+        List<TestGraphs.Way> ways = java.util.Arrays.asList(
+                TestGraphs.way(new long[]{1, 2}, 0, 0, 1000, 0).name("Before"),
+                TestGraphs.way(new long[]{2, 3, 4}, 1000, 0, 1500, 0, 2000, 0).name("Old town").attributes(cobbles),
+                TestGraphs.way(new long[]{4, 5}, 2000, 0, 3000, 0).name("After"),
+                TestGraphs.way(new long[]{2, 6, 7, 4}, 1000, 0, 1000, 500, 2000, 500, 2000, 0).name("Round it"));
+        java.io.File dir = TestGraphs.build(ways);
+        RouteGraph g = TestGraphs.open(dir);
+        for (RouteProfile.Kind kind : RouteProfile.Kind.values()) {
+            assertTrue(names(g, route(g, new RouteProfile(kind, false, false, true), 100, 0, 2900, 0)).contains("Old town"));
+            assertTrue(names(g, route(g, new RouteProfile(kind, false, false, true, true, false), 100, 0, 2900, 0)).contains("Round it"));
+        }
+
+        ways.get(1).attributes(0);
+        dir = TestGraphs.build(ways);
+        // a region from before the obstacles were kept has none
+        RouteProfile smooth = new RouteProfile(RouteProfile.Kind.FASTEST, false, false, true, false, true);
+        assertTrue(names(TestGraphs.open(dir), route(TestGraphs.open(dir), smooth, 100, 0, 2900, 0)).contains("Old town"));
+        // a ford in the middle of it, one 300 m beside the road, and a bump where the roads meet
+        int[] found = {TestGraphs.lat7(0), TestGraphs.lon7(1700), 300, TestGraphs.lat7(300), TestGraphs.lon7(1500), 300,
+                TestGraphs.lat7(0), TestGraphs.lon7(2000), 45};
+        assertEquals(2, RouteGraph.writeObstacles(dir, found, 3));
+        g = TestGraphs.open(dir);
+        double most = 0;
+        int with = 0;
+        for (int e = 0; e < g.edgeCount(); e++) {
+            most = Math.max(most, g.obstacle(e));
+            if (g.obstacle(e) > 0) with++;
+        }
+        assertEquals(322.5, most, 0.1);
+        assertEquals(3, with);
+        assertTrue(names(g, route(g, smooth, 100, 0, 2900, 0)).contains("Round it"));
+        assertTrue(names(g, route(g, RouteProfile.of(RouteProfile.Kind.FASTEST), 100, 0, 2900, 0)).contains("Old town"));
+    }
+
+    @Test
+    public void whatCountsAsAnObstacle() {
+        assertEquals(300, PbfImporter.obstacleSeconds("ford", "yes"));
+        assertEquals(0, PbfImporter.obstacleSeconds("ford", "no"));
+        assertEquals(45, PbfImporter.obstacleSeconds("traffic_calming", "hump"));
+        assertEquals(0, PbfImporter.obstacleSeconds("traffic_calming", "island"));
+        assertEquals(30, PbfImporter.obstacleSeconds("barrier", "cattle_grid"));
+        assertEquals(20, PbfImporter.obstacleSeconds("railway", "level_crossing"));
+        assertEquals(60, PbfImporter.obstacleSeconds("traffic_sign", "DE:114,1040-10"));
+        assertEquals(0, PbfImporter.obstacleSeconds("traffic_sign", "DE:1140"));
+        assertEquals(0, PbfImporter.obstacleSeconds("highway", "crossing"));
+    }
 }

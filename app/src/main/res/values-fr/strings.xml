@@ -55,6 +55,10 @@
     <string name="settings_avoid_tolls_sub">Routes à péage seulement s’il n’y a pas d’autre chemin</string>
     <string name="settings_avoid_gravel">Éviter les chemins</string>
     <string name="settings_avoid_gravel_sub">Routes non revêtues seulement s’il n’y a pas d’autre chemin</string>
+    <string name="settings_avoid_rough">Éviter les pavés et les routes dégradées</string>
+    <string name="settings_avoid_rough_sub">Aussi les dalles et l’asphalte abîmé : seulement si le détour est beaucoup plus long</string>
+    <string name="settings_avoid_obstacles">Éviter les ralentisseurs, les gués et les passages à niveau</string>
+    <string name="settings_avoid_obstacles_sub">Aussi les passages canadiens et les routes glissantes. Nécessite une carte hors ligne téléchargée avec KawaNav 1.7.0 ou plus récent</string>
     <string name="settings_maps">Instructions de Google Maps</string>
     <string name="settings_maps_sub">Pendant que Maps navigue, l’écran de la moto affiche ses instructions</string>
     <string name="settings_free_mode">Afficher les virages à venir</string>
@@ -545,6 +549,8 @@
     <string name="planner_avoid_motorways">les autoroutes</string>
     <string name="planner_avoid_tolls">les péages</string>
     <string name="planner_avoid_gravel">les chemins</string>
+    <string name="planner_avoid_rough">pavés</string>
+    <string name="planner_avoid_obstacles">ralentisseurs</string>
     <string name="planner_avoiding_nothing">N’évite rien</string>
     <string name="planner_avoiding">Évite %1$s</string>
     <string name="planner_list_and">%1$s et %2$s</string>
@@ -580,6 +586,14 @@
     <string name="planner_length_description">Longueur de la boucle</string>
     <string name="planner_any_direction">Toute direction</string>
     <string name="planner_another">Une autre</string>
+    <string name="planner_detour">Détour</string>
+    <string name="planner_detour_description">Combien de plus que le trajet direct</string>
+    <string name="planner_detour_none">Aucun</string>
+    <string name="planner_planning_detour">Recherche de belles routes…</string>
+    <string name="planner_share_route">Partager l’itinéraire</string>
+    <string name="planner_share_google">Partager comme lien Google Maps</string>
+    <string name="planner_head_here">Boucle dans cette direction</string>
+    <string name="planner_stops_longer">Plus long que les %1$s demandés : vos étapes en demandent plus.</string>
     <string name="planner_options">Options</string>
     <string name="planner_start_navigation">Lancer la navigation</string>
     <string name="planner_save_route">Enregistrer l’itinéraire</string>

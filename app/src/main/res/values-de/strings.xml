@@ -54,6 +54,10 @@
     <string name="settings_avoid_tolls_sub">Mautstraßen nur, wenn es keinen anderen Weg gibt</string>
     <string name="settings_avoid_gravel">Schotter meiden</string>
     <string name="settings_avoid_gravel_sub">Unbefestigte Straßen nur, wenn es keinen anderen Weg gibt</string>
+    <string name="settings_avoid_rough">Kopfsteinpflaster und schlechte Straßen meiden</string>
+    <string name="settings_avoid_rough_sub">Auch Pflaster, Betonplatten und kaputten Asphalt: nur, wenn der Weg außen herum viel länger ist</string>
+    <string name="settings_avoid_obstacles">Bremsschwellen, Furten und Bahnübergänge meiden</string>
+    <string name="settings_avoid_obstacles_sub">Auch Viehgitter und rutschige Straßen. Braucht eine Offline-Karte, die mit KawaNav 1.7.0 oder neuer geladen wurde</string>
     <string name="settings_maps">Google-Maps-Anweisungen</string>
     <string name="settings_maps_sub">Während Maps navigiert, zeigt das Display des Motorrads seine Anweisungen</string>
     <string name="settings_free_mode">Kommende Kurven anzeigen</string>
@@ -541,6 +545,8 @@
     <string name="planner_avoid_motorways">Autobahnen</string>
     <string name="planner_avoid_tolls">Maut</string>
     <string name="planner_avoid_gravel">Schotter</string>
+    <string name="planner_avoid_rough">Kopfsteinpflaster</string>
+    <string name="planner_avoid_obstacles">Bremsschwellen</string>
     <string name="planner_avoiding_nothing">Nichts gemieden</string>
     <string name="planner_avoiding">Meidet %1$s</string>
     <string name="planner_list_and">%1$s und %2$s</string>
@@ -576,6 +582,14 @@
     <string name="planner_length_description">Länge der Rundtour</string>
     <string name="planner_any_direction">Beliebige Richtung</string>
     <string name="planner_another">Noch eine</string>
+    <string name="planner_detour">Umweg</string>
+    <string name="planner_detour_description">Wie viel länger als der direkte Weg</string>
+    <string name="planner_detour_none">Keiner</string>
+    <string name="planner_planning_detour">Gute Straßen werden gesucht…</string>
+    <string name="planner_share_route">Route teilen</string>
+    <string name="planner_share_google">Als Google-Maps-Link teilen</string>
+    <string name="planner_head_here">Rundtour in diese Richtung</string>
+    <string name="planner_stops_longer">Länger als die gewünschten %1$s: Deine Zwischenziele brauchen mehr.</string>
     <string name="planner_options">Optionen</string>
     <string name="planner_start_navigation">Navigation starten</string>
     <string name="planner_save_route">Route speichern</string>

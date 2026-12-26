@@ -7,7 +7,8 @@ import java.util.List;
 /**
  * The planner's points. A to B: the start (null: the rider's position), the via points in riding order
  * and the destination. A round trip: the same start, the place it heads out to (null: any direction)
- * and the corners the last trip went through, which the rider may move. Lives in {@link Hub#planner}, so
+ * and the corners the last trip went through, which the rider may move. Both can lead through via
+ * points; an A to B with a detour has corners too. Lives in {@link Hub#planner}, so
  * the planner shows them again when it is opened once more.
  */
 public final class Waypoints {
@@ -16,6 +17,8 @@ public final class Waypoints {
     public static final class Point {
         public final double lat, lon;
         public String name;
+        /** A corner's place: it lies after so many of the {@link #vias}. */
+        public int after;
         /** The name is a place's or an address (not only the nearest road's or the coordinates). */
         public boolean named;
 
@@ -32,14 +35,16 @@ public final class Waypoints {
 
     public boolean roundTrip;
     public Point start;
-    /** Via points in riding order; there are none without a destination. */
+    /** Via points in riding order; an A to B has none without a destination, a round trip passes them all. */
     public final List<Point> vias = new ArrayList<>();
     public Point dest;
     public Point towards;
     public final List<Point> corners = new ArrayList<>();
     /** The rider moved or removed corners: the trip goes through them instead of being planned anew. */
     public boolean cornersEdited;
-    /** The round trip's draw: "another one" changes it, the other settings keep it. */
+    /** An A to B this much longer than the direct way, for better roads (km). */
+    public int extraKm;
+    /** The draw of a round trip or a detour: "another one" changes it, the other settings keep it. */
     public long seed;
     /**
      * A ridden line the route follows ({@link TrackRoute}), from {@link #start} to {@link #dest}; null when
@@ -79,26 +84,75 @@ public final class Waypoints {
         trackFrom = trackTo = null;
     }
 
-    /** Start, via points and destination for the router; null while the start or the destination is missing. */
+    /**
+     * Start, via points and destination for the router; null while the start or the destination is missing.
+     * With them the corners the rider moved or a saved route brought.
+     */
     public List<double[]> forRouter(double[] here) {
         double[] s = start != null ? start.latLon() : here;
         if (s == null || dest == null) return null;
         List<double[]> l = new ArrayList<>();
         l.add(s);
-        for (Point p : vias) l.add(p.latLon());
+        for (Point p : between(cornersEdited)) l.add(p.latLon());
         l.add(dest.latLon());
         return l;
     }
 
-    /** The round trip through its corners, back to the start; null without a start. */
+    /** The round trip through its via points and corners, back to the start; null without a start. */
     public List<double[]> forLoop(double[] here) {
         double[] s = start != null ? start.latLon() : here;
         if (s == null) return null;
         List<double[]> l = new ArrayList<>();
         l.add(s);
-        for (Point p : corners) l.add(p.latLon());
+        for (Point p : between(true)) l.add(p.latLon());
         l.add(s);
         return l;
+    }
+
+    /** The via points in riding order, with the corners between them or without. */
+    public List<Point> between(boolean withCorners) {
+        List<Point> l = new ArrayList<>();
+        for (int i = 0; i <= vias.size(); i++) {
+            if (withCorners) for (Point c : corners) if (Math.min(c.after, vias.size()) == i) l.add(c);
+            if (i < vias.size()) l.add(vias.get(i));
+        }
+        return l;
+    }
+
+    /** Which entries of {@link #forRouter} or {@link #forLoop} after the start are corners, as in {@link Route#corners}. */
+    public boolean[] cornerFlags() {
+        List<Point> l = between(true);
+        boolean[] flags = new boolean[l.size() + 1];
+        for (int i = 0; i < l.size(); i++) flags[i] = corners.contains(l.get(i));
+        return flags;
+    }
+
+    /**
+     * Takes over the points a planned route goes through ({@link Route#asked}, {@link Route#corners}): its
+     * corners, and the via points in the order they are ridden. {@code named} makes a corner's point.
+     */
+    public void planned(Route r, java.util.function.Function<double[], Point> named) {
+        List<Point> left = new ArrayList<>(vias), order = new ArrayList<>();
+        corners.clear();
+        for (int i = 1; i + 1 < r.asked.size(); i++) {
+            double[] at = r.asked.get(i);
+            if (r.hidesVia(i - 1)) {
+                Point c = named.apply(at);
+                c.after = order.size();
+                corners.add(c);
+                continue;
+            }
+            for (Point v : left) {
+                if (v.lat != at[0] || v.lon != at[1]) continue;
+                order.add(v);
+                left.remove(v);
+                break;
+            }
+        }
+        if (left.isEmpty() && order.size() == vias.size()) {
+            vias.clear();
+            vias.addAll(order);
+        }
     }
 
     /** A new via point where it makes the shortest detour (as the crow flies) between its neighbours. */
@@ -106,8 +160,15 @@ public final class Waypoints {
         List<double[]> legs = new ArrayList<>();
         legs.add(start != null ? start.latLon() : here);
         for (Point v : vias) legs.add(v.latLon());
-        legs.add(dest != null ? dest.latLon() : null);
-        vias.add(bestGap(legs, p.latLon()) - 1, p);
+        legs.add(roundTrip ? legs.get(0) : dest != null ? dest.latLon() : null);
+        int at = bestGap(legs, p.latLon()) - 1;
+        vias.add(at, p);
+        for (Point c : corners) if (c.after > at) c.after++;
+    }
+
+    public void removeVia(int i) {
+        vias.remove(i);
+        for (Point c : corners) if (c.after > i) c.after--;
     }
 
     /**
@@ -155,6 +216,8 @@ public final class Waypoints {
         start = dest;
         dest = s;
         Collections.reverse(vias);
+        Collections.reverse(corners);
+        for (Point c : corners) c.after = vias.size() - c.after;
         if (track != null && start == trackTo && dest == trackFrom) {
             // the same line the other way
             Collections.reverse(track);
@@ -185,6 +248,7 @@ public final class Waypoints {
         vias.clear();
         dest = null;
         towards = null;
+        extraKm = 0;
         newLoop();
     }
 }

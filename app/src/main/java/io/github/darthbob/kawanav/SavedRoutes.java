@@ -24,11 +24,16 @@ public final class SavedRoutes {
         public long created;
         public boolean roundTrip;
         public RouteProfile.Kind kind = RouteProfile.Kind.CURVY;
-        public boolean avoidMotorways, avoidTolls, avoidUnpaved = true;
+        public boolean avoidMotorways, avoidTolls, avoidUnpaved = true, avoidRough = true, avoidObstacles = true;
         /** Length when it was saved, for the list. */
         public double km;
         /** Start, via points and destination; a round trip's start, corners and start again. */
         public final List<Places.Place> points = new ArrayList<>();
+        /**
+         * Which of {@link #points} (by index) are corners the planner added; null in a route saved before
+         * they were kept: all between a round trip's start and end, none of an A to B.
+         */
+        public java.util.Set<Integer> corners;
         /** The line to follow, {lat, lon} each; empty for a planned route. */
         public final List<double[]> track = new ArrayList<>();
         /** Where it is kept (null until saved). */
@@ -39,11 +44,29 @@ public final class SavedRoutes {
         }
 
         public RouteProfile profile() {
-            return new RouteProfile(kind, avoidMotorways, avoidTolls, avoidUnpaved);
+            return new RouteProfile(kind, avoidMotorways, avoidTolls, avoidUnpaved, avoidRough, avoidObstacles);
+        }
+
+        /** Point {@code i} between the start and the end is the planner's, not the rider's. */
+        public boolean isCorner(int i) {
+            return corners != null ? corners.contains(i) : roundTrip;
         }
     }
 
     private SavedRoutes() {}
+
+    /** "1,3" for a set of numbers, and back. */
+    static String numbers(java.util.Set<Integer> set) {
+        StringBuilder sb = new StringBuilder();
+        for (int i : new java.util.TreeSet<>(set)) sb.append(sb.length() > 0 ? "," : "").append(i);
+        return sb.toString();
+    }
+
+    static java.util.Set<Integer> numbers(String text) {
+        java.util.Set<Integer> set = new java.util.TreeSet<>();
+        for (String n : text.split(",")) if (n.trim().matches("\\d{1,4}")) set.add(Integer.parseInt(n.trim()));
+        return set;
+    }
 
     static String encode(Saved s) {
         StringBuilder sb = new StringBuilder();
@@ -54,6 +77,9 @@ public final class SavedRoutes {
         sb.append("avoid_motorways=").append(s.avoidMotorways).append('\n');
         sb.append("avoid_tolls=").append(s.avoidTolls).append('\n');
         sb.append("avoid_unpaved=").append(s.avoidUnpaved).append('\n');
+        sb.append("avoid_rough=").append(s.avoidRough).append('\n');
+        sb.append("avoid_obstacles=").append(s.avoidObstacles).append('\n');
+        if (s.corners != null) sb.append("corners=").append(numbers(s.corners)).append('\n');
         sb.append("km=").append(String.format(Locale.ROOT, "%.1f", s.km)).append('\n');
         for (Places.Place p : s.points) sb.append("point=").append(Places.line(p)).append('\n');
         for (double[] t : s.track) sb.append(String.format(Locale.ROOT, "t=%.6f,%.6f", t[0], t[1])).append('\n');
@@ -76,6 +102,9 @@ public final class SavedRoutes {
                     case "avoid_motorways": s.avoidMotorways = Boolean.parseBoolean(v); break;
                     case "avoid_tolls": s.avoidTolls = Boolean.parseBoolean(v); break;
                     case "avoid_unpaved": s.avoidUnpaved = Boolean.parseBoolean(v); break;
+                    case "avoid_rough": s.avoidRough = Boolean.parseBoolean(v); break;
+                    case "avoid_obstacles": s.avoidObstacles = Boolean.parseBoolean(v); break;
+                    case "corners": s.corners = numbers(v); break;
                     case "km": s.km = Double.parseDouble(v); break;
                     case "t": {
                         int comma = v.indexOf(',');

@@ -95,6 +95,53 @@ public final class RouteGraph implements Closeable {
         return cy * 36001 + cx;
     }
 
+    // ------------------------------------------------------------------ what a motorcycle would rather not meet
+
+    static final String OBSTACLES = "obstacles.bin";
+
+    /** Seconds of riding a way round the edge's speed bumps, fords and the like is worth; 0: it has none. */
+    public double obstacle(int edge) {
+        Region r = regionOfEdge(edge);
+        int e = edge - r.edgeOff;
+        if (!r.hasObstacle.get(e)) return 0;
+        int lo = 0, hi = r.obstacles.limit() / 2 - 1;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (r.obstacles.get(mid * 2) < e) lo = mid + 1;
+            else hi = mid;
+        }
+        return r.obstacles.get(lo * 2 + 1) / 10.0;
+    }
+
+    /**
+     * Puts the obstacles found in the map file ({@code {lat7, lon7, seconds}} one after the other) on the
+     * roads of the graph just written to {@code dir}. Returns how many lie on one.
+     */
+    static int writeObstacles(File dir, int[] found, int count) throws IOException {
+        java.util.TreeMap<Integer, Integer> byEdge = new java.util.TreeMap<>();
+        int placed = 0;
+        try (RouteGraph g = open(java.util.Collections.singletonList(dir))) {
+            int[] out = new int[g.degreeBound()];
+            for (int i = 0; i < count; i++) {
+                int tenths = found[i * 3 + 2] * 10;
+                Snap s = g.nearest(found[i * 3] / 1e7, found[i * 3 + 1] / 1e7, 5, (e, f) -> access(f) != 2);
+                if (s == null) continue;
+                placed++;
+                if (s.along > 1 && s.along < g.length(s.edge) - 1) {
+                    byEdge.merge(s.edge, tenths, Integer::sum);
+                } else {
+                    // where roads meet: whoever comes by rides two of them
+                    int n = g.out(s.along <= 1 ? g.edgeA(s.edge) : g.edgeB(s.edge), out);
+                    for (int k = 0; k < n; k++) byEdge.merge(edgeOf(out[k]), tenths / 2, Integer::sum);
+                }
+            }
+        }
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(byEdge.size() * 8).order(ByteOrder.LITTLE_ENDIAN);
+        for (Map.Entry<Integer, Integer> e : byEdge.entrySet()) b.putInt(e.getKey()).putInt(e.getValue());
+        java.nio.file.Files.write(new File(dir, OBSTACLES).toPath(), b.array());
+        return placed;
+    }
+
     // ------------------------------------------------------------------ regions
 
     private static final class Region {
@@ -102,6 +149,10 @@ public final class RouteGraph implements Closeable {
         final IntBuffer nodes, edges, geo, adjoff, adj, cells, celledges;
         final String[] names, refs;
         final int nodeCount, edgeCount, cellCount;
+        /** {edge, tenths of a second} sorted by edge, null in a region downloaded before they were kept. */
+        final IntBuffer obstacles;
+        /** The edges in {@link #obstacles}: most have none, and the router asks for every edge. */
+        final java.util.BitSet hasObstacle = new java.util.BitSet();
         int nodeOff, edgeOff;
 
         Region(File dir) throws IOException {
@@ -117,6 +168,9 @@ public final class RouteGraph implements Closeable {
             adj = map(new File(dir, "adj.bin"));
             cells = map(new File(dir, "cells.bin"));
             celledges = map(new File(dir, "celledges.bin"));
+            File o = new File(dir, OBSTACLES);
+            obstacles = o.exists() && o.length() > 0 ? map(o) : null;
+            if (obstacles != null) for (int i = 0; i + 1 < obstacles.limit(); i += 2) hasObstacle.set(obstacles.get(i));
             List<String> n = new ArrayList<>();
             List<String> r = new ArrayList<>();
             try (BufferedReader in = new BufferedReader(new InputStreamReader(

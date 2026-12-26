@@ -18,6 +18,10 @@ public final class RouteProfile {
     public final boolean avoidMotorways;
     public final boolean avoidTolls;
     public final boolean avoidUnpaved;
+    /** Cobblestones, paving stones, slabs, metal grids, broken asphalt: ridden only where the way round is much longer. */
+    public final boolean avoidRough;
+    /** Speed bumps, cattle grids, fords, level crossings, slippery roads ({@link RouteGraph#obstacle}). */
+    public final boolean avoidObstacles;
 
     /** Riding speed by road class (km/h) when the road has no speed limit. */
     private static final double[] SPEED = {120, 60, 90, 50, 80, 45, 70, 40, 60, 35, 45, 30, 10, 30};
@@ -48,6 +52,9 @@ public final class RouteProfile {
             {1.0, 1.3, 4.0, 12.0},
     };
     private static final double UNPAVED_AVOIDED = 5.0;
+    private static final double ROUGH_AVOIDED = 4.0;
+    /** The winding profiles dislike towns so much that an obstacle has to weigh more to count there. */
+    private static final double[] OBSTACLE_FACTOR = {1.0, 3.0, 4.0};
     private static final double AVOIDED = 30.0;
     private static final double DESTINATION_ONLY = 3.0;
 
@@ -55,10 +62,22 @@ public final class RouteProfile {
     static final double MAX_SPEED = 150 / 3.6;
 
     public RouteProfile(Kind kind, boolean avoidMotorways, boolean avoidTolls, boolean avoidUnpaved) {
+        this(kind, avoidMotorways, avoidTolls, avoidUnpaved, false, false);
+    }
+
+    public RouteProfile(Kind kind, boolean avoidMotorways, boolean avoidTolls, boolean avoidUnpaved,
+                        boolean avoidRough, boolean avoidObstacles) {
         this.kind = kind;
         this.avoidMotorways = avoidMotorways;
         this.avoidTolls = avoidTolls;
         this.avoidUnpaved = avoidUnpaved;
+        this.avoidRough = avoidRough;
+        this.avoidObstacles = avoidObstacles;
+    }
+
+    /** The same wishes for another kind of route. */
+    public RouteProfile as(Kind other) {
+        return new RouteProfile(other, avoidMotorways, avoidTolls, avoidUnpaved, avoidRough, avoidObstacles);
     }
 
     public static RouteProfile of(Kind kind) {
@@ -96,6 +115,7 @@ public final class RouteProfile {
         int s = RouteGraph.surface(flags);
         f *= SURFACE_FACTOR[p][s];
         if (avoidUnpaved && s >= 2) f *= UNPAVED_AVOIDED;
+        if (avoidRough && s == 1) f *= ROUGH_AVOIDED;
         if (avoidMotorways && motorway) f *= AVOIDED;
         if (avoidTolls && (flags & RouteGraph.F_TOLL) != 0) f *= AVOIDED;
         if (RouteGraph.access(flags) == 1) f *= DESTINATION_ONLY;
@@ -113,6 +133,11 @@ public final class RouteProfile {
     /** Cost of riding {@code metres} of an edge with these flags. */
     public double cost(int flags, double metres) {
         return metres / speed(flags) * factor(flags);
+    }
+
+    /** Cost of the obstacles on an edge that a way round of so many seconds is worth. */
+    double obstacleCost(double seconds) {
+        return avoidObstacles ? seconds * OBSTACLE_FACTOR[kind.ordinal()] : 0;
     }
 
     /**

@@ -56,6 +56,10 @@
     <string name="settings_avoid_tolls_sub">Płatne drogi tylko wtedy, gdy nie ma innej drogi</string>
     <string name="settings_avoid_gravel">Unikaj szutru</string>
     <string name="settings_avoid_gravel_sub">Drogi nieutwardzone tylko wtedy, gdy nie ma innej drogi</string>
+    <string name="settings_avoid_rough">Unikaj bruku i złych dróg</string>
+    <string name="settings_avoid_rough_sub">Także kostki, płyt i zniszczonego asfaltu: chyba że objazd jest dużo dłuższy</string>
+    <string name="settings_avoid_obstacles">Unikaj progów, brodów i przejazdów kolejowych</string>
+    <string name="settings_avoid_obstacles_sub">Także rusztów dla bydła i śliskich dróg. Wymaga mapy offline pobranej w KawaNav 1.7.0 lub nowszym</string>
     <string name="settings_maps">Wskazówki Map Google</string>
     <string name="settings_maps_sub">Gdy Mapy nawigują, wyświetlacz motocykla pokazuje ich wskazówki</string>
     <string name="settings_free_mode">Pokazuj nadchodzące zakręty</string>
@@ -549,6 +553,8 @@
     <string name="planner_avoid_motorways">autostrady</string>
     <string name="planner_avoid_tolls">opłaty</string>
     <string name="planner_avoid_gravel">szuter</string>
+    <string name="planner_avoid_rough">bruk</string>
+    <string name="planner_avoid_obstacles">progi zwalniające</string>
     <string name="planner_avoiding_nothing">Niczego nie unika</string>
     <string name="planner_avoiding">Unika: %1$s</string>
     <string name="planner_list_and">%1$s i %2$s</string>
@@ -584,6 +590,14 @@
     <string name="planner_length_description">Długość pętli</string>
     <string name="planner_any_direction">Dowolny kierunek</string>
     <string name="planner_another">Inna</string>
+    <string name="planner_detour">Objazd</string>
+    <string name="planner_detour_description">O ile dłuższa niż droga bezpośrednia</string>
+    <string name="planner_detour_none">Brak</string>
+    <string name="planner_planning_detour">Szukam ładnych dróg…</string>
+    <string name="planner_share_route">Udostępnij trasę</string>
+    <string name="planner_share_google">Udostępnij jako link Map Google</string>
+    <string name="planner_head_here">Pętla w tę stronę</string>
+    <string name="planner_stops_longer">Dłuższa niż żądane %1$s: Twoje punkty pośrednie wymagają więcej.</string>
     <string name="planner_options">Opcje</string>
     <string name="planner_start_navigation">Rozpocznij nawigację</string>
     <string name="planner_save_route">Zapisz trasę</string>

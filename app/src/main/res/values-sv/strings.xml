@@ -54,6 +54,10 @@
     <string name="settings_avoid_tolls_sub">Tullvägar bara när det inte finns någon annan väg</string>
     <string name="settings_avoid_gravel">Undvik grus</string>
     <string name="settings_avoid_gravel_sub">Grusvägar bara när det inte finns någon annan väg</string>
+    <string name="settings_avoid_rough">Undvik kullersten och dåliga vägar</string>
+    <string name="settings_avoid_rough_sub">Även gatsten, betongplattor och trasig asfalt: bara när vägen runt är mycket längre</string>
+    <string name="settings_avoid_obstacles">Undvik farthinder, vadställen och plankorsningar</string>
+    <string name="settings_avoid_obstacles_sub">Även färister och hala vägar. Kräver en offlinekarta som hämtats med KawaNav 1.7.0 eller nyare</string>
     <string name="settings_maps">Vägbeskrivningar från Google Maps</string>
     <string name="settings_maps_sub">Medan Maps navigerar visar motorcykelns display dess vägbeskrivningar</string>
     <string name="settings_free_mode">Visa kommande kurvor</string>
@@ -541,6 +545,8 @@
     <string name="planner_avoid_motorways">motorvägar</string>
     <string name="planner_avoid_tolls">vägtullar</string>
     <string name="planner_avoid_gravel">grus</string>
+    <string name="planner_avoid_rough">kullersten</string>
+    <string name="planner_avoid_obstacles">farthinder</string>
     <string name="planner_avoiding_nothing">Undviker inget</string>
     <string name="planner_avoiding">Undviker %1$s</string>
     <string name="planner_list_and">%1$s och %2$s</string>
@@ -576,6 +582,14 @@
     <string name="planner_length_description">Rundturens längd</string>
     <string name="planner_any_direction">Valfri riktning</string>
     <string name="planner_another">En till</string>
+    <string name="planner_detour">Omväg</string>
+    <string name="planner_detour_description">Hur mycket längre än den direkta vägen</string>
+    <string name="planner_detour_none">Ingen</string>
+    <string name="planner_planning_detour">Söker fina vägar…</string>
+    <string name="planner_share_route">Dela rutten</string>
+    <string name="planner_share_google">Dela som Google Maps-länk</string>
+    <string name="planner_head_here">Rundtur åt det här hållet</string>
+    <string name="planner_stops_longer">Längre än de begärda %1$s: dina delmål kräver mer.</string>
     <string name="planner_options">Alternativ</string>
     <string name="planner_start_navigation">Starta navigering</string>
     <string name="planner_save_route">Spara rutten</string>

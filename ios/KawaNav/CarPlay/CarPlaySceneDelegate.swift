@@ -5,9 +5,10 @@ import MapKit
 import UIKit
 
 /// KawaNav on a CarPlay screen (a car's, or one of the CarPlay displays made for motorcycles): the
-/// map with the route, imported routes, the places ridden to before, a search, petrol stations, the
-/// bike's values, and the next maneuver. Apple wants nothing but the map on the map itself, so the bike
-/// is in the bar (its range) and on a list of its own. It shows the
+/// map with the route, imported routes, the places ridden to before, a search, petrol stations and the
+/// next maneuver. The terms of Apple's entitlement: the window draws a map and nothing else, no
+/// instruments or other content anywhere on CarPlay (so none of the bike's values), maneuvers go through
+/// `CPManeuver`, and no other CarPlay entitlement in the same app. It shows the
 /// same navigation as the phone and the dash: `NavEngine` is shared, this class only draws it.
 ///
 /// The Kawasaki dash itself is not a CarPlay display; it keeps getting its arrow over Bluetooth.
@@ -19,17 +20,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private let mapTemplate = CPMapTemplate()
     private var trip: CPTrip?
     private var session: CPNavigationSession?
-    private var maneuver: CPManeuver?
-    private var maneuverAt: Double?
+    /// The maneuvers CarPlay shows now: the next one and the one after it.
+    private var shown: [(at: Double, turn: Int, maneuver: CPManeuver)] = []
     private var search: MKLocalSearch?
     private var found: [MKMapItem] = []
     private var subscriptions = Set<AnyCancellable>()
 
-    private var bikeList: CPListTemplate?
-
     private var nav: NavEngine { AppModel.shared.nav }
     private var bike: BikeSession { AppModel.shared.bike }
-    private var rides: RideRecorder { AppModel.shared.rides }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
@@ -54,16 +52,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }.store(in: &subscriptions)
         nav.$error.compactMap { $0 }.removeDuplicates().receive(on: DispatchQueue.main)
             .sink { [weak self] text in self?.alert(text) }.store(in: &subscriptions)
-        bike.$snapshot.map(\.rangeKm).removeDuplicates().receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.updateButtons() }.store(in: &subscriptions)
         bike.$snapshot.map { $0.lowFuel == true }.removeDuplicates().filter { $0 }.receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.fuelIsLow() }.store(in: &subscriptions)
-        // the open bike list keeps up, at a pace a glance can follow
-        bike.$live.throttle(for: .seconds(2), scheduler: DispatchQueue.main, latest: true)
-            .sink { [weak self] _ in
-                guard let self, let list = self.bikeList, self.interface?.topTemplate === list else { return }
-                list.updateSections(self.bikeSections())
-            }.store(in: &subscriptions)
         // the bends and hazards the voice speaks of, seen too
         nav.$spoken.compactMap { $0 }.receive(on: DispatchQueue.main).sink { [weak self] n in self?.show(n) }.store(in: &subscriptions)
         nav.$progress.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.progressChanged() }.store(in: &subscriptions)
@@ -94,7 +84,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 self.trip = trip
                 mapTemplate.hideTripPreviews()
                 session = mapTemplate.startNavigationSession(for: trip)
-                maneuverAt = nil
+                shown = []
                 progressChanged()
             }
             map?.followRider()
@@ -133,22 +123,78 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard let session, let trip, let progress = nav.progress, let next = progress.next else { return }
         let distance = measure(progress.distanceToNextM)
         let seconds = progress.distanceToNextM / max(5, nav.location?.speed ?? 0)
-        if maneuverAt != next.at {
-            maneuverAt = next.at
-            let m = CPManeuver()
-            m.instructionVariants = [next.text]
-            m.symbolImage = TurnArt.image(turn: next.turn, size: 120, color: UIColor(rgb: 0x80EE2D))
-            m.initialTravelEstimates = CPTravelEstimates(distanceRemaining: distance, timeRemaining: seconds)
-            maneuver = m
-            session.upcomingManeuvers = [m]
-        } else if let maneuver {
-            session.updateEstimates(CPTravelEstimates(distanceRemaining: distance, timeRemaining: seconds), for: maneuver)
+        let after = nav.guide?.maneuvers.first { $0.at > next.at }
+        let wanted = [next] + (after.map { [$0] } ?? [])
+        if !shown.elementsEqual(wanted, by: { $0.at == $1.at && $0.turn == $1.turn }) {
+            shown = wanted.map { m in
+                if let known = shown.first(where: { $0.at == m.at && $0.turn == m.turn }) { return known }
+                let made = maneuver(m, in: m.at - progress.alongM)
+                // also for the car's own displays: they get each maneuver once, in the order ridden
+                if #available(iOS 17.4, *) { session.add([made]) }
+                return (m.at, m.turn, made)
+            }
+            session.upcomingManeuvers = shown.map(\.maneuver)
+        }
+        if let first = shown.first {
+            session.updateEstimates(CPTravelEstimates(distanceRemaining: distance, timeRemaining: seconds), for: first.maneuver)
+        }
+        if #available(iOS 17.4, *) {
+            let state: CPManeuverState = switch progress.distanceToNextM {
+            case ..<60: .execute
+            case ..<400: .prepare
+            case ..<1500: .initial
+            default: .continue
+            }
+            if session.maneuverState != state { session.maneuverState = state }
         }
         // the time left, from the route's own estimate and the share still to ride
         let share = (nav.route?.distance ?? 0) > 0 ? progress.remainingM / (nav.route?.distance ?? 1) : 0
         mapTemplate.updateEstimates(CPTravelEstimates(
             distanceRemaining: measure(progress.remainingM),
             timeRemaining: (nav.route?.expectedTravelTime ?? 0) * share), for: trip)
+    }
+
+    private func maneuver(_ m: Maneuver, in metres: Double) -> CPManeuver {
+        let c = CPManeuver()
+        c.instructionVariants = [m.text]
+        c.symbolImage = TurnArt.image(turn: m.turn, size: 120, color: UIColor(rgb: 0x80EE2D))
+        c.initialTravelEstimates = CPTravelEstimates(distanceRemaining: measure(max(0, metres)),
+                                                     timeRemaining: max(0, metres) / max(5, nav.location?.speed ?? 0))
+        if #available(iOS 17.4, *) {
+            c.maneuverType = CarPlaySceneDelegate.type(of: m.turn)
+            c.junctionType = (18...41).contains(m.turn) ? .roundabout : .intersection
+            c.trafficSide = nav.leftHandTraffic ? .left : .right
+        }
+        return c
+    }
+
+    /// The dash's turn id (`KawaProtocol.turnNames`) in CarPlay's words.
+    @available(iOS 17.4, *)
+    private static func type(of turn: Int) -> CPManeuverType {
+        let exits: [CPManeuverType] = [
+            .roundaboutExit1, .roundaboutExit2, .roundaboutExit3, .roundaboutExit4, .roundaboutExit5, .roundaboutExit6,
+            .roundaboutExit7, .roundaboutExit8, .roundaboutExit9, .roundaboutExit10, .roundaboutExit11, .roundaboutExit12,
+        ]
+        switch turn {
+        case 0, 11: return .straightAhead
+        case 1: return .leftTurn
+        case 2: return .rightTurn
+        case 3: return .sharpLeftTurn
+        case 4: return .sharpRightTurn
+        case 5: return .slightLeftTurn
+        case 6: return .slightRightTurn
+        case 7, 8: return .uTurn
+        case 9, 16: return .keepLeft
+        case 10, 17: return .keepRight
+        case 12, 13: return .onRamp
+        case 14: return .highwayOffRampLeft
+        case 15: return .highwayOffRampRight
+        case 18...29: return exits[turn - 18]
+        case 30...41: return exits[turn - 30]
+        case KawaProtocol.turnDeparture: return .startRoute
+        case KawaProtocol.turnDestination: return .arriveAtDestination
+        default: return .noTurn
+        }
     }
 
     /// Metres up to a kilometre, then kilometres: CarPlay writes the unit it is given.
@@ -160,11 +206,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func updateButtons() {
         let places = CPBarButton(title: String(localized: "Destinations")) { [weak self] _ in self?.showPlaces() }
         let stop = CPBarButton(title: String(localized: "Stop")) { [weak self] _ in self?.nav.stop() }
-        let range = bike.snapshot.rangeKm.map { "\(Format.number($0)) km" } ?? String(localized: "Bike")
-        let info = CPBarButton(title: range) { [weak self] _ in self?.showBike() }
+        let fuel = CPBarButton(image: UIImage(systemName: "fuelpump.fill") ?? UIImage()) { [weak self] _ in self?.showFuel() }
         let riding = nav.phase == .navigating || nav.phase == .arrived || nav.phase == .free
         mapTemplate.leadingNavigationBarButtons = [riding ? stop : places]
-        mapTemplate.trailingNavigationBarButtons = [info]
+        mapTemplate.trailingNavigationBarButtons = [fuel]
     }
 
     // MARK: the map's buttons
@@ -185,40 +230,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         ]
     }
 
-    // MARK: the bike
-
-    private func showBike() {
-        let list = CPListTemplate(title: bike.bikeName ?? String(localized: "Bike"), sections: bikeSections())
-        bikeList = list
-        interface?.pushTemplate(list, animated: true, completion: nil)
-    }
-
-    private func bikeSections() -> [CPListSection] {
-        let s = bike.snapshot, l = bike.live
-        func row(_ label: String, _ value: String?) -> CPListItem? {
-            value.map { CPListItem(text: $0, detailText: label) }
-        }
-        let fuel = CPListItem(text: String(localized: "Petrol stations nearby"), detailText: nil,
-                              image: UIImage(systemName: "fuelpump.fill"))
-        fuel.accessoryType = .disclosureIndicator
-        fuel.handler = { [weak self] _, done in
-            self?.showFuel()
-            done()
-        }
-        let live = [
-            row(String(localized: "Coolant"), l.waterC.map { "\(Int($0)) °C" }),
-            row(String(localized: "Range"), s.rangeKm.map { "\(Format.number($0)) km" }),
-            row(String(localized: "Odometer"), s.odometerKm.map { "\(Format.number($0)) km" }),
-            row(String(localized: "Battery"), s.batteryV.map { "\($0.formatted(.number.precision(.fractionLength(1)))) V" }),
-            row(String(localized: "Recording your ride"),
-                rides.current.map { "\(Format.distance($0.distanceM)) · \(Format.duration($0.activeS))" }),
-        ].compactMap { $0 }
-        return [CPListSection(items: [fuel]), CPListSection(items: live, header: linkText, sectionIndexTitle: nil)]
-    }
-
-    private var linkText: String {
-        bike.state == .ready ? String(localized: "Connected") : String(localized: "Last values, bike not connected")
-    }
+    // MARK: what waits on the way
 
     private func fuelIsLow() {
         let find = CPAlertAction(title: String(localized: "Petrol stations nearby"), style: .default) { [weak self] _ in self?.showFuel() }
@@ -338,6 +350,10 @@ extension CarPlaySceneDelegate: CPMapTemplateDelegate {
     func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
         nav.start()
     }
+
+    /// The maneuvers also go to a car's instrument cluster and head-up display.
+    @available(iOS 17.4, *)
+    func mapTemplateShouldProvideNavigationMetadata(_ mapTemplate: CPMapTemplate) -> Bool { true }
 
     func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) {
         nav.stop()

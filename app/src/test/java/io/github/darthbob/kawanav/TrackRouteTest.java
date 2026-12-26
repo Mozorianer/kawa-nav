@@ -59,7 +59,7 @@ public class TrackRouteTest {
         assertFalse("never on the straight road the snake crosses", used.contains("Straight"));
         assertEquals(7.85 + 1.0, r.length / 1000, 0.2);
         assertTrue(r.followsTrack);
-        assertTrue(r.hidesVias());
+        for (int i = 0; i < r.vias.length; i++) assertTrue(r.hidesVia(i));
         // its guide points are not announced as via points
         for (Instructions.Maneuver m : Instructions.of(g, r, false)) assertTrue(m.kind != Instructions.Kind.VIA);
     }

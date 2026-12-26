@@ -55,6 +55,10 @@
     <string name="settings_avoid_tolls_sub">Strade a pedaggio solo quando non c’è altra strada</string>
     <string name="settings_avoid_gravel">Evita sterrato</string>
     <string name="settings_avoid_gravel_sub">Strade non asfaltate solo quando non c’è altra strada</string>
+    <string name="settings_avoid_rough">Evita pavé e strade dissestate</string>
+    <string name="settings_avoid_rough_sub">Anche lastricati, lastre di cemento e asfalto rovinato: solo quando l’alternativa è molto più lunga</string>
+    <string name="settings_avoid_obstacles">Evita dossi, guadi e passaggi a livello</string>
+    <string name="settings_avoid_obstacles_sub">Anche griglie per il bestiame e strade scivolose. Serve una mappa offline scaricata con KawaNav 1.7.0 o successivo</string>
     <string name="settings_maps">Indicazioni di Google Maps</string>
     <string name="settings_maps_sub">Mentre Maps naviga, il display della moto mostra le sue indicazioni</string>
     <string name="settings_free_mode">Mostra le curve in arrivo</string>
@@ -545,6 +549,8 @@
     <string name="planner_avoid_motorways">autostrade</string>
     <string name="planner_avoid_tolls">pedaggi</string>
     <string name="planner_avoid_gravel">sterrato</string>
+    <string name="planner_avoid_rough">pavé</string>
+    <string name="planner_avoid_obstacles">dossi</string>
     <string name="planner_avoiding_nothing">Non evita nulla</string>
     <string name="planner_avoiding">Evita %1$s</string>
     <string name="planner_list_and">%1$s e %2$s</string>
@@ -580,6 +586,14 @@
     <string name="planner_length_description">Lunghezza del giro ad anello</string>
     <string name="planner_any_direction">Qualsiasi direzione</string>
     <string name="planner_another">Un altro</string>
+    <string name="planner_detour">Deviazione</string>
+    <string name="planner_detour_description">Quanto più lungo della via diretta</string>
+    <string name="planner_detour_none">Nessuna</string>
+    <string name="planner_planning_detour">Ricerca di belle strade…</string>
+    <string name="planner_share_route">Condividi percorso</string>
+    <string name="planner_share_google">Condividi come link di Google Maps</string>
+    <string name="planner_head_here">Giro ad anello da questa parte</string>
+    <string name="planner_stops_longer">Più lungo dei %1$s chiesti: le tue tappe richiedono di più.</string>
     <string name="planner_options">Opzioni</string>
     <string name="planner_start_navigation">Avvia la navigazione</string>
     <string name="planner_save_route">Salva il percorso</string>

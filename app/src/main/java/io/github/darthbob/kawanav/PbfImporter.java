@@ -96,6 +96,9 @@ public final class PbfImporter {
 
     /** Speed cameras seen while the nodes are read (each node blob is looked at once, see cameraScanned). */
     private final Map<Long, Hazards.Camera> cameras = new java.util.LinkedHashMap<>();
+    /** Speed bumps, fords and the like, taken with the cameras: {lat7, lon7, seconds} one after the other. */
+    private int[] obstacles = new int[3 * 1024];
+    private int obstacleCount;
     private boolean[] cameraScanned; // per blob: its cameras are taken (a blob can be read by two rounds)
 
     /** Every so many road point ids, kept while the ways are read: the rounds are cut at its quantiles. */
@@ -153,6 +156,8 @@ public final class PbfImporter {
             if (graph != null) {
                 graphSize = graph.finish(region::containsTile, progress);
                 graph = null;
+                int placed = RouteGraph.writeObstacles(routingDir, obstacles, obstacleCount);
+                Logger.log("Offline: " + placed + " of " + obstacleCount + " obstacles lie on a road");
             }
             return res;
         } finally {
@@ -413,6 +418,7 @@ public final class PbfImporter {
         // only for the routing graph, see RouteGraphBuilder.attributes
         String surface = "", tracktype = "", smoothness = "", maxspeed = "", access = "", motorVehicle = "",
                 motorcycle = "", toll = "", sidewalk = "", lit = "";
+        boolean ford = false;
         Pb kp = new Pb(bl.b, keysS, keysE), vp = new Pb(bl.b, valsS, valsE);
         while (kp.more() && vp.more()) {
             String key = bl.strings[(int) kp.varint()];
@@ -434,9 +440,12 @@ public final class PbfImporter {
                 case "sidewalk": case "sidewalk:both": sidewalk = val; break;
                 case "sidewalk:left": case "sidewalk:right": if (!val.equals("no")) sidewalk = "yes"; break;
                 case "lit": lit = val; break;
+                case "ford": ford = val.equals("yes") || val.equals("stepping_stones"); break;
                 default: break;
             }
         }
+        // a road through water is as good to ride as mud
+        if (ford) surface = "mud";
         if (highway == null || !HIGHWAYS.contains(highway)) return 0;
         Pb rp = new Pb(bl.b, refsS, refsE);
         LongList nodes = new LongList(16);
@@ -1013,15 +1022,26 @@ public final class PbfImporter {
      */
     private void cameraTags(Block bl, int[] keys, int[] vals, int n, long id, int lat7, int lon7) {
         String highway = null, type = null, enforcement = null, maxspeed = null;
+        int obstacle = 0;
         for (int i = 0; i < n; i++) {
             if (keys[i] < 0 || keys[i] >= bl.strings.length || vals[i] < 0 || vals[i] >= bl.strings.length) continue;
             String key = bl.strings[keys[i]], val = bl.strings[vals[i]];
+            obstacle = Math.max(obstacle, obstacleSeconds(key, val));
             switch (key) {
                 case "highway": highway = val; break;
                 case "camera:type": type = val; break;
                 case "enforcement": enforcement = val; break;
                 case "maxspeed": maxspeed = val; break;
                 default: break;
+            }
+        }
+        if (obstacle > 0 && routingDir != null && region.contains(lat7 / 1e7, lon7 / 1e7)) {
+            synchronized (cameras) {
+                if (obstacleCount * 3 == obstacles.length) obstacles = Arrays.copyOf(obstacles, obstacles.length * 2);
+                obstacles[obstacleCount * 3] = lat7;
+                obstacles[obstacleCount * 3 + 1] = lon7;
+                obstacles[obstacleCount * 3 + 2] = obstacle;
+                obstacleCount++;
             }
         }
         String kind = null;
@@ -1033,6 +1053,36 @@ public final class PbfImporter {
         if (!region.contains(lat7 / 1e7, lon7 / 1e7)) return;
         synchronized (cameras) { // node blobs are read in several threads
             cameras.put(id, new Hazards.Camera(id, lat7, lon7, kind, maxspeedKmh(maxspeed)));
+        }
+    }
+
+    /**
+     * Seconds of riding a way round is worth to a motorcycle when a point of the road has this tag; 0: it is
+     * no obstacle.
+     */
+    static int obstacleSeconds(String key, String val) {
+        switch (key) {
+            case "ford":
+                return val.equals("yes") || val.equals("stepping_stones") ? 300 : 0;
+            case "hazard":
+                switch (val) {
+                    case "slippery_road": case "slippery": case "ice": case "loose_gravel": return 60;
+                    default: return 0;
+                }
+            case "traffic_sign":
+                return val.matches("(.*[,;])?\\s*(DE:)?114\\s*([,;].*)?") ? 60 : 0; // slippery road
+            case "traffic_calming":
+                switch (val) {
+                    case "bump": case "hump": case "table": case "cushion": case "mini_bumps": case "rumble_strip":
+                    case "dip": case "double_dip": return 45;
+                    default: return 0;
+                }
+            case "barrier":
+                return val.equals("cattle_grid") ? 30 : 0;
+            case "railway":
+                return val.equals("level_crossing") ? 20 : 0;
+            default:
+                return 0;
         }
     }
 

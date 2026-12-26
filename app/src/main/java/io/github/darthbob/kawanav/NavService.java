@@ -188,7 +188,7 @@ public class NavService extends Service implements LocationListener {
             lastNotification = note;
             getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(note));
         }
-        if (u.state == Navigator.State.OFF_ROUTE) reroute(loc, navigator.targets());
+        if (u.state == Navigator.State.OFF_ROUTE) reroute(loc, navigator.targets(), navigator.targetCorners());
         if (u.state == Navigator.State.ARRIVED) {
             Hub.navArrival = new Hub.Arrival(shown, riddenM, System.currentTimeMillis() - startedAt, movingMs);
             Logger.log(String.format(Locale.ROOT, "Navigation: arrived, %.1f km in %s", riddenM / 1000,
@@ -218,21 +218,27 @@ public class NavService extends Service implements LocationListener {
      * destination. While a new route is still being computed, it waits for it.
      */
     private void skipVia() {
-        if (navigator == null || lastMoveFix == null || navigator.route().hidesVias()) return;
+        if (navigator == null || lastMoveFix == null) return;
         if (rerouting) {
             main.postDelayed(this::skipVia, 1000);
             return;
         }
         List<double[]> targets = navigator.targets();
-        if (targets.size() < 2) return;
-        targets.remove(0);
+        boolean[] corners = navigator.targetCorners();
+        Route old = navigator.route();
+        // the corners the planner put before it go with it
+        int next = 0;
+        while (next < targets.size() - 1 && old.hidesVia(old.vias.length - targets.size() + next)) next++;
+        if (next >= targets.size() - 1) return;
+        targets.subList(0, next + 1).clear();
+        if (corners != null) corners = java.util.Arrays.copyOfRange(corners, next + 1, corners.length);
         Logger.log("Navigation: via point skipped by the rider");
         rerouteFailedAt = 0;
-        reroute(lastMoveFix, targets);
+        reroute(lastMoveFix, targets, corners);
     }
 
     /** A new route from here to the targets (what is left of the old one), in the background. */
-    private void reroute(Location loc, List<double[]> targets) {
+    private void reroute(Location loc, List<double[]> targets, boolean[] corners) {
         if (rerouting || System.currentTimeMillis() - rerouteFailedAt < REROUTE_RETRY_MS) return;
         rerouting = true;
         Route old = navigator.route();
@@ -250,6 +256,8 @@ public class NavService extends Service implements LocationListener {
                 next = new Router(graph).route(req);
                 next.roundTrip = old.roundTrip;
                 next.followsTrack = old.followsTrack;
+                // one entry per via point and the destination, as the planner gives them
+                next.corners = corners == null ? null : java.util.Arrays.copyOf(corners, targets.size());
             } catch (Exception e) {
                 Logger.log("Navigation: no new route (" + e.getMessage() + ")");
             }

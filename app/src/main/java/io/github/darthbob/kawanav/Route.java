@@ -31,9 +31,31 @@ public final class Route {
     /** A route along a ridden line ({@link TrackRoute}): its via points are guide points, not the rider's. */
     public boolean followsTrack;
 
-    /** The via points are the planner's, not the rider's: they are not announced, shown or skipped. */
-    public boolean hidesVias() {
-        return roundTrip || followsTrack;
+    /**
+     * Which via points are corners the planner added for the length (one entry per via point), the others
+     * being the rider's stops; null: all of a round trip's are corners, all of an A to B are stops.
+     */
+    public boolean[] corners;
+
+    /** Via point {@code i} is the planner's, not the rider's: it is not announced, shown or skipped. */
+    public boolean hidesVia(int i) {
+        return followsTrack || (corners != null ? corners[i] : roundTrip);
+    }
+
+    /** The number riders know via point {@code i} by, from 1: corners do not count. */
+    public int viaNumber(int i) {
+        int n = 0;
+        for (int k = 0; k <= i; k++) if (!hidesVia(k)) n++;
+        return n;
+    }
+
+    /** What the maps show of {@link #asked}: the start, the rider's stops and the destination. */
+    public List<double[]> shownPoints() {
+        List<double[]> l = new java.util.ArrayList<>();
+        l.add(asked.get(0));
+        for (int i = 1; i + 1 < asked.size(); i++) if (!hidesVia(i - 1)) l.add(asked.get(i));
+        l.add(asked.get(asked.size() - 1));
+        return l;
     }
 
     Route(double[] lat, double[] lon, double[] dist, int[] states, double[] stateFrom, double[] stateTo,

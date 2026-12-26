@@ -55,6 +55,10 @@
     <string name="settings_avoid_tolls_sub">Carreteras de peaje solo cuando no hay otro camino</string>
     <string name="settings_avoid_gravel">Evitar tierra</string>
     <string name="settings_avoid_gravel_sub">Carreteras sin asfaltar solo cuando no hay otro camino</string>
+    <string name="settings_avoid_rough">Evitar adoquines y carreteras en mal estado</string>
+    <string name="settings_avoid_rough_sub">También losas y asfalto roto: solo si el rodeo es mucho más largo</string>
+    <string name="settings_avoid_obstacles">Evitar badenes, vados y pasos a nivel</string>
+    <string name="settings_avoid_obstacles_sub">También pasos canadienses y carreteras resbaladizas. Necesita un mapa sin conexión descargado con KawaNav 1.7.0 o posterior</string>
     <string name="settings_maps">Indicaciones de Google Maps</string>
     <string name="settings_maps_sub">Mientras Maps navega, la pantalla de la moto muestra sus indicaciones</string>
     <string name="settings_free_mode">Mostrar las próximas curvas</string>
@@ -545,6 +549,8 @@
     <string name="planner_avoid_motorways">autopistas</string>
     <string name="planner_avoid_tolls">peajes</string>
     <string name="planner_avoid_gravel">tierra</string>
+    <string name="planner_avoid_rough">adoquines</string>
+    <string name="planner_avoid_obstacles">badenes</string>
     <string name="planner_avoiding_nothing">No evita nada</string>
     <string name="planner_avoiding">Evita %1$s</string>
     <string name="planner_list_and">%1$s y %2$s</string>
@@ -580,6 +586,14 @@
     <string name="planner_length_description">Longitud de la ruta circular</string>
     <string name="planner_any_direction">Cualquier dirección</string>
     <string name="planner_another">Otra</string>
+    <string name="planner_detour">Rodeo</string>
+    <string name="planner_detour_description">Cuánto más largo que el camino directo</string>
+    <string name="planner_detour_none">Ninguno</string>
+    <string name="planner_planning_detour">Buscando buenas carreteras…</string>
+    <string name="planner_share_route">Compartir ruta</string>
+    <string name="planner_share_google">Compartir como enlace de Google Maps</string>
+    <string name="planner_head_here">Ruta circular hacia aquí</string>
+    <string name="planner_stops_longer">Más larga que los %1$s pedidos: tus paradas necesitan más.</string>
     <string name="planner_options">Opciones</string>
     <string name="planner_start_navigation">Iniciar navegación</string>
     <string name="planner_save_route">Guardar la ruta</string>

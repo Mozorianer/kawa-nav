@@ -69,7 +69,7 @@ public class PlannerActivity extends KawaActivity {
         return new String[]{Lang.t(R.string.settings_roads_fastest), Lang.t(R.string.settings_roads_curvy),
                 Lang.t(R.string.settings_roads_extra_curvy)};
     }
-    private static final int RT_MIN_KM = 20, RT_MAX_KM = 400, RT_STEP_KM = 10;
+    private static final int RT_MIN_KM = 20, RT_MAX_KM = 400, RT_STEP_KM = 10, EXTRA_MAX_KM = 200;
     /** Changes come in bursts (a drag, the length bar): the route is planned once they stop. */
     private static final long PLAN_DELAY_MS = 250;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -117,8 +117,10 @@ public class PlannerActivity extends KawaActivity {
     private Button modeAb, modeRt, startButton, shapeButton;
     private final TextView[] tiles = new TextView[3];
     private TextView status, optionsText, kmText, dirText;
-    private View dirClear;
-    private SeekBar kmBar;
+    private View dirClear, extraAnother;
+    private SeekBar kmBar, extraBar;
+    private TextView extraText;
+    private LinearLayout extraBox, dirRow;
     private boolean kmTracking;
 
     private final Runnable plan = this::plan;
@@ -374,15 +376,55 @@ public class PlannerActivity extends KawaActivity {
         outsideBar.setVisibility(View.GONE);
         content.addView(outsideBar);
 
-        abBox = row();
-        abBox.addView(chip(Lang.t(R.string.planner_via), R.drawable.ic_pin, v -> {
+        abBox = column();
+        LinearLayout abChips = row();
+        abChips.addView(chip(Lang.t(R.string.planner_via), R.drawable.ic_pin, v -> {
             if (w.dest == null) pickFor(RouteMapView.DEST, 0);
             else pickFor(RouteMapView.VIA, -1);
         }), chipGap());
-        abBox.addView(chip(Lang.t(R.string.planner_reverse), R.drawable.ic_swap, v -> reverse()), chipGap());
+        abChips.addView(chip(Lang.t(R.string.planner_reverse), R.drawable.ic_swap, v -> reverse()), chipGap());
+        abBox.addView(abChips);
+        // so much longer than the direct way, for better roads
+        extraBox = column();
+        LinearLayout extraRow = row();
+        extraRow.setPadding(0, dp(Ui.SPACE2), 0, 0);
+        extraRow.addView(itemTitle(Lang.t(R.string.planner_detour)), weight());
+        extraText = value("");
+        extraRow.addView(extraText);
+        extraBox.addView(extraRow);
+        extraBar = new SeekBar(this);
+        extraBar.setMax(EXTRA_MAX_KM / RT_STEP_KM);
+        extraBar.setContentDescription(Lang.t(R.string.planner_detour_description));
+        extraBar.setProgressTintList(ColorStateList.valueOf(Ui.accent(night)));
+        extraBar.setThumbTintList(ColorStateList.valueOf(Ui.accent(night)));
+        extraBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean tracking;
+
+            @Override
+            public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                extraText.setText(extraLabel(p * RT_STEP_KM));
+                if (fromUser && !tracking) extraChosen(); // keys, accessibility
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+                tracking = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+                tracking = false;
+                extraChosen();
+            }
+        });
+        extraBox.addView(extraBar, new LinearLayout.LayoutParams(MATCH, dp(Ui.TOUCH_MIN)));
+        abBox.addView(extraBox);
+        extraAnother = chip(Lang.t(R.string.planner_another), R.drawable.ic_refresh, v -> another());
+        abBox.addView(extraAnother, chipGap());
         content.addView(abBox);
 
         rtBox = column();
+        rtBox.addView(chip(Lang.t(R.string.planner_via), R.drawable.ic_pin, v -> pickFor(RouteMapView.VIA, -1)), chipGap());
         LinearLayout lengthRow = row();
         lengthRow.addView(itemTitle(Lang.t(R.string.planner_length)), weight());
         kmText = value("");
@@ -414,7 +456,7 @@ public class PlannerActivity extends KawaActivity {
             }
         });
         rtBox.addView(kmBar, new LinearLayout.LayoutParams(MATCH, dp(Ui.TOUCH_MIN)));
-        LinearLayout dirRow = row();
+        dirRow = row();
         dirRow.setMinimumHeight(dp(40));
         dirText = secondary("");
         dirRow.addView(dirText, weight());
@@ -429,12 +471,7 @@ public class PlannerActivity extends KawaActivity {
         shapeButton = chip("", R.drawable.ic_route, v -> chooseShape());
         shapeButton.setText(shapes()[rtShape()]);
         rtChips.addView(shapeButton, chipGap());
-        rtChips.addView(chip(Lang.t(R.string.planner_another), R.drawable.ic_refresh, v -> {
-            w.seed++;
-            w.newLoop();
-            fitNext = true;
-            changed();
-        }), chipGap());
+        rtChips.addView(chip(Lang.t(R.string.planner_another), R.drawable.ic_refresh, v -> another()), chipGap());
         rtBox.addView(rtChips);
         content.addView(rtBox);
 
@@ -479,7 +516,7 @@ public class PlannerActivity extends KawaActivity {
         startButton = primaryButton(Lang.t(R.string.planner_start_navigation), v -> startNavigation());
         actions.addView(startButton, weight());
         actions.addView(square(R.drawable.ic_star, Lang.t(R.string.planner_save_route), v -> saveRoute()), squareGap());
-        actions.addView(square(R.drawable.ic_share, Lang.t(R.string.planner_save_gpx), v -> saveGpx()), squareGap());
+        actions.addView(square(R.drawable.ic_share, Lang.t(R.string.planner_share_route), v -> shareRoute()), squareGap());
         content.addView(actions);
     }
 
@@ -573,7 +610,12 @@ public class PlannerActivity extends KawaActivity {
     }
 
     private void setMode(boolean roundTrip) {
-        if (w.roundTrip != roundTrip) fitNext = true;
+        if (w.roundTrip != roundTrip) {
+            fitNext = true;
+            w.newLoop();
+            // a round trip's last place is where an A to B goes
+            if (!roundTrip && w.dest == null) w.removeDest();
+        }
         w.roundTrip = roundTrip;
         prefs.edit().putInt(KEY_MODE, roundTrip ? 1 : 0).apply();
         if (roundTrip) {
@@ -585,6 +627,8 @@ public class PlannerActivity extends KawaActivity {
         }
         abBox.setVisibility(roundTrip ? View.GONE : View.VISIBLE);
         rtBox.setVisibility(roundTrip ? View.VISIBLE : View.GONE);
+        extraBar.setProgress(w.extraKm / RT_STEP_KM);
+        extraText.setText(extraLabel(w.extraKm));
         changed();
     }
 
@@ -592,6 +636,7 @@ public class PlannerActivity extends KawaActivity {
 
     /** The points changed: show them, and plan again. */
     private void changed() {
+        if (!w.cornersEdited) w.corners.clear(); // the next trip has its own
         showFollowing();
         showPoints();
         schedule();
@@ -604,6 +649,11 @@ public class PlannerActivity extends KawaActivity {
         if (on) trackText.setText(w.trackName.isEmpty() ? Lang.t(R.string.planner_saved_track) : w.trackName);
         kindsRow.setVisibility(on ? View.GONE : View.VISIBLE);
         optionsRow.setVisibility(on ? View.GONE : View.VISIBLE);
+        extraBox.setVisibility(on || w.dest == null ? View.GONE : View.VISIBLE);
+        extraAnother.setVisibility(!on && w.dest != null && w.extraKm > 0 ? View.VISIBLE : View.GONE);
+        // with places to pass, they say where a round trip leads
+        dirRow.setVisibility(w.vias.isEmpty() ? View.VISIBLE : View.GONE);
+        shapeButton.setVisibility(w.vias.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     /** The points in the panel and on the map. */
@@ -621,16 +671,17 @@ public class PlannerActivity extends KawaActivity {
                 }));
         double[] s = w.start != null ? w.start.latLon() : here;
         if (s != null) mark(pts, kinds, s, RouteMapView.START, 0);
+        for (int i = 0; i < w.vias.size(); i++) {
+            int idx = i;
+            Waypoints.Point v = w.vias.get(i);
+            pointList.addView(pointRow(RouteMapView.VIA, i + 1, v.name, false, x -> pickFor(RouteMapView.VIA, idx), x -> {
+                w.removeVia(idx);
+                changed();
+            }));
+            mark(pts, kinds, v.latLon(), RouteMapView.VIA, i);
+        }
+        for (int i = 0; i < w.corners.size(); i++) mark(pts, kinds, w.corners.get(i).latLon(), RouteMapView.CORNER, i);
         if (!w.roundTrip) {
-            for (int i = 0; i < w.vias.size(); i++) {
-                int idx = i;
-                Waypoints.Point v = w.vias.get(i);
-                pointList.addView(pointRow(RouteMapView.VIA, i + 1, v.name, false, x -> pickFor(RouteMapView.VIA, idx), x -> {
-                    w.vias.remove(idx);
-                    changed();
-                }));
-                mark(pts, kinds, v.latLon(), RouteMapView.VIA, i);
-            }
             pointList.addView(pointRow(RouteMapView.DEST, 0, w.dest != null ? w.dest.name : Lang.t(R.string.planner_dest_hint),
                     w.dest == null, v -> pickFor(RouteMapView.DEST, 0), w.dest == null ? null : v -> {
                         w.removeDest();
@@ -639,11 +690,11 @@ public class PlannerActivity extends KawaActivity {
             if (w.dest != null) mark(pts, kinds, w.dest.latLon(), RouteMapView.DEST, 0);
             map.setDirection(null, null);
         } else {
-            for (int i = 0; i < w.corners.size(); i++) mark(pts, kinds, w.corners.get(i).latLon(), RouteMapView.CORNER, i);
             dirText.setText(w.towards == null ? Lang.t(R.string.planner_direction_any)
                     : Lang.t(R.string.planner_direction_towards, w.towards.name));
             dirClear.setVisibility(w.towards == null ? View.GONE : View.VISIBLE);
-            map.setDirection(w.towards != null ? s : null, w.towards != null ? w.towards.latLon() : null);
+            boolean heads = w.towards != null && w.vias.isEmpty();
+            map.setDirection(heads ? s : null, heads ? w.towards.latLon() : null);
         }
         int[] k = new int[kinds.size()];
         for (int i = 0; i < k.length; i++) k[i] = kinds.get(i);
@@ -695,10 +746,17 @@ public class PlannerActivity extends KawaActivity {
 
     private void tapped(double lat, double lon) {
         if (w.roundTrip) {
-            w.towards = point(lat, lon);
-            w.newLoop();
-            fitNext = true;
-            changed();
+            new AlertDialog.Builder(this)
+                    .setItems(new String[]{Lang.t(R.string.planner_via_here), Lang.t(R.string.planner_head_here), Lang.t(R.string.planner_start_here)}, (d, which) -> {
+                        Waypoints.Point p = point(lat, lon);
+                        if (which == 0) w.insertVia(p, here());
+                        else if (which == 1) w.towards = p;
+                        else w.start = p;
+                        w.newLoop();
+                        fitNext = true;
+                        changed();
+                    })
+                    .show();
         } else if (w.dest == null) {
             w.dest = point(lat, lon);
             fitNext = true;
@@ -773,7 +831,7 @@ public class PlannerActivity extends KawaActivity {
                 p = w.vias.get(s[1]);
                 items.add(Lang.t(R.string.planner_remove));
                 acts.add(() -> {
-                    w.vias.remove(s[1]);
+                    w.removeVia(s[1]);
                     changed();
                 });
                 break;
@@ -1193,6 +1251,33 @@ public class PlannerActivity extends KawaActivity {
         changed();
     }
 
+    /** Another trip with the same wishes. */
+    private void another() {
+        w.seed++;
+        w.newLoop();
+        fitNext = true;
+        changed();
+    }
+
+    /** "+30 km", or that no detour is asked for. */
+    private String extraLabel(int km) {
+        return km == 0 ? Lang.t(R.string.planner_detour_none) : "+" + kmLabel(km);
+    }
+
+    private void extraChosen() {
+        int km = extraBar.getProgress() * RT_STEP_KM;
+        if (km == w.extraKm) return;
+        w.extraKm = km;
+        w.newLoop();
+        fitNext = true;
+        changed();
+    }
+
+    /** One trip of the chosen kind is looked for, not three to compare: that takes longer. */
+    private boolean oneKind() {
+        return w.roundTrip || w.extraKm > 0 && !w.cornersEdited && !w.following();
+    }
+
     private void chooseShape() {
         new AlertDialog.Builder(this)
                 .setTitle(Lang.t(R.string.planner_shape_title))
@@ -1217,16 +1302,21 @@ public class PlannerActivity extends KawaActivity {
                 on -> optionsChanged()));
         addRow(box, switchRow(Lang.t(R.string.settings_avoid_gravel), Lang.t(R.string.settings_avoid_gravel_sub), Hub.KEY_NAV_AVOID_UNPAVED, true,
                 on -> optionsChanged()));
+        addRow(box, switchRow(Lang.t(R.string.settings_avoid_rough), Lang.t(R.string.settings_avoid_rough_sub), Hub.KEY_NAV_AVOID_ROUGH, true,
+                on -> optionsChanged()));
+        addRow(box, switchRow(Lang.t(R.string.settings_avoid_obstacles), Lang.t(R.string.settings_avoid_obstacles_sub), Hub.KEY_NAV_AVOID_OBSTACLES, true,
+                on -> optionsChanged()));
         TextView n = note(Lang.t(R.string.planner_options_note));
         n.setPadding(0, dp(Ui.SPACE2), 0, dp(Ui.SPACE2));
         box.addView(n);
-        new AlertDialog.Builder(this).setTitle(Lang.t(R.string.planner_route_options)).setView(box).setPositiveButton(Lang.t(R.string.planner_done), null).show();
+        ScrollView scroll = new ScrollView(this); // five switches are more than a small screen shows
+        scroll.addView(box);
+        new AlertDialog.Builder(this).setTitle(Lang.t(R.string.planner_route_options)).setView(scroll).setPositiveButton(Lang.t(R.string.planner_done), null).show();
     }
 
     private void optionsChanged() {
         showOptions();
-        if (w.roundTrip && !w.cornersEdited) w.newLoop();
-        schedule();
+        changed();
     }
 
     private void showOptions() {
@@ -1234,6 +1324,8 @@ public class PlannerActivity extends KawaActivity {
         if (prefs.getBoolean(Hub.KEY_NAV_AVOID_MOTORWAYS, false)) avoided.add(Lang.t(R.string.planner_avoid_motorways));
         if (prefs.getBoolean(Hub.KEY_NAV_AVOID_TOLLS, false)) avoided.add(Lang.t(R.string.planner_avoid_tolls));
         if (prefs.getBoolean(Hub.KEY_NAV_AVOID_UNPAVED, true)) avoided.add(Lang.t(R.string.planner_avoid_gravel));
+        if (prefs.getBoolean(Hub.KEY_NAV_AVOID_ROUGH, true)) avoided.add(Lang.t(R.string.planner_avoid_rough));
+        if (prefs.getBoolean(Hub.KEY_NAV_AVOID_OBSTACLES, true)) avoided.add(Lang.t(R.string.planner_avoid_obstacles));
         String s;
         if (avoided.isEmpty()) s = Lang.t(R.string.planner_avoiding_nothing);
         else if (avoided.size() == 1) s = Lang.t(R.string.planner_avoiding, avoided.get(0));
@@ -1323,7 +1415,11 @@ public class PlannerActivity extends KawaActivity {
                 return;
             }
             planning = gen;
-            status.setText(Lang.t(R.string.planner_planning));
+            boolean one = oneKind();
+            int extra = one ? w.extraKm : 0;
+            long seed = w.seed;
+            boolean[] corners = w.cornersEdited ? w.cornerFlags() : null;
+            status.setText(Lang.t(one ? R.string.planner_planning_detour : R.string.planner_planning));
             int first = chosen.kind.ordinal();
             worker.execute(() -> {
                 // a point outside the downloaded regions has no road to start from: say which region it needs
@@ -1337,18 +1433,31 @@ public class PlannerActivity extends KawaActivity {
                     if (gen == generation.get()) outsideWay = way.isEmpty() ? null : way;
                 });
                 // the chosen kind first, then the other two to compare
-                for (int n = 0; n < 3; n++) {
+                for (int n = 0; n < (one ? 1 : 3); n++) {
                     int k = (first + n) % 3;
-                    RouteProfile p = new RouteProfile(RouteProfile.Kind.values()[k], chosen.avoidMotorways,
-                            chosen.avoidTolls, chosen.avoidUnpaved);
+                    RouteProfile p = chosen.as(RouteProfile.Kind.values()[k]);
                     long t0 = System.currentTimeMillis();
                     Route r = null;
                     String err = null;
                     try {
-                        Router.Request req = new Router.Request(pts, p);
-                        req.leftHandTraffic = leftHand;
-                        req.cancel = cancel;
-                        r = new Router(g).route(req);
+                        if (one) {
+                            RoundTrip.Request req = new RoundTrip.Request(a[0], a[1], 0, p);
+                            req.vias.addAll(pts.subList(1, pts.size() - 1));
+                            req.keepOrder = true;
+                            req.end = pts.get(pts.size() - 1);
+                            req.extraKm = extra;
+                            req.seed = seed;
+                            req.leftHandTraffic = leftHand;
+                            req.cancel = cancel;
+                            r = RoundTrip.plan(g, req);
+                        } else {
+                            Router.Request req = new Router.Request(pts, p);
+                            if (corners != null) req.reusePenalty = RoundTrip.REUSE_PENALTY;
+                            req.leftHandTraffic = leftHand;
+                            req.cancel = cancel;
+                            r = new Router(g).route(req);
+                            r.corners = corners;
+                        }
                     } catch (Router.CancelledException e) {
                         return;
                     } catch (Router.NoRouteException e) {
@@ -1370,6 +1479,11 @@ public class PlannerActivity extends KawaActivity {
                 return;
             }
             List<double[]> loop = w.cornersEdited && !w.corners.isEmpty() ? w.forLoop(here) : null;
+            boolean[] corners = loop != null ? w.cornerFlags() : null;
+            List<double[]> stops = new ArrayList<>();
+            for (Waypoints.Point v : w.vias) stops.add(v.latLon());
+            List<double[]> places = new ArrayList<>(stops);
+            places.add(0, s);
             int km = rtKm();
             double heading = w.heading(here);
             RoundTrip.Shape shape = RoundTrip.Shape.values()[rtShape()];
@@ -1379,8 +1493,8 @@ public class PlannerActivity extends KawaActivity {
             status.setText(Lang.t(R.string.planner_planning_round_trip));
             worker.execute(() -> {
                 List<double[]> off = loop != null ? RegionFinder.outsideLegs(loop, maps)
-                        : RegionFinder.outsideLegs(List.of(s), maps);
-                if (loop != null ? !RegionFinder.outsidePoints(loop, maps).isEmpty() : !off.isEmpty()) {
+                        : RegionFinder.outsideLegs(places, maps);
+                if (!RegionFinder.outsidePoints(loop != null ? loop : places, maps).isEmpty()) {
                     main.post(() -> showOutside(gen, off, Lang.t(R.string.planner_outside_round_trip)));
                     return;
                 }
@@ -1396,8 +1510,10 @@ public class PlannerActivity extends KawaActivity {
                         req.cancel = cancel;
                         r = new Router(g).route(req);
                         r.roundTrip = true;
+                        r.corners = corners;
                     } else {
                         RoundTrip.Request req = new RoundTrip.Request(s[0], s[1], km, chosen);
+                        req.vias.addAll(stops);
                         req.heading = heading;
                         req.shape = shape;
                         req.seed = seed;
@@ -1556,13 +1672,9 @@ public class PlannerActivity extends KawaActivity {
         } else {
             Logger.log("Planner: no route (" + err + ")");
         }
-        if (w.roundTrip && r != null && !w.cornersEdited) {
+        if (r != null && !w.cornersEdited && !r.followsTrack && (w.roundTrip || r.corners != null)) {
             // the corners it went through, for the rider to move
-            w.corners.clear();
-            for (int i = 1; i + 1 < r.asked.size(); i++) {
-                double[] c = r.asked.get(i);
-                w.corners.add(new Waypoints.Point(c[0], c[1], roadName(c[0], c[1])));
-            }
+            w.planned(r, c -> new Waypoints.Point(c[0], c[1], roadName(c[0], c[1])));
             showPoints();
         }
         if (k == kind()) showKind(k);
@@ -1573,7 +1685,7 @@ public class PlannerActivity extends KawaActivity {
             if (r.length < asked * (1 - RoundTrip.TOLERANCE)) {
                 status.setText(Lang.t(R.string.planner_shorter, km));
             } else if (r.length > asked * (1 + RoundTrip.TOLERANCE)) {
-                status.setText(Lang.t(R.string.planner_longer, km));
+                status.setText(Lang.t(w.vias.isEmpty() ? R.string.planner_longer : R.string.planner_stops_longer, km));
             }
         }
         showTiles();
@@ -1611,8 +1723,7 @@ public class PlannerActivity extends KawaActivity {
     private void selectKind(int k) {
         if (k == kind()) return;
         prefs.edit().putInt(Hub.KEY_NAV_PROFILE, k).apply();
-        if (w.roundTrip) {
-            if (!w.cornersEdited) w.newLoop();
+        if (oneKind()) {
             changed();
             return;
         }
@@ -1630,7 +1741,7 @@ public class PlannerActivity extends KawaActivity {
             String line;
             if (r != null) line = distance(r) + " · " + duration(r) + "\n" + Lang.t(R.string.planner_winding_share, Math.round(100 * r.windingShare()));
             else if (errors[k] != null) line = Lang.t(R.string.planner_tile_no_route) + "\n";
-            else if (w.roundTrip && k != sel) line = Lang.t(R.string.planner_tile_tap) + "\n";
+            else if (oneKind() && k != sel) line = Lang.t(R.string.planner_tile_tap) + "\n";
             else line = "…\n";
             SpannableStringBuilder sb = new SpannableStringBuilder(profiles()[k]);
             sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), 0);
@@ -1691,6 +1802,7 @@ public class PlannerActivity extends KawaActivity {
         String text = intent == null ? null : intent.getStringExtra(EXTRA_SHARED);
         if (text == null) return;
         intent.removeExtra(EXTRA_SHARED); // not again when the screen is made anew
+        if (sharedRoute(SharedPlace.link(text))) return;
         String name = SharedPlace.name(text);
         double[] at = SharedPlace.coords(text);
         if (at != null) {
@@ -1715,9 +1827,9 @@ public class PlannerActivity extends KawaActivity {
             String query = q != null ? q : name;
             Logger.log("Planner: shared place " + (c != null ? "found in the link" : query != null ? "to be looked up" : "not found" + (err != null ? " (" + err + ")" : "")));
             double[] place = c;
-            String why = err;
+            String why = err, forward = found;
             main.post(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || sharedRoute(forward)) return;
                 if (place != null) sharedPlace(place[0], place[1], name);
                 else if (query != null && why == null) lookUp(query, name);
                 else sharedFailed(why);
@@ -1775,6 +1887,72 @@ public class PlannerActivity extends KawaActivity {
         });
     }
 
+    /** A shared link with directions: its stops become the route's. False when it is another link. */
+    private boolean sharedRoute(String link) {
+        List<GoogleRoute.Stop> stops = GoogleRoute.stops(link);
+        if (stops == null) return false;
+        Logger.log("Planner: a shared route with " + stops.size() + " points");
+        status.setText(Lang.t(R.string.planner_shared_finding));
+        findStops(stops, 0, new ArrayList<>());
+        return true;
+    }
+
+    /** Looks up the stops that have only a name, one after the other, then shows the route. */
+    private void findStops(List<GoogleRoute.Stop> stops, int from, List<Waypoints.Point> found) {
+        for (int i = from; i < stops.size(); i++) {
+            GoogleRoute.Stop s = stops.get(i);
+            if (s.at == null && !s.isPosition()) {
+                int at = i;
+                if (!Geocoder.isPresent()) {
+                    sharedFailed(null);
+                    return;
+                }
+                new Geocoder(this, Locale.getDefault()).getFromLocationName(s.name, 5, new Geocoder.GeocodeListener() {
+                    @Override
+                    public void onGeocode(List<Address> list) {
+                        main.post(() -> {
+                            if (isFinishing()) return;
+                            List<Places.Place> l = places(list);
+                            if (l.isEmpty()) {
+                                sharedFailed(null);
+                                return;
+                            }
+                            found.add(point(new Places.Place(s.name, l.get(0).lat, l.get(0).lon)));
+                            findStops(stops, at + 1, found);
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        main.post(() -> {
+                            if (!isFinishing()) sharedFailed(message);
+                        });
+                    }
+                });
+                return;
+            }
+            found.add(s.isPosition() ? null : point(new Places.Place(s.name, s.at[0], s.at[1])));
+        }
+        w.clear();
+        w.start = found.get(0);
+        for (int i = 1; i + 1 < found.size(); i++) {
+            Waypoints.Point p = found.get(i);
+            if (p == null) continue;
+            if (stops.get(i).shaping) {
+                p.after = w.vias.size();
+                w.corners.add(p);
+            } else {
+                w.vias.add(p);
+            }
+        }
+        w.cornersEdited = !w.corners.isEmpty();
+        w.dest = found.get(found.size() - 1);
+        w.roundTrip = false;
+        status.setText("");
+        fitNext = true;
+        setMode(false);
+    }
+
     private void sharedPlace(double lat, double lon, String name) {
         Waypoints.Point p;
         if (name != null) {
@@ -1815,7 +1993,7 @@ public class PlannerActivity extends KawaActivity {
             return w.start != null ? w.start.name : roadName(r.asked.get(0)[0], r.asked.get(0)[1]);
         }
         if (i == last) return w.dest != null ? w.dest.name : Lang.t(R.string.planner_destination);
-        List<Waypoints.Point> between = r.roundTrip ? w.corners : w.vias;
+        List<Waypoints.Point> between = w.between(true);
         return i - 1 < between.size() ? between.get(i - 1).name : Lang.t(R.string.planner_via_number, i);
     }
 
@@ -1845,6 +2023,10 @@ public class PlannerActivity extends KawaActivity {
             s.avoidMotorways = r.profile.avoidMotorways;
             s.avoidTolls = r.profile.avoidTolls;
             s.avoidUnpaved = r.profile.avoidUnpaved;
+            s.avoidRough = r.profile.avoidRough;
+            s.avoidObstacles = r.profile.avoidObstacles;
+            s.corners = new java.util.TreeSet<>();
+            for (int i = 1; i + 1 < r.asked.size(); i++) if (r.hidesVia(i - 1)) s.corners.add(i);
             s.km = r.length / 1000;
             for (int i = 0; i < r.asked.size(); i++) {
                 double[] p = r.asked.get(i);
@@ -1947,20 +2129,41 @@ public class PlannerActivity extends KawaActivity {
                 .putBoolean(Hub.KEY_NAV_AVOID_MOTORWAYS, s.avoidMotorways)
                 .putBoolean(Hub.KEY_NAV_AVOID_TOLLS, s.avoidTolls)
                 .putBoolean(Hub.KEY_NAV_AVOID_UNPAVED, s.avoidUnpaved)
+                .putBoolean(Hub.KEY_NAV_AVOID_ROUGH, s.avoidRough)
+                .putBoolean(Hub.KEY_NAV_AVOID_OBSTACLES, s.avoidObstacles)
                 .apply();
         w.clear();
         List<Places.Place> pts = s.points;
         w.start = point(pts.get(0));
         for (int i = 1; i + 1 < pts.size(); i++) {
-            if (s.roundTrip) w.corners.add(point(pts.get(i)));
-            else w.vias.add(point(pts.get(i)));
+            Waypoints.Point p = point(pts.get(i));
+            p.after = w.vias.size();
+            (s.isCorner(i) ? w.corners : w.vias).add(p);
         }
-        if (s.roundTrip) w.cornersEdited = !w.corners.isEmpty();
-        else w.dest = point(pts.get(pts.size() - 1));
+        w.cornersEdited = !w.corners.isEmpty();
+        w.roundTrip = s.roundTrip;
+        if (!s.roundTrip) w.dest = point(pts.get(pts.size() - 1));
         Logger.log("Planner: opened the saved route " + s.name);
         showOptions();
         fitNext = true;
         setMode(s.roundTrip);
+    }
+
+    /** The route for another app: its line as a GPX file, or its places as a link for Google Maps. */
+    private void shareRoute() {
+        if (route == null) return;
+        new AlertDialog.Builder(this)
+                .setItems(new String[]{Lang.t(R.string.planner_save_gpx), Lang.t(R.string.planner_share_google)}, (d, which) -> {
+                    if (which == 0) saveGpx();
+                    else shareGoogle();
+                })
+                .show();
+    }
+
+    private void shareGoogle() {
+        if (route == null) return;
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, GoogleRoute.link(route)), Lang.t(R.string.planner_share_google)));
     }
 
     private void saveGpx() {

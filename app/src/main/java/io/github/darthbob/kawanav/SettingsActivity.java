@@ -483,6 +483,8 @@ public class SettingsActivity extends KawaActivity {
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_motorways), Lang.t(R.string.settings_avoid_motorways_sub), Hub.KEY_NAV_AVOID_MOTORWAYS, false));
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_tolls), Lang.t(R.string.settings_avoid_tolls_sub), Hub.KEY_NAV_AVOID_TOLLS, false));
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_gravel), Lang.t(R.string.settings_avoid_gravel_sub), Hub.KEY_NAV_AVOID_UNPAVED, true));
+        addRow(c, switchRow(Lang.t(R.string.settings_avoid_rough), Lang.t(R.string.settings_avoid_rough_sub), Hub.KEY_NAV_AVOID_ROUGH, true));
+        addRow(c, switchRow(Lang.t(R.string.settings_avoid_obstacles), Lang.t(R.string.settings_avoid_obstacles_sub), Hub.KEY_NAV_AVOID_OBSTACLES, true));
         return c;
     }
 

@@ -54,6 +54,10 @@
     <string name="settings_avoid_tolls_sub">Toll roads only when there is no other way</string>
     <string name="settings_avoid_gravel">Avoid gravel</string>
     <string name="settings_avoid_gravel_sub">Unpaved roads only when there is no other way</string>
+    <string name="settings_avoid_rough">Avoid cobblestones and rough roads</string>
+    <string name="settings_avoid_rough_sub">Also paving stones, slabs and broken asphalt: only when the way round is much longer</string>
+    <string name="settings_avoid_obstacles">Avoid speed bumps, fords and level crossings</string>
+    <string name="settings_avoid_obstacles_sub">Also cattle grids and slippery roads. Needs an offline map downloaded with KawaNav 1.7.0 or newer</string>
     <string name="settings_maps">Google Maps directions</string>
     <string name="settings_maps_sub">While Maps is navigating, the bike\'s display shows its directions</string>
     <string name="settings_free_mode">Show upcoming curves</string>
@@ -541,6 +545,8 @@
     <string name="planner_avoid_motorways">motorways</string>
     <string name="planner_avoid_tolls">tolls</string>
     <string name="planner_avoid_gravel">gravel</string>
+    <string name="planner_avoid_rough">cobblestones</string>
+    <string name="planner_avoid_obstacles">speed bumps</string>
     <string name="planner_avoiding_nothing">Avoiding nothing</string>
     <string name="planner_avoiding">Avoiding %1$s</string>
     <string name="planner_list_and">%1$s and %2$s</string>
@@ -576,6 +582,14 @@
     <string name="planner_length_description">Length of the round trip</string>
     <string name="planner_any_direction">Any direction</string>
     <string name="planner_another">Another one</string>
+    <string name="planner_detour">Detour</string>
+    <string name="planner_detour_description">How much longer than the direct way</string>
+    <string name="planner_detour_none">None</string>
+    <string name="planner_planning_detour">Looking for good roads…</string>
+    <string name="planner_share_route">Share route</string>
+    <string name="planner_share_google">Share as Google Maps link</string>
+    <string name="planner_head_here">Round trip this way</string>
+    <string name="planner_stops_longer">Longer than the %1$s asked: your via points need more.</string>
     <string name="planner_options">Options</string>
     <string name="planner_start_navigation">Start navigation</string>
     <string name="planner_save_route">Save the route</string>

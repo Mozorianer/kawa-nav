@@ -54,6 +54,10 @@
     <string name="settings_avoid_tolls_sub">Tolwegen alleen als er geen andere weg is</string>
     <string name="settings_avoid_gravel">Grind vermijden</string>
     <string name="settings_avoid_gravel_sub">Onverharde wegen alleen als er geen andere weg is</string>
+    <string name="settings_avoid_rough">Kasseien en slechte wegen vermijden</string>
+    <string name="settings_avoid_rough_sub">Ook klinkers, betonplaten en kapot asfalt: alleen als omrijden veel langer is</string>
+    <string name="settings_avoid_obstacles">Drempels, doorwaadbare plaatsen en overwegen vermijden</string>
+    <string name="settings_avoid_obstacles_sub">Ook wildroosters en gladde wegen. Vereist een offline kaart die met KawaNav 1.7.0 of nieuwer is gedownload</string>
     <string name="settings_maps">Aanwijzingen van Google Maps</string>
     <string name="settings_maps_sub">Terwijl Maps navigeert, toont het display van de motor de aanwijzingen</string>
     <string name="settings_free_mode">Komende bochten tonen</string>
@@ -541,6 +545,8 @@
     <string name="planner_avoid_motorways">snelwegen</string>
     <string name="planner_avoid_tolls">tol</string>
     <string name="planner_avoid_gravel">grind</string>
+    <string name="planner_avoid_rough">kasseien</string>
+    <string name="planner_avoid_obstacles">drempels</string>
     <string name="planner_avoiding_nothing">Vermijdt niets</string>
     <string name="planner_avoiding">Vermijdt %1$s</string>
     <string name="planner_list_and">%1$s en %2$s</string>
@@ -576,6 +582,14 @@
     <string name="planner_length_description">Lengte van de rondrit</string>
     <string name="planner_any_direction">Elke richting</string>
     <string name="planner_another">Nog een</string>
+    <string name="planner_detour">Omweg</string>
+    <string name="planner_detour_description">Hoeveel langer dan de directe weg</string>
+    <string name="planner_detour_none">Geen</string>
+    <string name="planner_planning_detour">Mooie wegen zoeken…</string>
+    <string name="planner_share_route">Route delen</string>
+    <string name="planner_share_google">Delen als Google Maps-link</string>
+    <string name="planner_head_here">Rondrit deze kant op</string>
+    <string name="planner_stops_longer">Langer dan de gevraagde %1$s: je tussenpunten hebben meer nodig.</string>
     <string name="planner_options">Opties</string>
     <string name="planner_start_navigation">Navigatie starten</string>
     <string name="planner_save_route">Route opslaan</string>

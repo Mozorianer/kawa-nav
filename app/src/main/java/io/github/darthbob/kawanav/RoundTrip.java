@@ -9,7 +9,8 @@ import java.util.Random;
  * near-circle) are laid out around the start in the chosen direction, each is put on a nearby road
  * (winding ones preferred), and the router joins them, start to start, avoiding roads already ridden
  * on the way. Out-and-back stubs to a corner are cut away, and the shape is scaled until the length
- * comes out within {@link #TOLERANCE} of the one asked for.
+ * comes out within {@link #TOLERANCE} of the one asked for. With places to pass or another end,
+ * {@link TripStops} plans the trip.
  *
  * Plain Java.
  */
@@ -30,6 +31,14 @@ public final class RoundTrip {
         public long seed;
         public boolean leftHandTraffic;
         public Router.Cancel cancel;
+        /** Places ({lat, lon}) the trip has to pass. With one of them, or an {@link #end}, shape and heading say nothing. */
+        public final List<double[]> vias = new ArrayList<>();
+        /** They are ridden in the order given, not in the shortest one. */
+        public boolean keepOrder;
+        /** Where the trip ends, null: where it starts. The length says nothing then, {@link #extraKm} does. */
+        public double[] end;
+        /** So much longer than the direct way to {@link #end}. */
+        public double extraKm;
 
         public Request(double lat, double lon, double lengthKm, RouteProfile profile) {
             this.lat = lat;
@@ -59,6 +68,7 @@ public final class RoundTrip {
     }
 
     public static Route plan(RouteGraph g, Request r) throws Router.NoRouteException, Router.CancelledException {
+        if (!r.vias.isEmpty() || r.end != null) return TripStops.plan(g, r);
         Router router = new Router(g);
         Random rnd = new Random(r.seed * 7919 + 17);
         double heading = Double.isNaN(r.heading) ? rnd.nextDouble() * 360 : r.heading;
@@ -75,13 +85,13 @@ public final class RoundTrip {
         Router.NoRouteException lastError = null;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             List<double[]> pts = corners(r.lat, r.lon, target / factor, k, heading, jitterAngle, jitterRadius);
-            List<double[]> stops = new ArrayList<>();
-            stops.add(new double[]{r.lat, r.lon});
+            List<TripStops.Stop> stops = new ArrayList<>();
+            stops.add(new TripStops.Stop(new double[]{r.lat, r.lon}, true));
             for (double[] p : pts) {
                 double[] s = onRoad(g, router, p, r.profile);
-                if (s != null) stops.add(s);
+                if (s != null) stops.add(new TripStops.Stop(s, false));
             }
-            stops.add(new double[]{r.lat, r.lon});
+            stops.add(new TripStops.Stop(new double[]{r.lat, r.lon}, true));
             if (stops.size() < 3) {
                 lastError = new Router.NoRouteException(Lang.t(R.string.route_no_roads_round));
                 factor *= 1.3; // a smaller shape may reach roads
@@ -89,7 +99,7 @@ public final class RoundTrip {
             }
             Route route;
             try {
-                route = cutStubs(g, router, stops, r);
+                route = cutStubs(g, router, stops, r, r.profile);
             } catch (Router.NoRouteException e) {
                 lastError = e;
                 factor *= 1.15;
@@ -132,7 +142,8 @@ public final class RoundTrip {
         RouteGraph.EdgeFilter base = (e, f) -> {
             int c = RouteGraph.roadClass(f);
             return profile.usable(f) && c != RouteGraph.C_MOTORWAY && !RouteGraph.isLink(c) && c != RouteGraph.C_RESIDENTIAL
-                    && c != RouteGraph.C_LIVING_STREET && (f & RouteGraph.F_URBAN) == 0 && RouteGraph.surface(f) < 2;
+                    && c != RouteGraph.C_LIVING_STREET && (f & RouteGraph.F_URBAN) == 0
+                    && RouteGraph.surface(f) < (profile.avoidRough ? 1 : 2);
         };
         boolean curvy = profile.kind != RouteProfile.Kind.FASTEST;
         RouteGraph.Snap s = null;
@@ -148,23 +159,29 @@ public final class RoundTrip {
 
     /**
      * Routes through the stops; where the route rides out to a stop and back on the same road, the stop
-     * is moved to where the way out and the way back part (a few times at most).
+     * is moved to where the way out and the way back part (a few times at most). A place of the rider's
+     * stays where it is.
      */
-    static Route cutStubs(RouteGraph g, Router router, List<double[]> stops, Request r)
+    static Route cutStubs(RouteGraph g, Router router, List<TripStops.Stop> stops, Request r, RouteProfile profile)
             throws Router.NoRouteException, Router.CancelledException {
         Route route = null;
         for (int round = 0; round < 3; round++) {
-            Router.Request req = new Router.Request(stops, r.profile);
+            List<double[]> points = new ArrayList<>();
+            for (TripStops.Stop s : stops) points.add(s.at);
+            Router.Request req = new Router.Request(points, profile);
             req.reusePenalty = REUSE_PENALTY;
             req.leftHandTraffic = r.leftHandTraffic;
             req.cancel = r.cancel;
             route = router.route(req);
+            route.corners = new boolean[stops.size() - 1];
+            for (int i = 1; i + 1 < stops.size(); i++) route.corners[i - 1] = !stops.get(i).fixed;
             boolean moved = false;
-            List<double[]> next = new ArrayList<>(stops);
+            List<TripStops.Stop> next = new ArrayList<>(stops);
             for (int v = 0; v < route.vias.length - 1; v++) {
+                if (stops.get(v + 1).fixed) continue;
                 double[] base = stubBase(g, route, route.vias[v]);
                 if (base != null) {
-                    next.set(v + 1, base);
+                    next.set(v + 1, new TripStops.Stop(base, false));
                     moved = true;
                 }
             }

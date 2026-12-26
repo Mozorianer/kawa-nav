@@ -121,4 +121,75 @@ public class RoundTripTest {
                 new double[]{TestGraphs.lat(0), TestGraphs.lon(600)}, pts.get(2)), RouteProfile.of(RouteProfile.Kind.FASTEST)));
         assertNull(RoundTrip.stubBase(g, plain, plain.vias[0]));
     }
+
+    // ------------------------------------------------------------------ places to pass, another end
+
+    private static double[] at(double x, double y) {
+        return new double[]{TestGraphs.lat(y), TestGraphs.lon(x)};
+    }
+
+    private static boolean passes(Route r, double[] p) {
+        for (int i = 0; i < r.lat.length; i++) if (Ride.distanceM(r.lat[i], r.lon[i], p[0], p[1]) < 30) return true;
+        return false;
+    }
+
+    @Test
+    public void aRoundTripPassesEveryPlace() throws Exception {
+        List<List<double[]>> sets = Arrays.asList(Arrays.asList(at(20_000, 18_000)),
+                Arrays.asList(at(20_000, 14_000), at(10_000, 22_000)),
+                Arrays.asList(at(22_000, 22_000), at(6000, 22_000), at(22_000, 6000), at(6000, 6000)));
+        for (List<double[]> places : sets) {
+            for (int seed = 0; seed < 3; seed++) {
+                RoundTrip.Request q = request(80, Double.NaN, seed);
+                q.vias.addAll(places);
+                Route r = RoundTrip.plan(grid, q);
+                assertTrue(r.roundTrip);
+                assertEquals(80, r.length / 1000, 80 * 0.15);
+                for (double[] p : places) assertTrue(places.size() + " places, seed " + seed, passes(r, p));
+                // the rider's places are announced, the planner's corners are not
+                int announced = 0;
+                for (Instructions.Maneuver m : Instructions.of(grid, r, false)) if (m.kind == Instructions.Kind.VIA) announced++;
+                assertEquals(places.size(), announced);
+                assertEquals(places.size() + 2, r.shownPoints().size());
+            }
+        }
+    }
+
+    @Test
+    public void placesCountMoreThanTheLength() throws Exception {
+        RoundTrip.Request q = request(20, Double.NaN, 1);
+        q.vias.add(at(24_000, 24_000));
+        Route r = RoundTrip.plan(grid, q);
+        assertTrue(passes(r, q.vias.get(0)));
+        assertTrue("" + r.length, r.length < 50_000);
+    }
+
+    @Test
+    public void fromHereToThereWithADetour() throws Exception {
+        for (RouteProfile.Kind kind : RouteProfile.Kind.values()) {
+            for (double extra : new double[]{10, 25}) {
+                RoundTrip.Request q = new RoundTrip.Request(at(4000, 10_000)[0], at(4000, 10_000)[1], 0, RouteProfile.of(kind));
+                q.end = at(24_000, 14_000);
+                q.extraKm = extra;
+                q.keepOrder = true;
+                q.vias.add(at(14_000, 12_000));
+                Route r = RoundTrip.plan(grid, q);
+                assertTrue(!r.roundTrip);
+                assertEquals(kind + " +" + extra, 24 + extra, r.length / 1000, 5);
+                assertTrue(passes(r, q.vias.get(0)));
+                assertTrue(passes(r, q.end));
+            }
+        }
+    }
+
+    @Test
+    public void theShortestOrderOrTheOneGiven() {
+        RoundTrip.Request q = new RoundTrip.Request(at(0, 0)[0], at(0, 0)[1], 0, RouteProfile.of(RouteProfile.Kind.CURVY));
+        q.end = at(50_000, 0);
+        for (double x : new double[]{40_000, 10_000, 30_000, 20_000}) q.vias.add(at(x, 0));
+        List<double[]> a = TripStops.anchors(q);
+        for (int i = 0; i < 6; i++) assertEquals(i * 10_000, TestGraphs.x(a.get(i)[1]), 1);
+        q.keepOrder = true;
+        assertEquals(40_000, TestGraphs.x(TripStops.anchors(q).get(1)[1]), 1);
+    }
 }

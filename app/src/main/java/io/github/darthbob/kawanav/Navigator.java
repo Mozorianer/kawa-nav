@@ -118,6 +118,13 @@ public final class Navigator {
         return t;
     }
 
+    /** Which of the {@link #targets} before the destination are corners of the planner's; null as in {@link Route#corners}. */
+    public boolean[] targetCorners() {
+        if (route.corners == null) return null;
+        int left = targets().size() - 1, all = route.vias.length - 1;
+        return java.util.Arrays.copyOfRange(route.corners, all - left, all);
+    }
+
     /** The route ahead of the rider, {lat, lon} points, for the curve warnings. */
     public List<double[]> pathAhead(double metres) {
         List<double[]> l = new ArrayList<>();
@@ -166,7 +173,7 @@ public final class Navigator {
         }
         while (viasPassed < route.vias.length - 1 && progress >= route.vias[viasPassed]) {
             viasPassed++;
-            if (!route.hidesVias()) say = text.action(new Instructions.Maneuver(Instructions.Kind.VIA, 0, viasPassed,
+            if (!route.hidesVia(viasPassed - 1)) say = text.action(new Instructions.Maneuver(Instructions.Kind.VIA, 0, route.viaNumber(viasPassed - 1),
                     route.vias[viasPassed - 1], 44, ""));
         }
         if (say == null) say = announcement(speed);
