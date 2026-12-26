@@ -5,8 +5,8 @@ import UIKit
 /// The offline maps: OpenStreetMap regions from Geofabrik, turned into KawaNav's own road network on the
 /// phone. With one, routes, round trips and the turns of imported routes are worked out here, without a
 /// network, and hazards, surface, speed limits and petrol stations are known. Nothing is loaded before the
-/// rider taps for it. Main thread only.
-final class OfflineMaps: ObservableObject {
+/// rider taps for it. Main thread only: the importer's threads hand their progress over to it, hence `Sendable`.
+final class OfflineMaps: ObservableObject, @unchecked Sendable {
 
     struct Map: Codable, Identifiable, Equatable {
         /// Geofabrik's, "brandenburg".
