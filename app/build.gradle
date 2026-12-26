@@ -21,8 +21,8 @@ android {
         applicationId 'io.github.darthbob.kawanav'
         minSdk 33
         targetSdk 36
-        versionCode 44
-        versionName '1.6.0'
+        versionCode 45
+        versionName '1.7.0'
         buildConfigField 'boolean', 'PLAY', "${play}"
     }
 

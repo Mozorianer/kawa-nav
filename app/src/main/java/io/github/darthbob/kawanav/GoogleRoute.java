@@ -67,6 +67,13 @@ final class GoogleRoute {
         } else if (old != null) {
             out.add(place(param(query, "saddr")));
             for (String d : old.split("(?i)\\s+to:")) out.add(place(d));
+            // where they are, one entry for each: what Google's app shares
+            String known = param(query, "geocode");
+            String[] at = known == null ? new String[0] : known.split(";", -1);
+            for (int i = 0; i < out.size() && at.length == out.size(); i++) {
+                double[] c = out.get(i).isPosition() ? null : geocode(at[i]);
+                if (c != null) out.set(i, new Stop(c, out.get(i).name, false));
+            }
         } else if (path.startsWith("maps/dir/")) {
             read(path.substring("maps/dir/".length()), out);
         }
@@ -114,6 +121,18 @@ final class GoogleRoute {
             if (at != null) return new Stop(at, "", false);
         }
         return new Stop(null, t.matches("(?i)(my|your|current) location|(mein|dein|aktueller) standort") ? "" : t, false);
+    }
+
+    /** Google's code for a place: latitude and longitude in millionths, each after its tag, then more. */
+    private static double[] geocode(String code) {
+        try {
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(java.util.Base64.getUrlDecoder().decode(code.trim()))
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            if (b.remaining() < 10 || b.get(0) != 0x15 || b.get(5) != 0x1d) return null;
+            return valid(b.getInt(1) / 1e6, b.getInt(6) / 1e6);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static double[] valid(double lat, double lon) {

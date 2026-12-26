@@ -49,12 +49,13 @@ Z900 (2026, "Kawasaki-ZR900S") with a Pixel 9. Free software under the
   [docs/WAZE.md](docs/WAZE.md).
 - 🛣️ **Route planner and offline navigation**: plan a route from A to B (with via points) or a **round
   trip** of a chosen length, direction and shape on the downloaded regions, **fastest, curvy or extra
-  curvy**, with motorways, tolls and gravel avoided on request. Ride it with turn-by-turn navigation:
+  curvy**, both through the places you want to pass, and from A to B with a detour for better roads as long
+  as you like, with motorways, tolls, gravel, cobblestones and speed bumps avoided on request. Ride it with turn-by-turn navigation:
   arrow and distance on the dash, spoken instructions in the app's language (see [App
   languages](#-app-languages)), a new route when you leave it, curve warnings along the planned route.
   Everything is computed on the phone, no mobile data needed. Drag the points on the map, compare the
   three route kinds side by side, keep favourite places and save routes to ride later, ride the roads of a
-  recorded ride again, import or export routes as GPX, and share a place from Google Maps to ride there. See
+  recorded ride again, import or export routes as GPX, and share a place or a route from Google Maps to ride it, or yours as a Google Maps link. See
   [Route planner and navigation](#-route-planner-and-navigation).
 - 🌀 **Free ride: upcoming curves**: without navigation, the dash shows the next curve of the road you
   are on (slight / normal / sharp / hairpin) with its distance, roundabouts with the exit that
@@ -261,6 +262,8 @@ too).
 | [Spoken navigation](#-route-planner-and-navigation) | On | KawaNav's own navigation says each maneuver |
 | [Avoid motorways, Avoid tolls](#-route-planner-and-navigation) | Off | Such roads only when there is no other way |
 | [Avoid gravel](#-route-planner-and-navigation) | On | Unpaved roads only when there is no other way |
+| [Avoid cobblestones and rough roads](#-route-planner-and-navigation) | On | Also paving stones, slabs and broken asphalt, unless the way round is much longer |
+| [Avoid speed bumps, fords and level crossings](#-route-planner-and-navigation) | On | Also cattle grids and slippery roads; needs an offline map downloaded with 1.7.0 or newer |
 | [Phone battery](#phone-battery) | On | Phone battery icon on the dash |
 | [Battery warnings](#battery-warnings) | On | Warnings when the bike's 12 V battery reads low |
 | [Clutch warning](#clutch-warning) | On | A warning after a recorded ride whose clutch slipped under load |
@@ -693,8 +696,8 @@ shows from the internet: its pictures come from openstreetmap.org, which so sees
 look at (not the track, nor any of the ride's values). It is only loaded after you accept it: the first
 time a ride, the route planner or the parked bike would show it, KawaNav asks in its place, and "Map under the track" in
 the settings changes the answer later. Otherwise data leaves the phone only when you start it: a place
-search in the route planner (it goes to the phone's location service), a place shared from Google Maps
-(its short link is opened at Google to read where the place is), the offline map downloads from
+search in the route planner (it goes to the phone's location service), a place or route shared from Google Maps
+(its short link is opened at Google to read where it leads; stops without coordinates are searched for), the offline map downloads from
 Geofabrik, and in the version from GitHub the check for a new version on github.com. Settings → About →
 **Privacy** lists all of it. Only Android's own
 backup takes the rides, the
@@ -781,13 +784,17 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   via point goes where it makes the smallest detour, not at the end. **Drag** any point on the map to
   move it, or tap it to remove it or keep it as a favourite. The panel lists the points by name (the
   road's name offline, the address when online): tap one to search another place for it, ✕ removes
-  it. **Via point** searches one, **Reverse** rides it the other way.
+  it. **Via point** searches one, **Reverse** rides it the other way. With the **Detour** bar (0–200 km)
+  the trip gets about so much longer than the direct way, for better roads; KawaNav then plans the chosen
+  route kind only, and **Another one** gives a different way.
 - **From Google Maps**: in Google Maps, tap a place → **Share** → **KawaNav**. The planner opens with
   the place as the destination and your position as the start, and plans the route. Google Maps shares
   only the place's name and a short link (`maps.app.goo.gl`): KawaNav opens that link once (online)
   and reads the place's coordinates from where it leads; nothing else is sent, and no Google key or
   account is needed. A `geo:` link opened with KawaNav works the same way, and a
-  shared address is looked up like a search. The place has to lie in a downloaded region.
+  shared address is looked up like a search. The place has to lie in a downloaded region. A shared
+  **route** (in Google Maps: the route → **Share**) opens with its start, stops and destination. The link
+  holds these places only, so KawaNav plans the way between them itself.
 - **Search**: the search (online) lists your **favourite places** and **recent destinations** first;
   long-press a favourite to rename or remove it.
 - **Round trip**: drag the length bar (20–400 km), tap the map for the direction it heads out to (a
@@ -795,13 +802,18 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   any). Long-press the map for another start. KawaNav lays the shape out around the start, puts its
   corners on nearby roads (winding ones when the profile is curvy) and joins them without riding a road
   twice where it can avoid it. The corners show on the map: drag one to move the trip there, tap it to
-  remove it. **Another one** gives a different trip. When the roads around do not allow the length
+  remove it. **Another one** gives a different trip. **Via point**, or a tap on the map, adds a place the
+  trip has to pass, up to ten; they are ridden in the shortest order and say where the trip leads, so
+  direction and shape fold away. When they need more than the length asked for, the trip gets longer. When the roads around do not allow the length
   asked for (a small region, mountains), the planner says so.
 - **Roads**: three tiles show the route as *Fastest*, *Curvy* and *Extra curvy* side by side, with
   length, time and share of winding roads; tap one to ride it. *Fastest* is close to the quickest
   way; *Curvy* prefers winding roads and stays out of towns, trading a little time for bends; *Extra
   curvy* takes long detours for them. Under **Options**, *Avoid motorways*, *Avoid tolls* and *Avoid
-  gravel* (on by default) only use such roads when there is no other way. How winding a road is comes from its shape in the map data: its change of direction per
+  gravel* (on by default) only use such roads when there is no other way. *Avoid cobblestones and rough
+  roads* and *Avoid speed bumps, fords and level crossings* (both on by default) ride round them unless
+  that is much longer; the second also counts cattle grids and slippery roads and needs an offline map
+  downloaded with KawaNav 1.7.0 or newer. How winding a road is comes from its shape in the map data: its change of direction per
   kilometre over about a kilometre of road; the line on the map shows it (blue straight, green sweeping,
   orange winding, red very winding).
 - **Navigation**: *Start navigation* shows the next maneuver on the dash (the same arrows as for Google
@@ -844,8 +856,10 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   route → "Export as GPX" saves it to a folder you pick or shares it, as a ride's export does: a planned route as a GPX
   route through its points (other apps plan it on their own maps; KawaNav reads back its route kind,
   options and length), a track as a GPX track.
-- **Save as GPX** (the share button) saves the route as planned, its whole line, to a folder you pick or
-  shares it.
+- The **share button** saves the route as planned, its whole line, as GPX to a folder you pick or shares
+  it, or shares it as a **Google Maps link**. Such a link holds at most nine points between start and
+  destination: your stops, and points along the line so that Google keeps to it as well as it can. Its
+  way can still differ; for the exact line use GPX.
 
 ### 🌍 Offline maps
 
@@ -1010,7 +1024,8 @@ on the phone, without gravel and, when you like, round cobblestones, rough roads
 bumps, cattle grids, fords, wild animals and falling rocks, shows your speed with the limit, finds petrol stations and says where to fill up for
 the range the bike reports. "Just ride" does the same without a destination. Without an offline map the routes come from Apple Maps.
 Speed cameras are not shown on the iPhone. Google Maps' directions cannot be passed on from an iPhone: iOS lets no app read another
-app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is. The app also
+app's notifications. A route from Kurviger or another planner can be opened as a GPX file and is ridden as it is. A copied Google Maps link brings
+the places of a route, and a route can be shared as one. The app also
 plans round trips (start, length, winding or quick roads, direction) and trips to a place that are longer than the direct way by as much as
 you like, both through up to ten places you want to pass, and saved routes can be renamed, turned
 round and changed point by point on the map.

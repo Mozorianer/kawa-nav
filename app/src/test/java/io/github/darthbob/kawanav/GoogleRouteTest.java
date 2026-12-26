@@ -54,6 +54,12 @@ public class GoogleRouteTest {
     }
 
     @Test
+    public void whatGooglesAppShares() {
+        assertEquals("(47.1 9.5) | Chur, Schweiz(46.85 9.53) | St. Moritz, Via Maistra 12, Schweiz(46.5 -9.8)", text(GoogleRoute.stops(
+                "https://maps.google.com/?geocode=FWCwzgIdYPWQAA%3D%3D;FdDfygIdkGqRACkBAgM%3D;FaCIxQIdwHZq_w%3D%3D&daddr=Chur,+Schweiz+to:St.+Moritz,+Via+Maistra+12,+Schweiz&saddr=47.1,9.5&dirflg=d&g_st=iw")));
+    }
+
+    @Test
     public void otherLinksAreNoRoutes() {
         assertNull(GoogleRoute.stops(null));
         assertNull(GoogleRoute.stops("https://maps.app.goo.gl/abc"));

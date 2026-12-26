@@ -94,6 +94,7 @@ private struct NavMap: View {
             if case .success(let url) = result { nav.importGpx(url) }
         }
         .sheet(isPresented: $roundTrip) { RoundTripView(nav: nav) }
+        .onReceive(nav.$shared) { if $0 != nil { roundTrip = true } }
         .sheet(isPresented: $showMaps) { NavigationStack { OfflineMapsView().toolbar { Button("Done") { showMaps = false } } } }
         .sheet(isPresented: $showFuel) { FuelSheet(nav: nav) }
         .fullScreenCover(item: $editing) { RouteEditor(route: $0) }
@@ -186,6 +187,10 @@ private struct StartPanel: View {
     @Binding var showMaps: Bool
     @State private var query = ""
     @State private var open = false
+    @State private var choosing = false
+    /// A short link that waits for the rider's yes.
+    @State private var link: String?
+    @AppStorage(NavEngine.googleKey) private var mayOpen = false
     @FocusState private var typing: Bool
 
     private var searching: Bool { !query.isEmpty && !nav.results.isEmpty }
@@ -206,7 +211,11 @@ private struct StartPanel: View {
                 TextField("Where to?", text: $query)
                     .submitLabel(.search)
                     .focused($typing)
-                    .onSubmit { nav.search(query) }
+                    .onSubmit {
+                        guard let link = GoogleRoute.link(in: query) else { return nav.search(query) }
+                        query = ""
+                        read(link)
+                    }
                 if !query.isEmpty {
                     Button {
                         query = ""
@@ -226,7 +235,7 @@ private struct StartPanel: View {
                     tile("Just ride", "speedometer") { if maps.graph == nil { showMaps = true } else { nav.rideFree() } }
                 }
                 HStack(spacing: 10) {
-                    tile("Import GPX", "square.and.arrow.down") { importing = true }
+                    tile("Import", "square.and.arrow.down") { choosing = true }
                     tile("Offline maps", maps.graph == nil ? "arrow.down.circle" : "checkmark.circle") { showMaps = true }
                 }
             }
@@ -242,6 +251,26 @@ private struct StartPanel: View {
             if abs(g.translation.height) > 25 { withAnimation(.snappy) { open = g.translation.height < 0 } }
         })
         .onChange(of: typing) { _, on in if on { open = true } }
+        .confirmationDialog("Import a route", isPresented: $choosing, titleVisibility: .visible) {
+            Button("GPX file") { importing = true }
+            Button("Copied Google Maps link") { read(UIPasteboard.general.string ?? "") }
+        } message: {
+            Text("In Google Maps: Share, then Copy. A link holds the places only, so KawaNav plans the way between them.")
+        }
+        .alert("Open the link at Google?", isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } }), presenting: link) { link in
+            Button("Open") {
+                mayOpen = true
+                nav.openGoogle(link)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("A short link does not say where it leads. KawaNav asks Google once for each link you import and sends nothing else.")
+        }
+    }
+
+    /// A short link is only opened at Google when the rider agreed to it.
+    private func read(_ text: String) {
+        if !mayOpen, let short = GoogleRoute.link(in: text), GoogleRoute.isShort(short) { link = short } else { nav.openGoogle(text) }
     }
 
     private func tile(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -325,6 +354,9 @@ struct RouteMenu: View {
                 nav.change(r)
             } label: { Label("Ride it the other way round", systemImage: "arrow.left.arrow.right") }
             ShareLink(item: RouteFile(route: route), preview: SharePreview(route.name)) { Label("Share as GPX", systemImage: "square.and.arrow.up") }
+            if let link = GoogleRoute.link(line: route.line.path) {
+                ShareLink(item: link) { Label("Share as Google Maps link", systemImage: "link") }
+            }
             if saved {
                 Button(role: .destructive) { deleting = true } label: { Label("Delete route", systemImage: "trash") }
             }
@@ -411,7 +443,7 @@ private struct PreviewPanel: View {
                     HStack(spacing: 10) {
                         if nav.trip?.varies == true {
                             Button { nav.anotherTrip() } label: {
-                                Label("Another one", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 36)
+                                Label(nav.trip?.end == nil ? "Another round trip" : "Another route", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 36)
                             }
                         }
                         Button { nav.saveShown() } label: {

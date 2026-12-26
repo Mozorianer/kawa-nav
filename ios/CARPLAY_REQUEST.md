@@ -41,7 +41,6 @@ KawaNav uses the CarPlay framework's navigation templates (`CPMapTemplate`, `CPN
 - Navigation alerts for sharp bends and road hazards (gravel, level crossings, falling rocks).
 - Petrol stations nearby as a stop on the way, offered when the vehicle reports low fuel.
 - Buttons for centring, zooming and panning the map.
-- A list with the vehicle values that matter for the trip: range, coolant temperature, battery, odometer.
 
 Everything needed for a ride can be done on the CarPlay screen. The iPhone is needed once, at first start,
 for the permissions and to agree to the use of Apple's map services.

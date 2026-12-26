@@ -50,6 +50,11 @@ public enum GoogleRoute {
         } else if let to = param(p.query, "daddr") {
             out.append(place(param(p.query, "saddr") ?? ""))
             out += to.components(separatedBy: " to:").map(place)
+            // where they are, one entry for each: what Google's app shares
+            let known = (param(p.query, "geocode") ?? "").components(separatedBy: ";")
+            if known.count == out.count {
+                for i in out.indices where !out[i].isPosition { out[i].at = geocode(known[i]) ?? out[i].at }
+            }
         } else if p.path.hasPrefix("maps/dir/") {
             out = read(String(p.path.dropFirst("maps/dir/".count)))
         }
@@ -128,6 +133,20 @@ public enum GoogleRoute {
         if pair.count == 2, let at = valid(Double(pair[0]), Double(pair[1])) { return Stop(at: at, name: "") }
         let mine = ["my location", "your location", "current location", "mein standort", "dein standort", "aktueller standort"]
         return Stop(name: mine.contains(t.lowercased()) ? "" : t)
+    }
+
+    /// Google's code for a place: latitude and longitude in millionths, each after its tag, then more.
+    private static func geocode(_ code: String) -> Coordinate? {
+        var s = code.trimmingCharacters(in: CharacterSet(charactersIn: "= ")).replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        s += String(repeating: "=", count: (4 - s.count % 4) % 4)
+        guard let data = Data(base64Encoded: s), data.count >= 10 else { return nil }
+        let b = [UInt8](data)
+        guard b[0] == 0x15, b[5] == 0x1d else { return nil }
+        func number(_ i: Int) -> Double {
+            Double(Int32(bitPattern: UInt32(b[i]) | UInt32(b[i + 1]) << 8 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 24)) / 1e6
+        }
+        return valid(number(1), number(6))
     }
 
     private static func valid(_ lat: Double?, _ lon: Double?) -> Coordinate? {

@@ -24,12 +24,13 @@ same frames in both apps' tests.
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
 | Routes from GPX files (Kurviger, Calimoto…), ridden exactly as they are (`GpxFile`, `LineRoute`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS, not ridden |
 | Round trips: start, length, winding or quick roads, direction, shape; places they have to pass; trips to a place with a detour of so many km (`RoundTrip`, `TripStops`) | `KawaNavCore`, `KawaNav/Nav` | new for iOS on the offline map or over Apple's directions, not ridden |
+| Google Maps links: a route's places read from a shared link, a route shared as one (`GoogleRoute`) | `KawaNavCore`, `KawaNav/Nav` | rules tested |
 | Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
 | Offline maps: a region from Geofabrik (OpenStreetMap PBF) loaded and turned into a road network on the phone (`MapImporter`, `RouteGraph`) | `KawaNavCore/Offline`, `KawaNav/Nav/OfflineMaps.swift` | ported from the Android app in a more compact form, tested with real regions |
 | Router on it: quick, winding, very winding, round trips, maneuvers with the dash's arrows (`Router`, `OfflineDirections`) | `KawaNavCore/Offline` | ported, not ridden |
 | What waits on the road (`RoadReport`) and when it is said (`RoadAlerts`): bends, gravel, level crossings, bumps, cattle grids, fords, animals, falling rocks, speed limits, petrol stations and the bike's range | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Road.swift` | bends as on Android, the rest new for iOS, not ridden |
 | Just ride: all that without a destination | `KawaNav/Nav/NavEngine+Road.swift` | ported in part, not ridden |
-| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations, the bike's range and values | `KawaNav/CarPlay` | runs in the CarPlay simulator, not tried on a CarPlay display |
+| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations | `KawaNav/CarPlay` | runs in the CarPlay simulator, not tried on a CarPlay display |
 
 Not ported: charts of the rides, the diary (refuels, battery, maintenance), settings on the
 bike, call and mail icons, and seven of the nine languages. Speed cameras are left out on purpose: using such a warning while riding is forbidden in Germany
@@ -91,7 +92,22 @@ your own. Bluetooth does not work in the simulator: the link to the bike needs a
 A navigation app on CarPlay needs the entitlement `com.apple.developer.carplay-maps`. Apple grants
 it on request (developer.apple.com/contact/carplay; texts for the form are in
 [CARPLAY_REQUEST.md](CARPLAY_REQUEST.md)); until then the app does not install on a phone
-with the entitlement in place. To run on a phone without it, remove the `entitlements` block from
+with the entitlement in place. Once Apple has assigned it to your account:
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers: create an App ID with a
+   bundle identifier of your own, enable the CarPlay navigation capability on it and save. Apple allows
+   no other CarPlay entitlement in the same app, so leave CarPlay audio and video off for this App ID.
+2. Create a provisioning profile for that App ID (an older one does not hold the entitlement).
+3. Put the bundle identifier and your team (`DEVELOPMENT_TEAM`) into `project.yml`, run
+   `xcodegen generate` and build with that profile.
+
+The unsigned IPA of the `ios-preview` release carries no entitlement: signed with a sideloading tool it
+runs on the phone, but not on CarPlay.
+
+By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The
+turns are handed over as `CPManeuver`, so that a car can show them in its instrument cluster too.
+
+ To run on a phone without it, remove the `entitlements` block from
 `project.yml`. The CarPlay simulator (Xcode → I/O → External Displays → CarPlay) works without
 Apple's approval.
 

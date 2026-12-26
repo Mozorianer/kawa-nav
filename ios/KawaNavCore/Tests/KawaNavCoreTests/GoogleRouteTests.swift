@@ -33,6 +33,11 @@ final class GoogleRouteTests: XCTestCase {
         XCTAssertEqual(text("https://consent.google.com/m?continue=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2F%3Fapi%3D1%26destination%3DVaduz&gl=DE"), "position | Vaduz")
     }
 
+    func testWhatGooglesAppShares() {
+        XCTAssertEqual(text("https://maps.google.com/?geocode=FWCwzgIdYPWQAA%3D%3D;FdDfygIdkGqRACkBAgM%3D;FaCIxQIdwHZq_w%3D%3D&daddr=Chur,+Schweiz+to:St.+Moritz,+Via+Maistra+12,+Schweiz&saddr=47.1,9.5&dirflg=d&g_st=iw"),
+                       "(47.1 9.5) | Chur, Schweiz(46.85 9.53) | St. Moritz, Via Maistra 12, Schweiz(46.5 -9.8)")
+    }
+
     func testOtherLinksAreNoRoutes() {
         for l in ["", "https://maps.app.goo.gl/abc", "https://www.google.com/maps/place/Vaduz/@47.14,9.52,17z/data=!3d47.14!4d9.52",
                   "https://example.com/maps/dir/47.1,9.5/47.2,9.6", "https://google.com.example.org/maps/dir/47.1,9.5/47.2,9.6",

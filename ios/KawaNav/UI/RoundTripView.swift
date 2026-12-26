@@ -33,7 +33,7 @@ struct RoundTripView: View {
             places = NavEngine.demoPlaces
             if form == "there" { places.stops.removeLast() }
         }
-        _places = State(initialValue: places)
+        _places = State(initialValue: nav.shared ?? places)
     }
 
     private var isRound: Bool { kind == .round }
@@ -105,6 +105,14 @@ struct RoundTripView: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .onReceive(nav.$located) { located = $0 }
+            .onAppear {
+                // a shared route: its places in their order, no detour but the rider's
+                guard nav.shared != nil else { return }
+                nav.shared = nil
+                kind = .there
+                keepOrder = true
+                extraKm = 0
+            }
             .tint(Theme.accentText)
             .navigationTitle("Plan a trip")
             .navigationBarTitleDisplayMode(.inline)

@@ -1,8 +1,14 @@
 {
   "versions": [
     {
-      "version": "1.6.1",
+      "version": "1.7.0",
       "changes": [
+        "Round trips can lead through places you choose: add up to ten via points and KawaNav rides past them all",
+        "A to B with a detour: set how many kilometres longer than the direct way the trip may be, for better roads",
+        "New: avoid cobblestones and rough roads",
+        "New: avoid speed bumps, fords, cattle grids and level crossings; download your offline maps again for it",
+        "Share a route from Google Maps to KawaNav and it opens with all its stops",
+        "Share a planned route as a Google Maps link",
         "A fresher look: rounder cards and buttons, calmer greys, and the tab you are on is marked in the bar at the bottom"
       ]
     },

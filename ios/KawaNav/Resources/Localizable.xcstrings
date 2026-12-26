@@ -361,16 +361,6 @@
         }
       }
     },
-    "Another one": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Runde"
-          }
-        }
-      }
-    },
     "Any": {
       "localizations": {
         "de": {
@@ -1141,16 +1131,6 @@
         }
       }
     },
-    "Import GPX": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPX importieren"
-          }
-        }
-      }
-    },
     "In %lld metres: %@": {
       "localizations": {
         "de": {
@@ -1297,16 +1277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Art der Tour"
-          }
-        }
-      }
-    },
-    "Last values, bike not connected": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letzte Werte, Motorrad nicht verbunden"
           }
         }
       }
@@ -3477,6 +3447,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "U/min"
+          }
+        }
+      }
+    },
+    "Another round trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Runde"
+          }
+        }
+      }
+    },
+    "Another route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Route"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren"
+          }
+        }
+      }
+    },
+    "Import a route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route importieren"
+          }
+        }
+      }
+    },
+    "GPX file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX-Datei"
+          }
+        }
+      }
+    },
+    "Copied Google Maps link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopierter Google-Maps-Link"
+          }
+        }
+      }
+    },
+    "In Google Maps: Share, then Copy. A link holds the places only, so KawaNav plans the way between them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Google Maps: Teilen, dann Kopieren. Ein Link enthält nur die Orte, den Weg dazwischen plant KawaNav."
+          }
+        }
+      }
+    },
+    "Open the link at Google?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link bei Google öffnen?"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
+    "A short link does not say where it leads. KawaNav asks Google once for each link you import and sends nothing else.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Kurzlink verrät nicht, wohin er führt. KawaNav fragt für jeden Link, den du importierst, einmal bei Google nach und sendet sonst nichts."
+          }
+        }
+      }
+    },
+    "Share as Google Maps link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Google-Maps-Link teilen"
+          }
+        }
+      }
+    },
+    "No Google Maps link found. In Google Maps: Share, then Copy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Google-Maps-Link gefunden. In Google Maps: Teilen, dann Kopieren."
+          }
+        }
+      }
+    },
+    "Google did not answer. Try again with a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google hat nicht geantwortet. Versuche es mit Verbindung noch einmal."
+          }
+        }
+      }
+    },
+    "This link holds no route and no place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Link enthält keine Route und keinen Ort."
+          }
+        }
+      }
+    },
+    "Not found: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefunden: %@"
+          }
+        }
+      }
+    },
+    "Point on the way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt auf dem Weg"
           }
         }
       }

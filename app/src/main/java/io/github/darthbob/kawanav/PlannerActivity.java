@@ -1917,7 +1917,7 @@ public class PlannerActivity extends KawaActivity {
                                 sharedFailed(null);
                                 return;
                             }
-                            found.add(point(new Places.Place(s.name, l.get(0).lat, l.get(0).lon)));
+                            found.add(point(new Places.Place(s.name.split(",")[0], l.get(0).lat, l.get(0).lon)));
                             findStops(stops, at + 1, found);
                         });
                     }
@@ -1931,7 +1931,7 @@ public class PlannerActivity extends KawaActivity {
                 });
                 return;
             }
-            found.add(s.isPosition() ? null : point(new Places.Place(s.name, s.at[0], s.at[1])));
+            found.add(s.isPosition() ? null : point(new Places.Place(s.name.split(",")[0], s.at[0], s.at[1])));
         }
         w.clear();
         w.start = found.get(0);
