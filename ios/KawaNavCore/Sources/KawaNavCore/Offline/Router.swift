@@ -36,6 +36,8 @@ public final class Router {
         /// Above 1: roads of the legs before cost so much more (a round trip should not ride a road twice).
         public var reusePenalty = 1.0
         public var leftHandTraffic = false
+        /// Seconds of dislike for edges with something in the way, nil: looked up when the profile avoids it.
+        var obstacles: [Int: Double]?
         /// How far from a road a point may be, metres.
         public var reach = 2000.0
 
@@ -74,6 +76,8 @@ public final class Router {
             snaps.append(s)
         }
         guard snaps.count > 1 else { throw Failure.noConnection }
+        var r = r
+        if r.obstacles == nil { r.obstacles = r.profile.avoidObstacles ? g.obstacles(around: r.points) : [:] }
         var legs: [Leg] = [], ridden = Set<Int>()
         for (a, b) in zip(snaps, snaps.dropFirst()) {
             // at a via point on in the direction of the arrival, rather than turning round
@@ -104,6 +108,7 @@ public final class Router {
             let dy = (Double(g.lat7(node)) - toLat) * mLat, dx = (Double(g.lon7(node)) - toLon) * mLon
             return (dx * dx + dy * dy).squareRoot() * perMetre
         }
+        let obstacles = r.obstacles ?? [:], clear = obstacles.isEmpty
         var costs: [Int32: Double] = [:] // per kind of road and metre
         func cost(_ edge: Int, _ f: RouteGraph.Flags, _ metres: Double) -> Double {
             let one: Double
@@ -112,6 +117,7 @@ public final class Router {
                 costs[f.raw] = one
             }
             return one * metres * (r.reusePenalty > 1 && ridden.contains(edge) ? r.reusePenalty : 1)
+                + (clear || metres <= 0 ? 0 : obstacles[edge] ?? 0)
         }
 
         var labels = Labels(), heap = Heap()

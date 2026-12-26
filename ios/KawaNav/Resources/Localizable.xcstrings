@@ -491,22 +491,22 @@
         }
       }
     },
-    "Avoid cobblestones": {
+    "Avoid cobblestones and rough roads": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopfsteinpflaster vermeiden"
+            "value": "Kopfsteinpflaster und holprige Straßen meiden"
           }
         }
       }
     },
-    "Avoid gravel": {
+    "Avoid gravel and bad tracks": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schotter meiden"
+            "value": "Schotter und schlechte Wege meiden"
           }
         }
       }
@@ -517,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autobahnen meiden"
+          }
+        }
+      }
+    },
+    "Avoid speed bumps, fords, level crossings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bodenschwellen, Furten und Bahnübergänge meiden"
           }
         }
       }
@@ -1067,16 +1077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schotter"
-          }
-        }
-      }
-    },
-    "Gravel can only be avoided where you have an offline map.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schotter lässt sich nur dort meiden, wo du eine Offline-Karte hast."
           }
         }
       }
@@ -2797,6 +2797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwischenziele"
+          }
+        }
+      }
+    },
+    "Surfaces and obstacles are only known where you have an offline map. They are avoided, not ruled out: where the way round is much longer, the route keeps them and KawaNav warns you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beläge und Hindernisse sind nur dort bekannt, wo du eine Offline-Karte hast. Sie werden gemieden, nicht ausgeschlossen: Wäre der Umweg viel länger, bleiben sie in der Route und KawaNav warnt dich davor."
           }
         }
       }

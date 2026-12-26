@@ -19,8 +19,8 @@ public enum RoundTrip {
         public var shape = Shape.auto
         /// Compass direction of the trip's far side, nil: any.
         public var heading: Double?
-        /// Known on the offline roads only.
-        public var avoidCobbles = false
+        /// As in `RouteProfile`; known on the offline roads only.
+        public var avoidRough = false, avoidObstacles = false
         /// Another seed, another trip.
         public var seed: UInt64 = 0
         public var leftHandTraffic = false

@@ -10,16 +10,19 @@ public struct RouteProfile: Equatable {
     public var avoidMotorways: Bool
     public var avoidTolls: Bool
     public var avoidUnpaved: Bool
-    /// Ridden only where the way round is much longer.
-    public var avoidCobbles: Bool
+    /// Cobblestones, metal grids, slabs, broken asphalt: ridden only where the way round is much longer.
+    public var avoidRough: Bool
+    /// Speed bumps, cattle grids, fords, level crossings, slippery roads (`RouteGraph.obstacles`).
+    public var avoidObstacles: Bool
 
     public init(_ kind: Kind, avoidMotorways: Bool = false, avoidTolls: Bool = false, avoidUnpaved: Bool = true,
-                avoidCobbles: Bool = false) {
+                avoidRough: Bool = false, avoidObstacles: Bool = false) {
         self.kind = kind
         self.avoidMotorways = avoidMotorways
         self.avoidTolls = avoidTolls
         self.avoidUnpaved = avoidUnpaved
-        self.avoidCobbles = avoidCobbles
+        self.avoidRough = avoidRough
+        self.avoidObstacles = avoidObstacles
     }
 
     /// km/h by road class without a speed limit; then the factors by bends and by surface.
@@ -53,7 +56,8 @@ public struct RouteProfile: Equatable {
             : RouteProfile.classFactor[p][cls] * RouteProfile.curvyFactor[p][f.curvy]
         x *= RouteProfile.surfaceFactor[p][f.surface]
         if avoidUnpaved && f.surface >= 2 { x *= 5 }
-        if avoidCobbles && f.hasCobbles { x *= 6 }
+        if avoidRough { x *= f.hasCobbles ? 6 : f.surface == 1 ? 3 : 1 }
+        if avoidObstacles { x *= f.hazard == Hazard.Kind.ford.rawValue ? 10 : f.hazard == Hazard.Kind.slippery.rawValue ? 3 : 1 }
         if avoidMotorways && f.isMotorway { x *= 30 }
         if avoidTolls && f.isToll { x *= 30 }
         if f.access == 1 { x *= 3 }

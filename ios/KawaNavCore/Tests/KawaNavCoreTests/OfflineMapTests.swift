@@ -325,13 +325,29 @@ final class OfflineMapTests: XCTestCase {
         let router = Router(try m.graph())
         for kind in RouteProfile.Kind.allCases {
             let r = { (avoid: Bool, to: Double) in
-                try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(to, 0)], profile: .init(kind, avoidCobbles: avoid))).length
+                try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(to, 0)], profile: .init(kind, avoidRough: avoid))).length
             }
             XCTAssertEqual(try r(true, 2900), 4490, accuracy: 20)
             XCTAssertEqual(try r(true, 3400), 4990, accuracy: 20)
         }
         let plain = try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(2900, 0)], profile: .init(.fastest)))
         XCTAssertEqual(plain.length, 2890, accuracy: 20)
+    }
+
+    func testBumpsAndSlabsAreRiddenRoundWhenAsked() throws {
+        for what in ["bump", "slabs"] {
+            var m = TestMap()
+            if what == "bump" { _ = m.node(1500, 0, ["traffic_calming": "hump"]) }
+            m.way([(0, 0), (1000, 0)])
+            m.way([(1000, 0), (1500, 0), (2000, 0)], name: "Short", what == "slabs" ? ["surface": "concrete:plates"] : [:])
+            m.way([(1000, 0), (1000, 150), (2000, 150), (2000, 0)], name: "Round it")
+            m.way([(2000, 0), (3000, 0)])
+            let router = Router(try m.graph())
+            for (on, metres) in [(false, 2890.0), (true, 3190)] {
+                let r = try router.route(.init(points: [TestMap.at(10, 0), TestMap.at(2900, 0)], profile: .init(.fastest, avoidRough: on, avoidObstacles: on)))
+                XCTAssertEqual(r.length, metres, accuracy: 20, what)
+            }
+        }
     }
 
     // MARK: what waits on the road

@@ -50,7 +50,7 @@ extension NavEngine {
         if let d = offline(a, b) {
             var r = Router.Request(points: [a, b], profile: asLine ? RouteProfile(.fastest, avoidUnpaved: false)
                                        : RouteProfile(style, avoidMotorways: avoidHighways, avoidTolls: avoidTolls, avoidUnpaved: avoidGravel,
-                                                      avoidCobbles: avoidCobbles))
+                                                      avoidRough: avoidRough, avoidObstacles: avoidObstacles))
             r.startCourse = course
             r.leftHandTraffic = leftHandTraffic
             r.reach = 400

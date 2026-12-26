@@ -40,15 +40,16 @@ struct SettingsView: View {
                     Toggle("Spoken directions", isOn: $nav.speak)
                     Toggle("Avoid motorways", isOn: $nav.avoidHighways)
                     Toggle("Avoid toll roads", isOn: $nav.avoidTolls)
-                    Toggle("Avoid gravel", isOn: $nav.avoidGravel)
-                    Toggle("Avoid cobblestones", isOn: $nav.avoidCobbles)
+                    Toggle("Avoid gravel and bad tracks", isOn: $nav.avoidGravel)
+                    Toggle("Avoid cobblestones and rough roads", isOn: $nav.avoidRough)
+                    Toggle("Avoid speed bumps, fords, level crossings", isOn: $nav.avoidObstacles)
                     if !nav.recents.isEmpty {
                         Button("Clear recent places", role: .destructive) { nav.forgetRecents() }
                     }
                 } header: {
                     Text("Navigation")
                 } footer: {
-                    Text("Gravel can only be avoided where you have an offline map.")
+                    Text("Surfaces and obstacles are only known where you have an offline map. They are avoided, not ruled out: where the way round is much longer, the route keeps them and KawaNav warns you.")
                 }
                 Section {
                     Picker("Announce bends", selection: $nav.warnBends) {

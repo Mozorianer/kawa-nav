@@ -120,8 +120,11 @@ final class NavEngine: NSObject, ObservableObject {
     @Published var avoidGravel = UserDefaults.standard.object(forKey: "avoidGravel") as? Bool ?? true {
         didSet { UserDefaults.standard.set(avoidGravel, forKey: "avoidGravel") }
     }
-    @Published var avoidCobbles = UserDefaults.standard.object(forKey: "avoidCobbles") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(avoidCobbles, forKey: "avoidCobbles") }
+    @Published var avoidRough = UserDefaults.standard.object(forKey: "avoidRough") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(avoidRough, forKey: "avoidRough") }
+    }
+    @Published var avoidObstacles = UserDefaults.standard.object(forKey: "avoidObstacles") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(avoidObstacles, forKey: "avoidObstacles") }
     }
     @Published var warnBends = RoadAlerts.Bends(rawValue: UserDefaults.standard.object(forKey: "warnBends") as? Int ?? 2) ?? .sharp {
         didSet { UserDefaults.standard.set(warnBends.rawValue, forKey: "warnBends") }

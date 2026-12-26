@@ -15,8 +15,15 @@ extension OfflineDirections {
                      progress: @escaping (Double) -> Void = { _ in }) throws -> LineRoute? {
         var profile = RouteProfile(r.roads == .winding ? .extraCurvy : r.roads == .mixed ? .curvy : .fastest)
         profile.avoidTolls = avoidTolls
-        profile.avoidCobbles = r.avoidCobbles
+        profile.avoidRough = r.avoidRough
+        profile.avoidObstacles = r.avoidObstacles
         profile.avoidMotorways = avoidMotorways || r.roads != .quick
+        // once for all the tries, for all the land a trip of this length can reach
+        let reach = r.end == nil ? r.lengthM / 4 : (r.extraM ?? 0) / 2, dLat = reach / 111_195, dLon = dLat / max(0.1, cos(r.start.latitude * .pi / 180))
+        let area = r.anchors.flatMap { a in
+            [-1.0, 1].map { Coordinate(latitude: a.latitude + $0 * dLat, longitude: a.longitude + $0 * dLon) }
+        }
+        let obstacles = r.avoidObstacles ? graph.obstacles(around: area) : [:]
         var wish: Double? = r.lengthM, direct: OfflineRoute?
         if !r.isPlain {
             // the direct way tells whether all places have a road, and how long the detour gets
@@ -24,6 +31,7 @@ extension OfflineDirections {
             quick.kind = .fastest
             var request = Router.Request(points: r.anchors, profile: quick)
             request.leftHandTraffic = r.leftHandTraffic
+            request.obstacles = obstacles
             do { direct = try Router(graph).route(request) } catch is Router.Failure { return nil }
             wish = r.wish(direct: direct?.length ?? 0)
         }
@@ -40,8 +48,8 @@ extension OfflineDirections {
             var one = r
             one.seed = r.seed &* 31 &+ UInt64(n)
             let router = Router(self.graph, cancelled: cancelled)
-            let found = r.isPlain ? (try? self.trip(one, profile, router, cancelled)).map { (route: $0, length: $0.length) }
-                : try? self.trip(through: r.anchors, one, wish, profile, router, cancelled)
+            let found = r.isPlain ? (try? self.trip(one, profile, router, obstacles, cancelled)).map { (route: $0, length: $0.length) }
+                : try? self.trip(through: r.anchors, one, wish, profile, router, obstacles, cancelled)
             let result = found.map { (route: $0.route, score: self.score($0.route, r, $0.length, wish)) }
             lock.withLock {
                 routes[n] = result
@@ -59,7 +67,7 @@ extension OfflineDirections {
     }
 
     private func trip(_ r: RoundTrip.Request, _ profile: RouteProfile, _ router: Router,
-                      _ cancelled: () -> Bool) throws -> OfflineRoute? {
+                      _ obstacles: [Int: Double], _ cancelled: () -> Bool) throws -> OfflineRoute? {
         var random = RoundTrip.Random(state: r.seed &* 7919 &+ 17)
         let heading = r.heading.map { $0 + random.within(20) } ?? random.within(180)
         let jitter = (0..<RoundTrip.corners(r)).map { _ in (angle: random.within(10), radius: 1 + random.within(0.12)) }
@@ -68,7 +76,7 @@ extension OfflineDirections {
             if cancelled() { throw CancellationError() }
             let corners = RoundTrip.layOut(r.start, perimeter: r.lengthM / factor, heading: heading, jitter: jitter)
             let stops = corners.compactMap { onRoad($0, profile, router) }
-            guard !stops.isEmpty, let route = try withoutStubs(([r.start] + stops + [r.start]).map { .init(at: $0, fixed: false) }, profile, router, r) else {
+            guard !stops.isEmpty, let route = try withoutStubs(([r.start] + stops + [r.start]).map { .init(at: $0, fixed: false) }, profile, router, obstacles, r) else {
                 factor *= 1.25 // a smaller shape may reach roads
                 continue
             }
@@ -83,7 +91,7 @@ extension OfflineDirections {
     /// Through the places, longer by corners beside the way where the wish asks for it; with the length it has
     /// once the ways out and back to such corners are cut away.
     private func trip(through anchors: [Coordinate], _ r: RoundTrip.Request, _ wish: Double?, _ profile: RouteProfile, _ router: Router,
-                      _ cancelled: () -> Bool) throws -> (route: OfflineRoute, length: Double)? {
+                      _ obstacles: [Int: Double], _ cancelled: () -> Bool) throws -> (route: OfflineRoute, length: Double)? {
         var profile = profile, best: (route: OfflineRoute, length: Double)?
         let random = RoundTrip.Random(state: r.seed &* 7919 &+ 17)
         var aim = RoundTrip.Aim(least: RoundTrip.straight(anchors), wish: wish ?? 0)
@@ -94,7 +102,7 @@ extension OfflineDirections {
             }
             let corners = stops.contains { !$0.fixed }
             let milder = RouteProfile.Kind(rawValue: profile.kind.rawValue - 1)
-            guard let route = try withoutStubs(stops, profile, router, r) else {
+            guard let route = try withoutStubs(stops, profile, router, obstacles, r) else {
                 // too far for the search on winding roads, or a corner without a way
                 if corners { aim.nearer() } else if let milder { profile.kind = milder } else { break }
                 continue
@@ -119,7 +127,7 @@ extension OfflineDirections {
         let plain = { (f: RouteGraph.Flags) in
             RouteProfile.usable(f) && !f.isMotorway && !f.isLink && f.roadClass != RouteGraph.residential
                 && f.roadClass != RouteGraph.livingStreet && !f.isUrban && f.surface < 2 && f.access == 0
-                && !(profile.avoidCobbles && f.hasCobbles)
+                && !(profile.avoidRough && (f.hasCobbles || f.surface == 1))
         }
         if profile.kind != .fastest {
             for level in [2, 1] {
@@ -130,10 +138,12 @@ extension OfflineDirections {
     }
 
     /// Where the route rides out to a stop and back on the same road, the stop moves to where the two part.
-    private func withoutStubs(_ stops: [RoundTrip.Stop], _ profile: RouteProfile, _ router: Router, _ r: RoundTrip.Request) throws -> OfflineRoute? {
+    private func withoutStubs(_ stops: [RoundTrip.Stop], _ profile: RouteProfile, _ router: Router,
+                              _ obstacles: [Int: Double], _ r: RoundTrip.Request) throws -> OfflineRoute? {
         var stops = stops, route: OfflineRoute?
         for _ in 0..<3 {
             var request = Router.Request(points: stops.map(\.at), profile: profile)
+            request.obstacles = obstacles
             request.reusePenalty = OfflineDirections.reuse
             request.leftHandTraffic = r.leftHandTraffic
             do { route = try router.route(request) } catch is Router.Failure { return route }
@@ -162,18 +172,18 @@ extension OfflineDirections {
 
     /// Bends, the wished length, no road twice, no gravel.
     private func score(_ route: OfflineRoute, _ r: RoundTrip.Request, _ length: Double, _ wish: Double?) -> Double {
-        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, cobbles = 0.0, urban = 0.0
+        var seen = Set<Int>(), again = 0.0, unpaved = 0.0, rough = 0.0, urban = 0.0
         for s in route.states {
             let e = s >> 1, len = graph.length(e), f = graph.flags(e)
             if !seen.insert(e).inserted { again += len }
             if f.surface >= 2 { unpaved += len }
-            if r.avoidCobbles && f.hasCobbles { cobbles += len }
+            if r.avoidRough && (f.hasCobbles || f.surface == 1) { rough += len }
             if f.isUrban { urban += len }
         }
         let total = max(1, route.length)
         let weight = r.roads == .winding ? 1.0 : r.roads == .mixed ? 0.5 : 0
         let bends = (route.byLevel[1] * 0.4 + route.byLevel[2] * 0.8 + route.byLevel[3]) / total
-        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * (unpaved + cobbles) / total
+        return weight * bends - 0.5 * urban / total - 1.5 * again / total - 4 * (unpaved + rough) / total
             - 5 * r.excess(length, wish: wish)
     }
 }
