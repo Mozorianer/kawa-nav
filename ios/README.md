@@ -46,7 +46,7 @@ bike, call and mail icons, and seven of the nine languages. Speed cameras are le
   sentences from real routes); where it names no maneuver, the change of course decides. Each sentence
   belongs to the end of its step's path.
 - **Another navigation app's arrows.** The same goes for Kurviger and the like. Their routes can be
-  opened as a GPX file instead (share → KawaNav, or Navigation → Import GPX). Apple's directions are
+  opened as a GPX file instead (share → KawaNav, or Navigation → Import → GPX file). Apple's directions are
   asked piece by piece for the turns on that line and count only where Apple would ride the same road;
   elsewhere the line's abrupt bends give the arrows. With its turns known, the route needs no network.
 - **Winding roads from the service.** Apple's directions have no such option. Without an offline map a round
