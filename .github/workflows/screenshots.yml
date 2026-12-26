@@ -110,6 +110,8 @@ jobs:
             if adb shell "ls -R /data/data/$id" | grep -q obstacles.bin; then break; fi
           done
           sleep 10
+          adb shell "cat \$(find /data/data/$id /sdcard/Android/data/$id -name '*.log*') | grep -i offline" || true
+          adb shell logcat -d -b crash | tail -n 30
           for theme in dark light; do
             adb shell cmd uimode night "$([ $theme = dark ] && echo yes || echo no)"
             for screen in Main Bike Rides Settings Fuel Maintenance; do
