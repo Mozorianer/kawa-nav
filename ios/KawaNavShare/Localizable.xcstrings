@@ -1,0 +1,56 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Handed to KawaNav": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An KawaNav übergeben"
+          }
+        }
+      }
+    },
+    "KawaNav takes places and routes shared from Google Maps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KawaNav nimmt Orte und Routen an, die du in Google Maps teilst."
+          }
+        }
+      }
+    },
+    "No Google Maps link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Google-Maps-Link"
+          }
+        }
+      }
+    },
+    "Open KawaNav: your route or place is waiting there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne KawaNav: Deine Route oder dein Ort wartet dort."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

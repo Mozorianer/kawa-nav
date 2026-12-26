@@ -10,12 +10,12 @@
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- the app's own settings -->
+		<!-- the app's own settings, and the link its share extension hands over -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
-			<array><string>CA92.1</string></array>
+			<array><string>CA92.1</string><string>1C8F.1</string></array>
 		</dict>
 		<!-- room for an offline map before it is loaded -->
 		<dict>

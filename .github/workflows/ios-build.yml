@@ -69,6 +69,8 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO
           mkdir -p ipa/Payload
           cp -R build-device/Build/Products/Release-iphoneos/KawaNav.app ipa/Payload/
+          # sideloading tools stumble over extensions: each needs an App ID and the common group
+          rm -rf ipa/Payload/KawaNav.app/PlugIns
           (cd ipa && zip -qry ../KawaNav-unsigned.ipa Payload)
           ls -la KawaNav-unsigned.ipa
 

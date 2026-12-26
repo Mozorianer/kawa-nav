@@ -251,6 +251,11 @@ private struct StartPanel: View {
             if abs(g.translation.height) > 25 { withAnimation(.snappy) { open = g.translation.height < 0 } }
         })
         .onChange(of: typing) { _, on in if on { open = true } }
+        .onReceive(nav.$sharedLink.compactMap { $0 }.receive(on: DispatchQueue.main)) { link in
+            guard nav.sharedLink != nil else { return }
+            nav.sharedLink = nil
+            read(link)
+        }
         .confirmationDialog("Import a route", isPresented: $choosing, titleVisibility: .visible) {
             Button("GPX file") { importing = true }
             Button("Copied Google Maps link") { read(UIPasteboard.general.string ?? "") }

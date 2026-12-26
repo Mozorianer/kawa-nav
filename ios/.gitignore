@@ -2,6 +2,8 @@
 *.xcodeproj/
 KawaNav/Info.plist
 KawaNav/KawaNav.entitlements
+KawaNavShare/Info.plist
+KawaNavShare/KawaNavShare.entitlements
 # Swift package and Xcode build output
 .build/
 .swiftpm/

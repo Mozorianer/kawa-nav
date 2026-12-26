@@ -65,6 +65,7 @@ struct RootView: View {
     /// `-tab 2` opens on that tab (the screenshots in CI use it).
     @State private var tab = UserDefaults.standard.integer(forKey: "tab")
     @EnvironmentObject private var nav: NavEngine
+    @Environment(\.scenePhase) private var scene
 
     var body: some View {
         TabView(selection: $tab) {
@@ -88,6 +89,12 @@ struct RootView: View {
         .onOpenURL { url in
             tab = 2
             nav.importGpx(url)
+        }
+        // a link shared to KawaNav since the app was last in front
+        .onChange(of: scene, initial: true) { _, now in
+            guard now == .active, let link = SharedLink.take() else { return }
+            tab = 2
+            nav.sharedLink = link
         }
     }
 }

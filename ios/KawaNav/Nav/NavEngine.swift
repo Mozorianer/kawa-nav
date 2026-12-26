@@ -85,6 +85,8 @@ final class NavEngine: NSObject, ObservableObject {
     var lastPlaces = TripPlaces()
     /// The places of a shared route, for the trip form to open with.
     @Published var shared: TripPlaces?
+    /// A link from the share extension; it waits until there is no ride under way.
+    @Published var sharedLink: String?
     /// The saved routes, the newest first.
     @Published private(set) var routes: [SavedRoute] = []
     @Published var progress: RouteGuide.Progress?
