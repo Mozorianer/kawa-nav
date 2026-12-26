@@ -1,0 +1,37 @@
+name: App Store texts
+
+# Puts the texts of ios/store into App Store Connect, where they are still empty. Submits nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['ios/store/**', '.github/scripts/asc*.py', '.github/workflows/ios-store.yml']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Also replace what is written there already
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-texts
+
+jobs:
+  texts:
+    name: Fill in
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      FORCE: ${{ inputs.force && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/asc-store.py check
+      - run: if [ -n "$KEY_ID" ]; then python3 .github/scripts/asc-store.py; fi

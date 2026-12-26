@@ -5,7 +5,7 @@ name: TestFlight
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios-testflight.yml']
+    paths: ['ios/**', '!ios/store/**', '!ios/**.md', '.github/workflows/ios-testflight.yml']
   workflow_dispatch:
     inputs:
       runner:

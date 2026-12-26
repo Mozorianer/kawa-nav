@@ -1,0 +1,97 @@
+"""Puts the store texts of ios/store into the app's page in App Store Connect.
+
+Only what is empty there is filled in, so that nothing written there by hand is lost; FORCE=yes replaces it.
+Nothing is submitted, and a version Apple has approved waits for a person to release it. Needs what asc.py
+needs, and BUNDLE_ID.
+"""
+import json
+import os
+import pathlib
+import sys
+import urllib.parse
+
+from asc import ask
+
+STORE = pathlib.Path("ios/store")
+FORCE = os.environ.get("FORCE") == "yes"
+EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
+failed = False
+
+
+def write(path, method, data):
+    global failed
+    answer = ask(path, method, data)
+    failed |= answer is None
+    return answer
+
+
+def state(x):
+    a = x["attributes"]
+    return a.get("state") or a.get("appVersionState") or a.get("appStoreState")
+
+
+def fill(kind, parent, parent_kind, children, wanted, always=None):
+    """The localizations `children` of `parent`: `wanted` by locale, a new one with `always` too."""
+    here = {x["attributes"]["locale"]: x for x in ask(f"{parent_kind}/{parent['id']}/{children}?limit=50")["data"]}
+    for locale, texts in wanted.items():
+        old = here.get(locale)
+        if old is None:
+            write(kind, "POST", {"type": kind, "attributes": {"locale": locale, **(always or {}), **texts},
+                                 "relationships": {parent_kind[:-1]: {"data": {"type": parent_kind, "id": parent["id"]}}}})
+            print(f"{kind} {locale}: new")
+            continue
+        new = {k: v for k, v in texts.items() if v != old["attributes"].get(k) and (FORCE or not old["attributes"].get(k))}
+        kept = [k for k, v in texts.items() if old["attributes"].get(k) not in (None, "", v) and k not in new]
+        if new:
+            write(f"{kind}/{old['id']}", "PATCH", {"type": kind, "id": old["id"], "attributes": new})
+        print(f"{kind} {locale}: filled in {', '.join(new) or 'nothing'}" + (f"; left as it is: {', '.join(kept)}" if kept else ""))
+
+
+settings = json.loads((STORE / "store.json").read_text())
+texts = {d.name: {f.stem: f.read_text().strip() for f in sorted(d.glob("*.txt"))} for d in sorted(STORE.iterdir()) if d.is_dir()}
+limits = {"subtitle": 30, "keywords": 100, "promotionalText": 170, "description": 4000}
+for locale, t in texts.items():
+    for k, most in limits.items():
+        if len(t[k]) > most:
+            sys.exit(f"::error::{locale}/{k}: {len(t[k])} characters, Apple takes {most}")
+if "check" in sys.argv:
+    sys.exit("the texts are fine" and 0)
+
+found = ask("apps?limit=1&filter[bundleId]=" + urllib.parse.quote(os.environ["BUNDLE_ID"]))
+if not found or not found["data"]:
+    sys.exit("::error::no such app in App Store Connect")
+app = found["data"][0]
+print("App:", app["attributes"]["name"], "- main language", app["attributes"]["primaryLocale"])
+
+info = next((x for x in ask(f"apps/{app['id']}/appInfos")["data"] if state(x) in EDITABLE), None)
+if info:
+    fill("appInfoLocalizations", info, "appInfos", "appInfoLocalizations",
+         {l: {"subtitle": t["subtitle"], "privacyPolicyUrl": settings["privacyPolicyUrl"][l]} for l, t in texts.items()},
+         {"name": app["attributes"]["name"]})
+    write(f"appInfos/{info['id']}", "PATCH", {"type": "appInfos", "id": info["id"], "relationships": {
+        k: {"data": {"type": "appCategories", "id": settings[k]}} for k in ("primaryCategory", "secondaryCategory")}})
+    age = ask(f"appInfos/{info['id']}/ageRatingDeclaration")
+    if age and age.get("data"):
+        print("Age rating, not answered yet:", ", ".join(k for k, v in age["data"]["attributes"].items() if v is None) or "nothing")
+
+versions = ask(f"apps/{app['id']}/appStoreVersions?limit=10&filter[platform]=IOS")["data"]
+version = next((x for x in versions if state(x) in EDITABLE), None)
+if version is None and not versions:
+    version = write("appStoreVersions", "POST", {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": settings["version"]},
+                                                 "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}})["data"]
+if version:
+    # released by hand only
+    write(f"appStoreVersions/{version['id']}", "PATCH", {"type": "appStoreVersions", "id": version["id"],
+          "attributes": {"versionString": settings["version"], "releaseType": "MANUAL"}})
+    fill("appStoreVersionLocalizations", version, "appStoreVersions", "appStoreVersionLocalizations",
+         {l: {"description": t["description"], "keywords": t["keywords"], "promotionalText": t["promotionalText"],
+              "supportUrl": settings["supportUrl"]} for l, t in texts.items()})
+    print("Version", settings["version"], "- state", state(version))
+
+for b in ask(f"builds?limit=5&sort=-uploadedDate&filter[app]={app['id']}")["data"]:
+    print("Build", b["attributes"]["version"], b["attributes"]["processingState"])
+for g in ask(f"apps/{app['id']}/betaGroups?limit=20")["data"]:
+    print("TestFlight group:", "internal" if g["attributes"].get("isInternalGroup") else "external",
+          "- all builds" if g["attributes"].get("hasAccessToAllBuilds") else "- builds chosen by hand")
+print("In-app purchases:", len((ask(f"apps/{app['id']}/inAppPurchasesV2?limit=50") or {"data": []})["data"]))
+sys.exit(1 if failed else 0)

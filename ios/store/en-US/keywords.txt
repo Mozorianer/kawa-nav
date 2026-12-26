@@ -1,0 +1,1 @@
+motorcycle,navigation,curvy,twisty,round trip,route,gpx,offline,map,biker,ride log,carplay

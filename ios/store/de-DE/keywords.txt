@@ -1,0 +1,1 @@
+motorrad,navi,kurven,rundkurs,tour,route,gpx,offline,karte,biker,fahrtenbuch,tacho,carplay

@@ -1,0 +1,10 @@
+{
+  "version": "0.2.0",
+  "primaryCategory": "NAVIGATION",
+  "secondaryCategory": "TRAVEL",
+  "supportUrl": "https://github.com/Mozorianer/kawa-nav",
+  "privacyPolicyUrl": {
+    "de-DE": "https://github.com/Mozorianer/kawa-nav/blob/main/ios/PRIVACY.md#deutsch",
+    "en-US": "https://github.com/Mozorianer/kawa-nav/blob/main/ios/PRIVACY.md"
+  }
+}

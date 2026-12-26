@@ -4,9 +4,9 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
+    paths: ['ios/**', '!ios/store/**', '!ios/**.md', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
+    paths: ['ios/**', '!ios/store/**', '!ios/**.md', '.github/workflows/ios.yml', '.github/workflows/ios-build.yml']
   workflow_dispatch:
 
 # Reads the repository; a push to main also writes the screenshots to their own branch.

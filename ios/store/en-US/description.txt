@@ -1,0 +1,31 @@
+KawaNav is navigation for motorcyclists: winding roads instead of the quickest ones, round trips to your wishes, and a display that stays readable on the bike.
+
+PLAN YOUR RIDE
+• Round trips by start, length, direction and up to ten places on the way
+• Trips to a destination, longer than the direct way by as much as you like
+• Quick, mixed or winding roads
+• Avoid gravel, cobblestones, rough roads, speed bumps, fords and level crossings (with an offline map)
+• Change routes on the map, turn them round, rename and save them
+
+BRING YOUR ROUTES
+• Open GPX files from other planners and ride them exactly as they are
+• Share places and routes from Google Maps; KawaNav plans the way between them
+
+ON THE ROAD
+• A large display for the next turn, and spoken directions
+• Warnings of sharp bends, sooner when you come too fast
+• Hazards ahead, as far as OpenStreetMap knows them
+• Petrol stations nearby
+• "Just ride": bends and hazards ahead without a destination
+• Navigation on CarPlay
+
+OFFLINE MAPS
+Load countries or states onto your iPhone. Routes are then worked out on the phone, without a network too.
+
+CONNECTED TO THE BIKE
+On compatible Kawasaki models with a TFT dash KawaNav shows the next turn on the dash over Bluetooth and reads values such as fuel level and odometer. If you like, rides are recorded by themselves. Navigation works without a connected motorcycle too.
+
+PRIVACY
+You need no account. Your rides and the bike's data stay on the iPhone. Searches, and routes without an offline map, go through Apple, but only after you agree.
+
+KawaNav is an independent project, not affiliated with Kawasaki. It is a riding aid, not a safety system: ride by what you see on the road. Map data © OpenStreetMap contributors. Free software under the GNU GPL v3.

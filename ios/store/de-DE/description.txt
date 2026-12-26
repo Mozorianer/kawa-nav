@@ -1,0 +1,31 @@
+KawaNav ist eine Navigation für Motorradfahrer: kurvige Strecken statt der schnellsten, Rundkurse nach Wunsch und eine Anzeige, die auf dem Motorrad lesbar bleibt.
+
+TOUREN PLANEN
+• Rundkurse mit Startpunkt, Länge, Himmelsrichtung und bis zu zehn Zwischenzielen
+• Touren zu einem Ziel, auf Wunsch um eine gewählte Strecke länger als der direkte Weg
+• Schnell, gemischt oder kurvig
+• Schotter, Kopfsteinpflaster, schlechte Straßen, Bremsschwellen, Furten und Bahnübergänge meiden (mit Offline-Karte)
+• Routen auf der Karte ändern, umkehren, umbenennen und speichern
+
+ROUTEN MITBRINGEN
+• GPX-Dateien aus anderen Tourenplanern öffnen und genau so nachfahren
+• Orte und Routen aus Google Maps teilen; den Weg dazwischen plant KawaNav
+
+UNTERWEGS
+• Große Anzeige für den nächsten Abbieger, dazu Sprachansagen
+• Warnung vor engen Kurven, früher, wenn du zu schnell bist
+• Hinweise auf Gefahrenstellen, soweit sie in OpenStreetMap eingetragen sind
+• Tankstellen in der Nähe
+• „Einfach fahren“: Kurven und Gefahren voraus, ohne Ziel
+• Navigation auf CarPlay
+
+OFFLINE-KARTEN
+Lade Länder oder Bundesländer auf das iPhone. Routen werden dann auf dem Gerät berechnet, auch ohne Netz.
+
+MIT DEM MOTORRAD VERBUNDEN
+Bei kompatiblen Kawasaki-Modellen mit TFT-Display zeigt KawaNav den nächsten Abbieger über Bluetooth im Cockpit und liest Werte wie Tankstand und Kilometerstand. Fahrten zeichnet die App auf Wunsch von selbst auf. Die Navigation funktioniert auch ohne verbundenes Motorrad.
+
+DATENSCHUTZ
+Du brauchst kein Konto. Fahrten und Motorraddaten bleiben auf dem iPhone. Suchen und Routen ohne Offline-Karte laufen über Apple, aber erst nach deiner Zustimmung.
+
+KawaNav ist ein unabhängiges Projekt und steht in keiner Verbindung zu Kawasaki. Eine Fahrhilfe, kein Sicherheitssystem: Fahre nach dem, was du auf der Straße siehst. Kartendaten © OpenStreetMap-Mitwirkende. Freie Software unter der GNU GPL v3.
