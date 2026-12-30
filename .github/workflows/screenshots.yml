@@ -161,16 +161,18 @@ jobs:
               && adb exec-out screencap -p > "screenshots/search-$theme.png"
             adb shell input keyevent BACK
             adb shell input keyevent BACK
-            # riding: down the main road, one position a second
+            # riding: north to Bendern, one position a second (the emulator only knows the course north), to
+            # where the limit falls from 80 to 50
+            adb emu geo fix 9.50115 47.2020
             adb shell am force-stop $id
-            adb shell am start -W -n "$id/.PlannerActivity" --es shared "https://www.google.com/maps/dir/47.1385,9.5215/47.067,9.503"
+            adb shell am start -W -n "$id/.PlannerActivity" --es shared "https://www.google.com/maps/dir/47.2020,9.50115/47.2130,9.5230"
             sleep 12
             # the button is further down the panel
             adb shell input swipe 540 1900 540 900 300
             sleep 2
             if tap 'text="Start navigation"'; then
               for i in $(seq 0 24); do
-                adb emu geo fix "$(awk "BEGIN{print 9.5215+$i*0.00002}")" "$(awk "BEGIN{print 47.1385-$i*0.00013}")" 0 8 27 > /dev/null
+                adb emu geo fix "$(awk "BEGIN{printf \"%.6f\", 9.50115+$i*0.0000245}")" "$(awk "BEGIN{printf \"%.6f\", 47.2020+$i*0.000125}")" 0 8 27 > /dev/null
                 sleep 1
               done
               answer
