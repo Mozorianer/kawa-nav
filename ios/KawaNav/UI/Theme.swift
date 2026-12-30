@@ -103,7 +103,7 @@ enum TurnArt {
     }
 
     private static func side(_ t: Int) -> CGFloat {
-        t % 2 == 1 ? -1 : 1 // odd ids go left, even ones right
+        KawaProtocol.turnGoesLeft(t) ? -1 : 1
     }
 
     private static func draw(_ c: CGContext, _ t: Int, _ color: UIColor) {

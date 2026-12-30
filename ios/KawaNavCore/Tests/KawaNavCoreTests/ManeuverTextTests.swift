@@ -202,4 +202,11 @@ final class ManeuverTextTests: XCTestCase {
         XCTAssertEqual(p.leanLeftDeg, 20)
         XCTAssertEqual(p.leanRightDeg, 31)
     }
+
+    /// The arrow goes to the side the dash's turn id names.
+    func testArrowSides() {
+        for (id, name) in KawaProtocol.turnNames.enumerated().prefix(18) where name.lowercased().hasSuffix("left") || name.lowercased().hasSuffix("right") {
+            XCTAssertEqual(KawaProtocol.turnGoesLeft(id), name.lowercased().hasSuffix("left"), name)
+        }
+    }
 }

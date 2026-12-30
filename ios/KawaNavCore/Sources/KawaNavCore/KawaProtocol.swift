@@ -56,6 +56,9 @@ public enum KawaProtocol {
     ] + (1...12).map { "Rbt CW exit \($0)" } + (1...12).map { "Rbt CCW exit \($0)" }
       + ["Departure", "Destination"] + (1...12).map { "Waypoint \($0)" }
 
+    /// The side a turn id (1 to 17) goes to: odd ids left up to the fork, even ones after 11, its middle (12 ramp left).
+    public static func turnGoesLeft(_ id: Int) -> Bool { (id % 2 == 1) == (id < 11) }
+
     /// Turn-by-turn "NaviControlPoint" frame, 35 bytes.
     public static func naviFrame(flag: Int, turn: Int, unit: Int, distance: Int) -> [UInt8] {
         let d = max(0, min(maxDistance, distance))
