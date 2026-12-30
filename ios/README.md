@@ -18,7 +18,7 @@ same frames in both apps' tests.
 | What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation, bends |
 | Route → arrows, position → distance (`RouteGuide`) | `KawaNavCore` | new for iOS |
 | Bluetooth link, waits for the ignition, also in the background | `KawaNav/Bike` | written, untested |
-| Navigation on the offline map or with Apple Maps' directions, spoken, new route when you leave it, a stop for petrol on the way | `KawaNav/Nav` | runs in the simulator, not ridden |
+| Navigation on the offline map or with Apple Maps' directions, spoken with the best voice on the iPhone or one you choose, new route when you leave it, a stop for petrol on the way | `KawaNav/Nav` | runs in the simulator, not ridden |
 | Rides recorded by themselves: start, fuel stop, end, dropped link (`AutoRide`), list, track, GPX | `KawaNavCore`, `KawaNav/Rides` | new for iOS, rules tested, not ridden |
 | Home, Bike, Navigation, Rides, Settings (English, German) | `KawaNav/UI` | runs in the simulator |
 | Track display: engine speed with shift light, gear, speed, lean, highest values | `KawaNav/UI/TrackView.swift` | new for iOS, runs in the simulator |
@@ -28,7 +28,7 @@ same frames in both apps' tests.
 | Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
 | Offline maps: a region from Geofabrik (OpenStreetMap PBF) loaded and turned into a road network on the phone (`MapImporter`, `RouteGraph`) | `KawaNavCore/Offline`, `KawaNav/Nav/OfflineMaps.swift` | ported from the Android app in a more compact form, tested with real regions |
 | Router on it: quick, winding, very winding, round trips, maneuvers with the dash's arrows (`Router`, `OfflineDirections`) | `KawaNavCore/Offline` | ported, not ridden |
-| KawaNav's own map, drawn on the phone from the offline maps: black and green (or light), winding roads green, unpaved ones dashed, the rider a motorcycle (`MapSheet`, `MapPainter`) | `KawaNavCore/Offline`, `KawaNav/Map` | new for iOS |
+| KawaNav's own map, drawn on the phone from the offline maps: black and green (or light), winding roads green, unpaved ones dashed, the rider a dot (`MapSheet`, `MapPainter`) | `KawaNavCore/Offline`, `KawaNav/Map` | new for iOS |
 | Search without a network: towns, streets, passes, petrol, food, workshops…, for the start, stops and destination; a point held on the map; the way home (`MapSearch`) | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Search.swift` | new for iOS, tested with real regions; no house numbers |
 | Speed, its limit and the next one in time to ease off (`LimitAhead`), on the phone and on CarPlay | `KawaNavCore/Offline/RoadReport.swift` | rule tested, not ridden |
 | What waits on the road (`RoadReport`) and when it is said (`RoadAlerts`): bends, gravel, level crossings, bumps, cattle grids, fords, animals, falling rocks, speed limits, petrol stations and the bike's range | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Road.swift` | bends as on Android, the rest new for iOS, not ridden |

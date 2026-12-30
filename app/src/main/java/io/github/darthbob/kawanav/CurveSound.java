@@ -9,6 +9,7 @@ import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 
 import java.util.Locale;
 
@@ -64,6 +65,7 @@ final class CurveSound {
         if (tts.setLanguage(lang) < TextToSpeech.LANG_AVAILABLE) {
             Logger.log("Curve voice: no " + lang.getDisplayLanguage(Locale.ENGLISH) + " voice installed, using the phone's default");
         }
+        takeBestVoice(lang);
         tts.setAudioAttributes(ATTRIBUTES);
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override
@@ -82,6 +84,29 @@ final class CurveSound {
         ready = true;
         if (pending != null && System.currentTimeMillis() - pendingAt <= PENDING_MAX_MS) speak(pending, true);
         pending = null;
+    }
+
+    /**
+     * The most natural voice on the phone: the one chosen in Android's settings unless a better one of the
+     * same language is there. Never one that sends the text to a server.
+     */
+    private void takeBestVoice(Locale lang) {
+        try {
+            Voice now = tts.getVoice(), best = now == null || now.isNetworkConnectionRequired() ? null : now;
+            java.util.Set<Voice> all = tts.getVoices();
+            if (all == null) return;
+            String country = Locale.getDefault().getCountry();
+            for (Voice v : all) {
+                if (v.isNetworkConnectionRequired() || !v.getLocale().getLanguage().equals(lang.getLanguage())
+                        || v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (best == null || v.getQuality() > best.getQuality()
+                        || best != now && v.getQuality() == best.getQuality() && v.getLocale().getCountry().equals(country)
+                        && !best.getLocale().getCountry().equals(country)) best = v;
+            }
+            if (best != null && best != now) tts.setVoice(best);
+        } catch (RuntimeException e) {
+            Logger.log("Curve voice: the engine does not list its voices: " + e); // some engines throw here
+        }
     }
 
     /** Says it now, cutting off a phrase still being said. */

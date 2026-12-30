@@ -38,6 +38,9 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <intent>
+            <action android:name="com.android.settings.TTS_SETTINGS" />
+        </intent>
     </queries>
 
     <!-- backup: only rides, settings and the bike's last values, see res/xml/data_extraction_rules.xml.

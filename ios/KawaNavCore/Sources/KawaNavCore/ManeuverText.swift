@@ -46,6 +46,14 @@ public enum ManeuverText {
         return nil
     }
 
+    /// "stay on", "um auf der B 11 zu bleiben".
+    static let stay: Set<String> = ["stay", "remain", "bleiben", "rimanere", "rester", "permanecer", "blijven", "pozostać", "stanna"]
+
+    /// The service's sentence only says that the road goes on: straight, or round a slight bend of itself.
+    static func isNothingToDo(_ sentence: String, turn: Int, angle: Double) -> Bool {
+        turn == 0 || (turn <= 10 && abs(angle) < 40 && words(sentence).contains(where: stay.contains))
+    }
+
     static func words(_ sentence: String) -> [String] {
         sentence.lowercased().split { !($0.isLetter || $0.isNumber || $0 == "-") }.map(String.init)
     }

@@ -167,7 +167,9 @@ German, Italian, French, Spanish, Dutch, Portuguese, Polish and Swedish**. They 
 language when KawaNav has it, else English; Settings → Appearance → **Language** picks one for KawaNav
 alone, and **System default** goes back to the phone's (Android's own per-app language, also under
 Android settings → Apps → KawaNav → Language). The voice needs the phone's text-to-speech voice for
-that language; without one, the phone's default voice reads the words.
+that language; without one, the phone's default voice reads the words. KawaNav takes the best voice of the
+language installed on the phone (never one that needs the internet); Settings → Navigation → **Choose another
+voice** opens Android's settings, where more natural ones can be downloaded.
 
 The translations were written with AI help and not all checked by native speakers: corrections are
 welcome, in `app/src/main/res/values-<language>/strings.xml` (the spoken phrases are in `NavText.java`).
@@ -261,6 +263,7 @@ too).
 | [Look ahead](#look-ahead) | 1000 m | 500 / 1000 / 1500 / 2000 m |
 | [Roads](#-route-planner-and-navigation) | Curvy | Fastest / Curvy / Extra curvy: the route kind the planner starts with (under Navigation) |
 | [Spoken navigation](#-route-planner-and-navigation) | On | KawaNav's own navigation says each maneuver |
+| [Choose another voice](#-app-languages) | | Opens Android's text-to-speech settings |
 | [Avoid motorways, Avoid tolls](#-route-planner-and-navigation) | Off | Such roads only when there is no other way |
 | [Avoid gravel](#-route-planner-and-navigation) | On | Unpaved roads only when there is no other way |
 | [Avoid cobblestones and rough roads](#-route-planner-and-navigation) | On | Also paving stones, slabs and broken asphalt, unless the way round is much longer |
@@ -847,7 +850,8 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   your zoom until the map follows you again). The navigation also shows over the lock screen. The map turns with
   your direction, the way ahead pointing up and your position low on the screen; **North up** keeps
   north at the top instead (remembered), and **Overview** shows the whole route. After you move the map
-  or look at the overview, it follows you again 10 seconds after you last touched the screen. **Tap the
+  or look at the overview, it follows you again 10 seconds after you last touched the screen. Only
+  real decisions are announced: while you stay on your road past side streets nothing is said. **Tap the
   instruction** to hear it again (also with the voice off); the **speaker** turns the spoken
   navigation off and on (the same as "Spoken navigation" in Settings). At the destination the screen
   sums up the ride: distance, time and moving average. While KawaNav navigates, Google Maps' directions

@@ -152,6 +152,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Gesprochene Navigation</string>
     <string name="settings_nav_voice_sub">Abbiegehinweise in deinem Helm, in der Sprache von KawaNav</string>
+    <string name="settings_better_voice">Andere Stimme wählen</string>
+    <string name="settings_better_voice_sub">Öffnet die Sprachausgabe in den Android-Einstellungen, dort lassen sich natürlichere Stimmen laden</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">Jetzt „%1$s“, um die Lautstärke im Helm einzustellen</string>
     <string name="settings_cold_engine">Warnung bei kaltem Motor</string>

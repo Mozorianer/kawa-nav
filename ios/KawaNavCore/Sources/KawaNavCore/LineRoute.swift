@@ -63,7 +63,7 @@ public struct LineRoute: Codable, Equatable {
             var from = 0.0
             for m in leg.maneuvers {
                 add(ruler.slice(from, m.at))
-                list.append(Maneuver(at: at, turn: m.turn, instruction: m.instruction))
+                list.append(Maneuver(at: at, turn: m.turn, instruction: m.instruction, spoken: m.spoken))
                 from = m.at
             }
             add(ruler.slice(from, ruler.length))
@@ -136,9 +136,10 @@ public struct LineRoute: Codable, Equatable {
             let at = leg.from + hit.along
             if maneuvers.contains(where: { abs($0.at - at) < LineRoute.sameTurnM && !$0.instruction.isEmpty }) { continue }
             let angle = ruler.bend(at, over: RouteGuide.courseOver)
-            maneuvers.append(Maneuver(at: at, turn: step.turn ?? ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
-                                          ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic),
-                                      instruction: step.instruction))
+            let turn = step.turn ?? ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
+                ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic)
+            if ManeuverText.isNothingToDo(step.instruction, turn: turn, angle: angle) { continue }
+            maneuvers.append(Maneuver(at: at, turn: turn, instruction: step.instruction, spoken: step.spoken))
         }
         let named = maneuvers.filter { !$0.instruction.isEmpty }
         maneuvers.removeAll { m in m.instruction.isEmpty && named.contains { abs($0.at - m.at) < LineRoute.sameTurnM } }
@@ -211,7 +212,7 @@ public struct LineRoute: Codable, Equatable {
         let shift = lead.length + gap - at
         // the way there ends with an arrival, which is none here
         var list = lead.maneuvers.filter { $0.turn != KawaProtocol.turnDestination }
-        list += maneuvers.filter { $0.at > at + 1 }.map { Maneuver(at: $0.at + shift, turn: $0.turn, instruction: $0.instruction) }
+        list += maneuvers.filter { $0.at > at + 1 }.map { $0.shifted(by: shift) }
         let total = ruler.length + shift
         list.append(Maneuver(at: total, turn: KawaProtocol.turnDestination, instruction: arrival))
         return RouteGuide(path: lead.path + rest, maneuvers: list)

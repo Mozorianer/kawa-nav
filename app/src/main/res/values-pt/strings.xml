@@ -153,6 +153,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Navegação falada</string>
     <string name="settings_nav_voice_sub">Instruções de conversão no seu capacete, no idioma do KawaNav</string>
+    <string name="settings_better_voice">Escolher outra voz</string>
+    <string name="settings_better_voice_sub">Abre as configurações de conversão de texto em voz do Android, onde você pode baixar vozes mais naturais</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">“%1$s” agora, para ajustar o volume no capacete</string>
     <string name="settings_cold_engine">Aviso de motor frio</string>

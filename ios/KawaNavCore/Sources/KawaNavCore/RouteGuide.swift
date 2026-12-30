@@ -46,11 +46,14 @@ public struct RouteStep {
     public let instruction: String
     /// The dash's turn id, nil when it has to be read out of the sentence.
     public let turn: Int?
+    /// The instruction for the ear, nil when it is said as it is written.
+    public let spoken: Spoken?
 
-    public init(path: [Coordinate], instruction: String, turn: Int? = nil) {
+    public init(path: [Coordinate], instruction: String, turn: Int? = nil, spoken: Spoken? = nil) {
         self.path = path
         self.instruction = instruction
         self.turn = turn
+        self.spoken = spoken
     }
 }
 
@@ -60,6 +63,16 @@ public struct Maneuver: Codable, Equatable {
     public let at: Double
     public let turn: Int
     public let instruction: String
+    public var spoken: Spoken?
+
+    init(at: Double, turn: Int, instruction: String, spoken: Spoken? = nil) {
+        self.at = at
+        self.turn = turn
+        self.instruction = instruction
+        self.spoken = spoken
+    }
+
+    func shifted(by metres: Double) -> Maneuver { Maneuver(at: at + metres, turn: turn, instruction: instruction, spoken: spoken) }
 }
 
 /// Turns a directions service's steps into dash arrows, and a position into "which arrow, how far".
@@ -113,7 +126,8 @@ public struct RouteGuide {
             let angle = Geo.angleDiff(inCourse, outCourse)
             let turn = step.turn ?? ManeuverText.turn(in: step.instruction, angle: angle, leftHandTraffic: leftHandTraffic)
                 ?? RouteGuide.turn(angle: angle, leftHandTraffic: leftHandTraffic)
-            list.append(Maneuver(at: at, turn: turn, instruction: step.instruction))
+            if ManeuverText.isNothingToDo(step.instruction, turn: turn, angle: angle) { continue }
+            list.append(Maneuver(at: at, turn: turn, instruction: step.instruction, spoken: step.spoken))
         }
         if length > 0 {
             list.append(Maneuver(at: length, turn: KawaProtocol.turnDestination, instruction: steps.last?.instruction ?? ""))
@@ -128,6 +142,14 @@ public struct RouteGuide {
         self.maneuvers = maneuvers
         along = ruler.along
         length = ruler.length
+    }
+
+    /// Two maneuvers this close are said together, metres.
+    static let thenM = 150.0
+
+    /// What follows so soon after the maneuver that it is said with it; not the arrival.
+    public func following(_ m: Maneuver) -> Maneuver? {
+        maneuvers.first { $0.at > m.at + 0.5 }.flatMap { $0.at - m.at < RouteGuide.thenM && $0.turn != KawaProtocol.turnDestination ? $0 : nil }
     }
 
     /// The dash's turn id for a change of course, with the Android app's thresholds.

@@ -480,6 +480,11 @@ public class SettingsActivity extends KawaActivity {
                 prefs.getInt(Hub.KEY_NAV_PROFILE, RouteProfile.Kind.CURVY.ordinal()),
                 pos -> prefs.edit().putInt(Hub.KEY_NAV_PROFILE, pos).apply()));
         addRow(c, switchRow(Lang.t(R.string.settings_nav_voice), Lang.t(R.string.settings_nav_voice_sub), Hub.KEY_NAV_VOICE, true));
+        Intent voices = new Intent("com.android.settings.TTS_SETTINGS");
+        if (voices.resolveActivity(getPackageManager()) != null) {
+            addRow(c, listRow(R.drawable.ic_headset, Lang.t(R.string.settings_better_voice), Lang.t(R.string.settings_better_voice_sub),
+                    null, true, v -> startActivity(voices)));
+        }
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_motorways), Lang.t(R.string.settings_avoid_motorways_sub), Hub.KEY_NAV_AVOID_MOTORWAYS, false));
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_tolls), Lang.t(R.string.settings_avoid_tolls_sub), Hub.KEY_NAV_AVOID_TOLLS, false));
         addRow(c, switchRow(Lang.t(R.string.settings_avoid_gravel), Lang.t(R.string.settings_avoid_gravel_sub), Hub.KEY_NAV_AVOID_UNPAVED, true));

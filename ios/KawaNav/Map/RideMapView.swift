@@ -457,17 +457,17 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
 
-/// The motorcycle, turned on its own; what stands beside it stays upright.
+/// The dot with its nose the way it rides, turned on its own; what stands beside it stays upright.
 private final class RiderView: MKAnnotationView {
-    private let bike = UIImageView(image: UIImage(named: "RiderMarker"))
+    private let dot = UIImageView(image: UIImage(named: "RiderMarker"))
     private let speed = UIImageView(), limit = UIImageView(), coming = UIImageView()
 
     init() {
         super.init(annotation: nil, reuseIdentifier: nil)
-        frame = CGRect(x: 0, y: 0, width: 44, height: 66)
-        bike.frame = bounds
-        bike.contentMode = .scaleAspectFit
-        for v in [bike, speed, limit, coming] { addSubview(v) }
+        frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+        dot.frame = bounds
+        dot.contentMode = .scaleAspectFit
+        for v in [dot, speed, limit, coming] { addSubview(v) }
         displayPriority = .required
         zPriority = .max
         isEnabled = false
@@ -477,16 +477,16 @@ private final class RiderView: MKAnnotationView {
 
     required init?(coder: NSCoder) { fatalError("made in code") }
 
-    func turn(by degrees: Double) { bike.transform = CGAffineTransform(rotationAngle: degrees * .pi / 180) }
+    func turn(by degrees: Double) { dot.transform = CGAffineTransform(rotationAngle: degrees * .pi / 180) }
 
     func tell(_ s: (kmh: Int?, limit: Int?, next: LimitAhead?), dark: Bool) {
         let tooFast = s.kmh.flatMap { v in s.limit.map { v > $0 + LimitAhead.tolerance } } ?? false
         speed.image = s.kmh.map { MapArt.speed($0, tooFast: tooFast, dark: dark) }
-        speed.frame = CGRect(x: 58, y: 12, width: 46, height: 42)
+        speed.frame = CGRect(x: 52, y: 1, width: 46, height: 42)
         limit.image = s.limit.map { MapArt.limit($0, size: 42) }
-        limit.frame = CGRect(x: 108, y: 12, width: 42, height: 42)
+        limit.frame = CGRect(x: 102, y: 1, width: 42, height: 42)
         coming.image = s.next.map { MapArt.limit($0.kmh, size: 28) }
-        coming.frame = CGRect(x: 154, y: 19, width: 28, height: 28)
+        coming.frame = CGRect(x: 148, y: 8, width: 28, height: 28)
         coming.alpha = 0.85
     }
 }

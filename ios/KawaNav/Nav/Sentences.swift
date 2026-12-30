@@ -4,24 +4,27 @@ import KawaNavCore
 /// The words for what the offline maps know: maneuvers, bends, hazards. Short, for the ear in a helmet.
 enum Sentences {
 
+    /// The app's language is German: road names get their article then.
+    static let german = Bundle.main.preferredLocalizations.first?.hasPrefix("de") ?? false
+
+    /// For the voice: "turn right onto …" with the road's short name.
+    static func spoken(_ s: Instructions.Step) -> Spoken {
+        guard !s.voiceRoad.isEmpty, s.kind != .uTurn else { return Spoken(action: action(s)) }
+        return Spoken(action: action(s), onto: german ? Spoken.germanOnto(s.voiceRoad) : String(localized: " onto \(s.voiceRoad)"))
+    }
+
+    /// The first time with its distance and the road; at the turn itself short, when that was said.
+    static func spoken(_ m: Maneuver, then: Maneuver?, in metres: Int?, known: Bool) -> String {
+        let s = Spoken(m), words = Spoken.afterWords(metres == nil && known ? s.action : s.whole, german: german)
+        let text = metres.map { String(localized: "In \($0) metres, \(words)") } ?? String(localized: "Now \(words)")
+        guard let then, !then.instruction.isEmpty else { return text }
+        return text + String(localized: ", then \(Spoken.afterWords(Spoken(then).action, german: german))")
+    }
+
     static func maneuver(_ s: Instructions.Step) -> String {
         let l = s.left
-        if s.kind == .roundabout {
-            return s.road.isEmpty ? String(localized: "At the roundabout, take exit \(s.exit)")
-                : String(localized: "At the roundabout, take exit \(s.exit) onto \(s.road)")
-        }
-        if s.road.isEmpty {
-            switch s.kind {
-            case .turn: return l ? String(localized: "Turn left") : String(localized: "Turn right")
-            case .sharp: return l ? String(localized: "Sharp left") : String(localized: "Sharp right")
-            case .slight: return l ? String(localized: "Slight left") : String(localized: "Slight right")
-            case .keep: return l ? String(localized: "Keep left") : String(localized: "Keep right")
-            case .ramp: return l ? String(localized: "Take the ramp on the left") : String(localized: "Take the ramp on the right")
-            case .exit: return l ? String(localized: "Take the exit on the left") : String(localized: "Take the exit on the right")
-            case .merge: return String(localized: "Merge")
-            case .uTurn, .roundabout: return String(localized: "Turn round")
-            }
-        }
+        if s.road.isEmpty { return action(s) }
+        if s.kind == .roundabout { return String(localized: "At the roundabout, take exit \(s.exit) onto \(s.road)") }
         let road = s.road
         switch s.kind {
         case .turn: return l ? String(localized: "Turn left onto \(road)") : String(localized: "Turn right onto \(road)")
@@ -32,6 +35,22 @@ enum Sentences {
         case .exit: return l ? String(localized: "Take the exit on the left onto \(road)") : String(localized: "Take the exit on the right onto \(road)")
         case .merge: return String(localized: "Merge onto \(road)")
         case .uTurn, .roundabout: return String(localized: "Turn round")
+        }
+    }
+
+    /// The maneuver without its road.
+    private static func action(_ s: Instructions.Step) -> String {
+        let l = s.left
+        switch s.kind {
+        case .turn: return l ? String(localized: "Turn left") : String(localized: "Turn right")
+        case .sharp: return l ? String(localized: "Sharp left") : String(localized: "Sharp right")
+        case .slight: return l ? String(localized: "Slight left") : String(localized: "Slight right")
+        case .keep: return l ? String(localized: "Keep left") : String(localized: "Keep right")
+        case .ramp: return l ? String(localized: "Take the ramp on the left") : String(localized: "Take the ramp on the right")
+        case .exit: return l ? String(localized: "Take the exit on the left") : String(localized: "Take the exit on the right")
+        case .merge: return String(localized: "Merge")
+        case .uTurn: return String(localized: "Turn round")
+        case .roundabout: return String(localized: "At the roundabout, take exit \(s.exit)")
         }
     }
 

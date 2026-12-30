@@ -34,7 +34,7 @@ extension NavEngine {
 
     func offline(all places: [Coordinate]) -> OfflineDirections? {
         guard let graph = maps.graph else { return nil }
-        let d = OfflineDirections(graph, sentence: Sentences.maneuver)
+        let d = OfflineDirections(graph, sentence: Sentences.maneuver, spoken: { Sentences.spoken($0) })
         return places.allSatisfy { d.covers($0) } ? d : nil
     }
 

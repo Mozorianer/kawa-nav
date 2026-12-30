@@ -152,6 +152,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Spoken navigation</string>
     <string name="settings_nav_voice_sub">Turn instructions in your helmet, in KawaNav\'s language</string>
+    <string name="settings_better_voice">Choose another voice</string>
+    <string name="settings_better_voice_sub">Opens Android\'s text-to-speech settings, where more natural voices can be downloaded</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">\"%1$s\" now, to set the volume in the helmet</string>
     <string name="settings_cold_engine">Cold engine warning</string>

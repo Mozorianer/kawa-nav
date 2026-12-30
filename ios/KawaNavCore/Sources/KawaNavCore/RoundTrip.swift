@@ -149,7 +149,7 @@ public enum RoundTrip {
             guard ruler.length > 0 else { return }
             path = ruler.slice(from, to)
             maneuvers = maneuvers.filter { $0.at > from + 10 && $0.at < to - 10 }
-                .map { Maneuver(at: $0.at - from, turn: $0.turn, instruction: $0.instruction) }
+                .map { $0.shifted(by: -from) }
             seconds *= (to - from) / ruler.length
         }
     }

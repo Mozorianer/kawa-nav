@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    " onto %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " auf %@"
+          }
+        }
+      }
+    },
     "%@ in %lld metres": {
       "localizations": {
         "de": {
@@ -227,6 +237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Abbiegungen auf der Route"
+          }
+        }
+      }
+    },
+    ", then %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", dann %@"
           }
         }
       }
@@ -991,6 +1011,16 @@
         }
       }
     },
+    "Enhanced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweitert"
+          }
+        }
+      }
+    },
     "Europe": {
       "localizations": {
         "de": {
@@ -1251,12 +1281,22 @@
         }
       }
     },
-    "In %lld metres: %@": {
+    "In %lld metres, %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In %1$lld Metern: %2$@"
+            "value": "In %1$lld Metern %2$@"
+          }
+        }
+      }
+    },
+    "In 300 metres, turn right, then keep left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 300 Metern rechts abbiegen auf die Mittenwalder Straße, dann links halten"
           }
         }
       }
@@ -1797,6 +1837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NO"
+          }
+        }
+      }
+    },
+    "Now %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt %@"
           }
         }
       }
@@ -2407,6 +2457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Punkt auf dem Weg"
+          }
+        }
+      }
+    },
+    "Premium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium"
           }
         }
       }
@@ -3391,6 +3451,16 @@
         }
       }
     },
+    "Tap a voice to hear it. For a much more natural one: in the iPhone's Settings, open Accessibility, then Spoken Content (Read & Speak on newer versions), Voices, your language, and load one marked Enhanced or Premium. KawaNav then takes it by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe eine Stimme an, um sie zu hören. Eine viel natürlichere bekommst du so: in den iPhone-Einstellungen Bedienungshilfen öffnen, dann Gesprochene Inhalte (in neueren Versionen Lesen & Sprechen), Stimmen, Deutsch, und eine mit dem Zusatz Erweitert oder Premium laden. KawaNav nimmt sie dann von selbst."
+          }
+        }
+      }
+    },
     "Thank you! That helps KawaNav along.": {
       "localizations": {
         "de": {
@@ -3407,6 +3477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der App Store konnte den Kauf nicht bestätigen."
+          }
+        }
+      }
+    },
+    "The best voice on this iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die beste Stimme auf diesem iPhone"
           }
         }
       }
@@ -3837,6 +3917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aussichtspunkt"
+          }
+        }
+      }
+    },
+    "Voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme"
           }
         }
       }

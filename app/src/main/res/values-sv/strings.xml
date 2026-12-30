@@ -152,6 +152,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Talad navigering</string>
     <string name="settings_nav_voice_sub">Svänganvisningar i hjälmen, på KawaNavs språk</string>
+    <string name="settings_better_voice">Välj en annan röst</string>
+    <string name="settings_better_voice_sub">Öppnar Androids inställningar för talsyntes, där du kan ladda ner mer naturliga röster</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">”%1$s” nu, för att ställa in volymen i hjälmen</string>
     <string name="settings_cold_engine">Varning för kall motor</string>

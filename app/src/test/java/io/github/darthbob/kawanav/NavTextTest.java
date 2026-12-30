@@ -29,7 +29,7 @@ public class NavTextTest {
         assertEquals("Alla rotonda prendi la terza uscita", NavText.of("it").action(rb));
         assertEquals("In 1 Kilometer im Kreisverkehr die dritte Ausfahrt nehmen", NavText.of("de").spoken(rb, 1000, false));
         Instructions.Maneuver exit = m(Instructions.Kind.EXIT, 1, 0, "");
-        assertEquals("In 500 Metern Ausfahrt rechts nehmen", NavText.of("de").spoken(exit, 480, false));
+        assertEquals("In 500 Metern die Ausfahrt rechts nehmen", NavText.of("de").spoken(exit, 480, false));
         assertEquals("Sei arrivato a destinazione", NavText.of("it").spoken(m(Instructions.Kind.ARRIVE, 0, 0, ""), 500, false));
         // still ahead: named, not reached
         assertEquals("Destinazione", NavText.of("it").upcoming(m(Instructions.Kind.ARRIVE, 0, 0, "")));
@@ -132,5 +132,23 @@ public class NavTextTest {
         assertEquals("1,5 kilomètre", fr.distance(1530, false));
         assertEquals("2 kilomètres", fr.distance(2000, false));
         assertEquals("1 milla", NavText.of("es").distance(1609, true));
+    }
+
+    @Test
+    public void germanRoadsGetTheirArticle() {
+        String[][] roads = {{"Mittenwalder Straße", " auf die Mittenwalder Straße"}, {"Bahnhofstr.", " auf die Bahnhofstraße"},
+                {"Alter Weg", " auf den Alten Weg"}, {"Münchner Ring", " auf den Münchner Ring"}, {"Am Bahnhof", ", Am Bahnhof"},
+                {"B 11", " auf die B 11"}, {"A95", " auf die A 95"}, {"St 2062", " auf die Staatsstraße 2062"},
+                {"TÖL 7", " auf TÖL 7"}, {"Tal", " auf Tal"}};
+        for (String[] r : roads) assertEquals(r[1], NavText.germanOnto(r[0]));
+    }
+
+    @Test
+    public void shortAtTheTurnWhenItWasSaidBefore() {
+        Instructions.Maneuver left = m(Instructions.Kind.TURN, -1, 0, "Hauptstraße");
+        assertEquals("Jetzt links abbiegen", NavText.of("de").now(left, true));
+        assertEquals("Jetzt links abbiegen auf die Hauptstraße", NavText.of("de").now(left, false));
+        assertEquals("Turn left", NavText.of("en").now(left, true));
+        assertEquals("on the screen as before", "Links abbiegen auf Hauptstraße", NavText.of("de").action(left));
     }
 }

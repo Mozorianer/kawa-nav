@@ -309,9 +309,10 @@ public final class Navigator {
         else return null;
         int key = idx * 4 + stage;
         if (said.contains(key)) return null;
+        boolean known = said.contains(idx * 4 + 2);
         // a later stage makes the earlier ones pointless
         for (int s = 1; s <= stage; s++) said.add(idx * 4 + s);
-        String phrase = text.spoken(m, stage == 3 ? 0 : d, imperial);
+        String phrase = stage == 3 ? text.now(m, known) : text.spoken(m, d, imperial);
         if (idx + 1 < maneuvers.size()) {
             Instructions.Maneuver after = maneuvers.get(idx + 1);
             if (after.at - m.at < 150 && after.kind != Instructions.Kind.ARRIVE && after.kind != Instructions.Kind.VIA) {

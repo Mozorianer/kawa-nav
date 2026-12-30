@@ -436,8 +436,14 @@ final class NavEngine: NSObject, ObservableObject {
         watchRoad(fix, at: p.alongM, turnAt: p.next?.at ?? .infinity)
         if let next = p.next, !next.instruction.isEmpty {
             switch announcer.call(at: next.at, distance: p.distanceToNextM, speed: fix.speed) {
-            case .ahead(let metres): say(String(localized: "In \(metres) metres: \(next.instruction)"))
-            case .now: say(next.instruction)
+            case .ahead(let metres):
+                let then = g.following(next)
+                say(Sentences.spoken(next, then: then, in: metres, known: false))
+                if let then { announcer.mention(at: then.at) }
+            case .now:
+                let known = announcer.saidAhead, then = g.following(next)
+                say(Sentences.spoken(next, then: then, in: nil, known: known))
+                if let then { announcer.mention(at: then.at) }
             case nil: break
             }
         }
@@ -445,8 +451,18 @@ final class NavEngine: NSObject, ObservableObject {
 
     func say(_ text: String) {
         guard speak else { return }
+        speakNow(text)
+    }
+
+    /// How the voice sounds, for the settings.
+    func trySpeaking() {
+        voice.stopSpeaking(at: .immediate)
+        speakNow(String(localized: "In 300 metres, turn right, then keep left"))
+    }
+
+    private func speakNow(_ text: String) {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
+        utterance.voice = Voices.current
         // over the music, which is turned down for the sentence
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt,
                                                          options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])

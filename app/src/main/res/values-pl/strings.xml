@@ -154,6 +154,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Mówiona nawigacja</string>
     <string name="settings_nav_voice_sub">Wskazówki skrętu w kasku, w języku KawaNav</string>
+    <string name="settings_better_voice">Wybierz inny głos</string>
+    <string name="settings_better_voice_sub">Otwiera ustawienia syntezy mowy Androida, gdzie można pobrać bardziej naturalne głosy</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">„%1$s” teraz, żeby ustawić głośność w kasku</string>
     <string name="settings_cold_engine">Ostrzeżenie o zimnym silniku</string>

@@ -48,7 +48,7 @@ public class NavigatorTest {
         Navigator nav = new Navigator(g, r, NavText.of("en"), false, false);
         List<Navigator.Update> updates = new ArrayList<>();
         List<String> said = ride(nav, r, 15, updates);
-        assertEquals(Arrays.asList("Follow Via Roma", "In 300 metres, turn left onto Via Nord", "Turn left onto Via Nord",
+        assertEquals(Arrays.asList("Follow Via Roma", "In 300 metres, turn left onto Via Nord", "Turn left",
                 "You have arrived"), said);
         // the dash: left turn with a shrinking distance, then the flag
         Navigator.Update first = updates.get(0);
@@ -73,7 +73,7 @@ public class NavigatorTest {
         assertTrue(said.get(1), said.get(1).startsWith("Tra 2 chilometri, svolta a sinistra in Via Monte")
                 || said.get(1).startsWith("Tra 1,9 chilometri, svolta a sinistra in Via Monte"));
         assertTrue(said.get(2), said.get(2).startsWith("Tra 500 metri"));
-        assertEquals("Svolta a sinistra in Via Monte", said.get(3));
+        assertEquals("Svolta a sinistra", said.get(3));
     }
 
     @Test
@@ -190,6 +190,6 @@ public class NavigatorTest {
         Route r = route(g, 100, 0, 600, 0, 1000, 900);
         List<String> said = ride(new Navigator(g, r, NavText.of("de"), false, false), r, 12, null);
         assertTrue(said.toString(), said.contains("Zwischenziel erreicht: 1"));
-        assertEquals("Sie haben Ihr Ziel erreicht", said.get(said.size() - 1));
+        assertEquals("Du bist am Ziel", said.get(said.size() - 1));
     }
 }

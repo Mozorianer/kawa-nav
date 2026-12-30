@@ -139,4 +139,37 @@ public class InstructionsTest {
         assertEquals(1, m.size());
         assertEquals(Instructions.Kind.VIA, m.get(0).kind);
     }
+
+    /** The main road "B 11" bends by {@code degrees} to the left at (1000, 0), another road leaves there at {@code other}. */
+    private static List<Instructions.Maneuver> bend(double degrees, String after, String ref, double other, String highway) throws Exception {
+        double a = Math.toRadians(degrees), b = Math.toRadians(other);
+        return inner(route(Arrays.asList(
+                TestGraphs.way(new long[]{1, 2}, 0, 0, 1000, 0).highway("primary").name("Main").ref("B 11"),
+                TestGraphs.way(new long[]{2, 3}, 1000, 0, 1000 + 900 * Math.cos(a), 900 * Math.sin(a)).highway("primary").name(after).ref(ref),
+                TestGraphs.way(new long[]{2, 4}, 1000, 0, 1000 + 900 * Math.cos(b), 900 * Math.sin(b)).highway(highway).name("Side")),
+                100, 0, 1000 + 800 * Math.cos(a), 800 * Math.sin(a)));
+    }
+
+    @Test
+    public void nothingIsSaidOnTheRoadRiddenOn() throws Exception {
+        assertEquals("a side street at a small angle", 0, bend(5, "Main", "B 11", -25, "residential").size());
+        assertEquals("the street's name changes", 0, bend(20, "High Street", "B 11", -60, "secondary").size());
+        assertEquals("a bend with a side street", 0, bend(80, "Main", "B 11", -90, "residential").size());
+        assertEquals("a fork", 9, bend(20, "Main", "B 11", -20, "primary").get(0).turn);
+        assertEquals("a street straight on where the road bends", 1, bend(80, "Main", "B 11", 0, "residential").get(0).turn);
+        assertEquals("another road", 1, bend(80, "High Street", "B 2", -90, "residential").get(0).turn);
+    }
+
+    @Test
+    public void aTurningLaneIsTheTurn() throws Exception {
+        List<TestGraphs.Way> ways = new ArrayList<>(Arrays.asList(
+                TestGraphs.way(new long[]{1, 5, 2, 3}, 0, 0, 940, 0, 1000, 0, 2000, 0).highway("primary").name("Main"),
+                TestGraphs.way(new long[]{5, 6}, 940, 0, 1000, -60).highway("primary_link").oneway("yes"),
+                TestGraphs.way(new long[]{2, 6, 7}, 1000, 0, 1000, -60, 1000, -1000).highway("secondary").name("South")));
+        List<Instructions.Maneuver> m = inner(route(ways, 100, 0, 1000, -900));
+        assertEquals(1, m.size());
+        assertEquals(Instructions.Kind.TURN, m.get(0).kind);
+        assertEquals(2, m.get(0).turn);
+        assertEquals("South", m.get(0).road);
+    }
 }

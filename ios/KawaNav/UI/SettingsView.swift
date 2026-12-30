@@ -73,6 +73,7 @@ struct SettingsView: View {
                             .lineLimit(1)
                     }
                     Toggle("Spoken directions", isOn: $nav.speak)
+                    if nav.speak { NavigationLink("Voice") { VoiceView() } }
                     Toggle("Avoid motorways", isOn: $nav.avoidHighways)
                     Toggle("Avoid toll roads", isOn: $nav.avoidTolls)
                     Toggle("Avoid gravel and bad tracks", isOn: $nav.avoidGravel)

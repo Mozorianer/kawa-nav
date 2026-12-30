@@ -153,6 +153,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Navegación hablada</string>
     <string name="settings_nav_voice_sub">Indicaciones de giro en tu casco, en el idioma de KawaNav</string>
+    <string name="settings_better_voice">Elegir otra voz</string>
+    <string name="settings_better_voice_sub">Abre los ajustes de síntesis de voz de Android, donde puedes descargar voces más naturales</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">«%1$s» ahora, para ajustar el volumen en el casco</string>
     <string name="settings_cold_engine">Aviso de motor frío</string>

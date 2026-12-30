@@ -192,6 +192,35 @@ final class ManeuverTextTests: XCTestCase {
         XCTAssertEqual(a.call(at: 9000, distance: 530, speed: 36), .ahead(metres: 550))
     }
 
+    func testWhatWasSaidAlongIsOnlySaidAtItsTurn() {
+        var a = Announcer()
+        XCTAssertEqual(a.call(at: 1000, distance: 245, speed: 14), .ahead(metres: 250))
+        a.mention(at: 1140)
+        XCTAssertEqual(a.call(at: 1000, distance: 50, speed: 14), .now)
+        XCTAssertNil(a.call(at: 1140, distance: 130, speed: 14))
+        XCTAssertEqual(a.call(at: 1140, distance: 50, speed: 14), .now)
+        XCTAssertTrue(a.saidAhead)
+    }
+
+    /// The same roads as in `NavTextTest.java`.
+    func testGermanRoadsGetTheirArticle() {
+        for (road, said) in [("Mittenwalder Straße", " auf die Mittenwalder Straße"), ("Bahnhofstr.", " auf die Bahnhofstraße"),
+                             ("Alter Weg", " auf den Alten Weg"), ("Münchner Ring", " auf den Münchner Ring"), ("Am Bahnhof", ", Am Bahnhof"),
+                             ("B 11", " auf die B 11"), ("A95", " auf die A 95"), ("St 2062", " auf die Staatsstraße 2062"),
+                             ("TÖL 7", " auf TÖL 7"), ("Tal", " auf Tal")] {
+            XCTAssertEqual(Spoken.germanOnto(road), said)
+        }
+        XCTAssertEqual(Spoken.afterWords("Ausfahrt rechts nehmen", german: true), "die Ausfahrt rechts nehmen")
+        XCTAssertEqual(Spoken.afterWords("Rechts abbiegen", german: true), "rechts abbiegen")
+    }
+
+    func testStayingOnTheRoadIsNoManeuver() {
+        XCTAssertTrue(ManeuverText.isNothingToDo("Weiter auf B 11", turn: 0, angle: 5))
+        XCTAssertTrue(ManeuverText.isNothingToDo("Turn right to stay on High Street", turn: 2, angle: 25))
+        XCTAssertFalse(ManeuverText.isNothingToDo("Turn right to stay on High Street", turn: 2, angle: 80))
+        XCTAssertFalse(ManeuverText.isNothingToDo("Turn right onto High Street", turn: 2, angle: 25))
+    }
+
     func testPeaks() {
         var p = LivePeaks()
         p.add(speedKmh: 80, rpm: 6000, leanDeg: -20)

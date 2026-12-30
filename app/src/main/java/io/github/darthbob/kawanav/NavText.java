@@ -57,6 +57,15 @@ public final class NavText {
 
     /** "Turn left onto Via Roma", for the screen and, after a distance, the voice. */
     public String action(Instructions.Maneuver m) {
+        return action(m, m.road, false);
+    }
+
+    /** The maneuver as it is said: the road's short name; without it when the rider has just heard it ({@code known}). */
+    private String voice(Instructions.Maneuver m, boolean known) {
+        return action(m, known ? "" : m.voiceRoad, true);
+    }
+
+    private String action(Instructions.Maneuver m, String road, boolean voice) {
         boolean left = m.side < 0;
         String s;
         switch (m.kind) {
@@ -64,7 +73,7 @@ public final class NavText {
                 return m.road.isEmpty()
                         ? t("Start the route", "Inizia il percorso", "Route starten", "Démarrez l'itinéraire",
                         "Inicia la ruta", "Start de route", "Inicie a rota", "Rozpocznij trasę", "Starta rutten")
-                        : t("Follow ", "Segui ", "Folgen Sie ", "Suivez ", "Sigue por ", "Volg ", "Siga pela ",
+                        : t("Follow ", "Segui ", "Weiter auf ", "Suivez ", "Sigue por ", "Volg ", "Siga pela ",
                         "Jedź drogą ", "Följ ") + m.road;
             case CONTINUE:
                 s = t("Continue straight", "Prosegui dritto", "Geradeaus weiterfahren", "Continuez tout droit",
@@ -139,14 +148,15 @@ public final class NavText {
                         "Je hebt tussenstop %d bereikt", "Você chegou à parada %d", "Dotarłeś do punktu pośredniego %d",
                         "Du har nått delmål %d"), m.number);
             case ARRIVE:
-                return t("You have arrived", "Sei arrivato a destinazione", "Sie haben Ihr Ziel erreicht",
+                return t("You have arrived", "Sei arrivato a destinazione", "Du bist am Ziel",
                         "Vous êtes arrivé", "Has llegado a tu destino", "Je bent op je bestemming",
                         "Você chegou ao destino", "Dotarłeś do celu", "Du har kommit fram");
             default:
                 return "";
         }
-        if (m.road.isEmpty()) return s;
-        return s + t(" onto ", " in ", " auf ", " sur ", " hacia ", " naar ", " na ", " na ", " in på ") + m.road;
+        if (road.isEmpty()) return s;
+        if (voice && lang.equals("de")) return s + germanOnto(road);
+        return s + t(" onto ", " in ", " auf ", " sur ", " hacia ", " naar ", " na ", " na ", " in på ") + road;
     }
 
     /**
@@ -166,12 +176,54 @@ public final class NavText {
 
     /** "In 300 metres, turn left onto Via Roma"; just the action when it is close. */
     public String spoken(Instructions.Maneuver m, double distanceM, boolean imperial) {
-        String a = action(m);
+        String a = voice(m, false);
         if (distanceM < 40 || m.kind == Instructions.Kind.VIA || m.kind == Instructions.Kind.ARRIVE) return a;
         String head = t("In ", "Tra ", "In ", "Dans ", "En ", "Over ", "Em ", "Za ", "Om ") + distance(distanceM, imperial)
                 + (lang.equals("de") ? " " : ", ");
         return head + afterWords(a);
     }
+
+    /** At the maneuver itself; short when its road was said before. */
+    public String now(Instructions.Maneuver m, boolean known) {
+        String a = voice(m, known);
+        return lang.equals("de") ? "Jetzt " + afterWords(a) : a;
+    }
+
+    /**
+     * How a German says it: " auf die Mittenwalder Straße", " auf den Alten Weg", " auf die B 11". The
+     * iPhone app's {@code Spoken.germanOnto}.
+     */
+    static String germanOnto(String road) {
+        java.util.regex.Matcher ref = REF.matcher(road);
+        if (ref.matches()) {
+            String kind = ref.group(1), n = ref.group(2);
+            switch (kind) {
+                case "A": case "B": case "E": case "S": case "N": return " auf die " + kind + " " + n;
+                case "St": return " auf die Staatsstraße " + n;
+                case "L": return " auf die Landesstraße " + n;
+                case "K": return " auf die Kreisstraße " + n;
+                default: return " auf " + road;
+            }
+        }
+        String[] words = road.split(" ");
+        // "Am Bahnhof" is a place already
+        if (words.length > 1 && PLACES.contains(words[0])) return ", " + road;
+        int last = words.length - 1;
+        words[last] = words[last].replaceAll("str\\.$", "straße").replaceAll("Str\\.$", "Straße");
+        String end = words[last].toLowerCase(Locale.GERMAN);
+        if (end.matches(".*(straße|strasse|gasse|allee|chaussee|brücke|promenade|zeile|steige)")) return " auf die " + String.join(" ", words);
+        if (end.matches(".*(weg|platz|ring|damm|steig|graben|markt|pfad|wall|bogen)")) {
+            if (last > 0 && ADJECTIVES.contains(words[0])) words[0] = words[0].substring(0, words[0].length() - 1) + "n";
+            return " auf den " + String.join(" ", words);
+        }
+        return " auf " + String.join(" ", words);
+    }
+
+    private static final java.util.regex.Pattern REF = java.util.regex.Pattern.compile("(\\p{L}+) ?(\\d.*)");
+    private static final java.util.Set<String> PLACES = java.util.Set.of("Am", "An", "Im", "In", "Auf", "Zum", "Zur", "Beim", "Bei",
+            "Hinter", "Unter", "Vor", "Hinterm", "Unterm");
+    private static final java.util.Set<String> ADJECTIVES = java.util.Set.of("Alter", "Neuer", "Langer", "Kurzer", "Grüner", "Großer",
+            "Kleiner", "Oberer", "Unterer", "Mittlerer", "Hoher", "Breiter", "Schmaler", "Äußerer", "Innerer", "Tiefer", "Roter", "Weißer");
 
     /**
      * The next maneuver when the rider asks for it: {@link #spoken}, and the destination or a via point
@@ -203,7 +255,8 @@ public final class NavText {
 
     /** The phrase continuing a sentence: lower case first letter, except German nouns. */
     private String afterWords(String a) {
-        if (lang.equals("de") && (a.startsWith("Auffahrt") || a.startsWith("Ausfahrt") || a.startsWith("Kurve")
+        if (lang.equals("de") && (a.startsWith("Auffahrt") || a.startsWith("Ausfahrt"))) return "die " + a;
+        if (lang.equals("de") && (a.startsWith("Kurve")
                 || a.startsWith("Kehre") || a.startsWith("Ziel") || a.startsWith("Zwischenziel"))) {
             return a;
         }
@@ -212,7 +265,7 @@ public final class NavText {
 
     /** The maneuver after the next one, said with it when it follows straight after: "then turn right". */
     public String then(Instructions.Maneuver m) {
-        return thenWord() + afterWords(action(m));
+        return thenWord() + afterWords(voice(m, true));
     }
 
     private String thenWord() {

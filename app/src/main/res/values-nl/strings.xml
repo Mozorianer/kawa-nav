@@ -152,6 +152,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Gesproken navigatie</string>
     <string name="settings_nav_voice_sub">Afslaginstructies in je helm, in de taal van KawaNav</string>
+    <string name="settings_better_voice">Een andere stem kiezen</string>
+    <string name="settings_better_voice_sub">Opent de instellingen voor tekst-naar-spraak van Android, waar je natuurlijkere stemmen kunt downloaden</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">Nu „%1$s”, om het volume in de helm in te stellen</string>
     <string name="settings_cold_engine">Waarschuwing koude motor</string>

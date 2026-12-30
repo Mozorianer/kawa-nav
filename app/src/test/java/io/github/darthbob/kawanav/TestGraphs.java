@@ -64,6 +64,11 @@ final class TestGraphs {
             return this;
         }
 
+        Way ref(String r) {
+            ref = r;
+            return this;
+        }
+
         Way oneway(String o) {
             oneway = o;
             return this;

@@ -264,6 +264,35 @@ final class OfflineMapTests: XCTestCase {
         XCTAssertEqual(try steps(g, (800, 500), (10, 0)).map(\.turn), [2])
     }
 
+    /// The same junctions as in `InstructionsTest.java`.
+    private func bend(_ degrees: Double, _ after: String, _ ref: String, other: Double, _ highway: String) throws -> [Int] {
+        let a = degrees * .pi / 180, b = other * .pi / 180
+        var m = TestMap()
+        m.way([(0, 0), (1000, 0)], "primary", name: "Main", ["ref": "B 11"])
+        m.way([(1000, 0), ((1000 + 900 * cos(a)).rounded(), (900 * sin(a)).rounded())], "primary", name: after, ["ref": ref])
+        m.way([(1000, 0), ((1000 + 900 * cos(b)).rounded(), (900 * sin(b)).rounded())], highway, name: "Side")
+        return try steps(try m.graph(), (100, 0), (1000 + 800 * cos(a), 800 * sin(a))).map(\.turn)
+    }
+
+    func testNothingIsSaidOnTheRoadRiddenOn() throws {
+        XCTAssertEqual(try bend(5, "Main", "B 11", other: -25, "residential"), [])
+        XCTAssertEqual(try bend(20, "High Street", "B 11", other: -60, "secondary"), [])
+        XCTAssertEqual(try bend(80, "Main", "B 11", other: -90, "residential"), [])
+        XCTAssertEqual(try bend(20, "Main", "B 11", other: -20, "primary"), [9])
+        XCTAssertEqual(try bend(80, "Main", "B 11", other: 0, "residential"), [1])
+        XCTAssertEqual(try bend(80, "High Street", "B 2", other: -90, "residential"), [1])
+    }
+
+    func testATurningLaneIsTheTurn() throws {
+        var m = TestMap()
+        m.way([(0, 0), (940, 0), (1000, 0), (2000, 0)], "primary", name: "Main")
+        m.way([(940, 0), (1000, -60)], "primary_link", ["oneway": "yes"])
+        m.way([(1000, 0), (1000, -60), (1000, -1000)], "secondary", name: "South")
+        let s = try steps(try m.graph(), (100, 0), (1000, -900))
+        XCTAssertEqual(s.map(\.turn), [2])
+        XCTAssertEqual(s.first?.road, "South")
+    }
+
     func testRoundaboutCountsTheExits() throws {
         var m = TestMap()
         let ring = (0...12).map { i -> (Double, Double) in

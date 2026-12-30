@@ -16,17 +16,22 @@ public struct Announcer {
     static let nowS = 4.0, nowM = 40.0
 
     private var at: Double?
-    private var saidAhead = false
+    /// The rider knows what comes: `now` can be short.
+    public private(set) var saidAhead = false
+    private var mentioned: Double?
     private var saidNow = false
 
     public init() {}
+
+    /// The maneuver at `at` was said along with the one before it ("then turn left").
+    public mutating func mention(at: Double) { mentioned = at }
 
     /// What to say about the maneuver at `at` (metres from the route's start), `distance` metres away,
     /// at `speed` m/s; nil for nothing.
     public mutating func call(at: Double, distance: Double, speed: Double) -> Call? {
         if self.at != at {
             self.at = at
-            saidAhead = false
+            saidAhead = at == mentioned
             saidNow = false
         }
         let v = max(0, speed)

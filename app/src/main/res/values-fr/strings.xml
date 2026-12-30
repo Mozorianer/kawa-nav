@@ -153,6 +153,8 @@
     <!-- Settings: with values -->
     <string name="settings_nav_voice">Navigation vocale</string>
     <string name="settings_nav_voice_sub">Instructions de direction dans votre casque, dans la langue de KawaNav</string>
+    <string name="settings_better_voice">Choisir une autre voix</string>
+    <string name="settings_better_voice_sub">Ouvre les réglages de synthèse vocale d\'Android, où vous pouvez télécharger des voix plus naturelles</string>
     <string name="unit_m">%1$d m</string>
     <string name="settings_hear_sample_sub">« %1$s » maintenant, pour régler le volume dans le casque</string>
     <string name="settings_cold_engine">Alerte moteur froid</string>

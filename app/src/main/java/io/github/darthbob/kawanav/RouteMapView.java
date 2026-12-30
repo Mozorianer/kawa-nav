@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 /**
  * The planner's and the navigation's map: a route coloured by how winding it is (blue straight, green
- * sweeping, orange winding, red very winding), its points, and the rider as a motorcycle. Under it
+ * sweeping, orange winding, red very winding), its points, and the rider as a dot with a nose. Under it
  * KawaNav's own map of the downloaded regions ({@link OwnTiles}), elsewhere OpenStreetMap's map where it can be fetched ({@link MapTiles}), and otherwise the offline roads of
  * the downloaded regions ({@link RoadStore}), so it works without a network too. Drag, pinch or double
  * tap; a tap and a long press report where they were. While navigating, the part of the route ridden is
@@ -765,12 +765,12 @@ public final class RouteMapView extends View {
         if (posX == posX) {
             float x = (float) ((posX - cx) * ppw + halfW), y = (float) ((posY - cy) * ppw + halfH);
             if (posHeading == posHeading) {
-                // the motorcycle, the way it rides
-                int w = Math.round(density * 18), h = Math.round(density * 27);
+                // the dot, its nose the way it rides
+                int w = Math.round(density * 20);
                 canvas.save();
                 canvas.translate(x, y);
                 canvas.rotate((float) posHeading);
-                rider.setBounds(-w, -h, w, h);
+                rider.setBounds(-w, -w, w, w);
                 rider.draw(canvas);
                 canvas.restore();
             } else {
