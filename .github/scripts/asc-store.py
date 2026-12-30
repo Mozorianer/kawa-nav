@@ -178,7 +178,7 @@ if version:
     print("Version", settings["version"], "- state", state(version))
 
 for b in ask(f"builds?limit=5&sort=-uploadedDate&filter[app]={app['id']}")["data"]:
-    print("Build", b["attributes"]["version"], b["attributes"]["processingState"])
+    print("Build", b["attributes"]["version"], b["attributes"]["uploadedDate"], b["attributes"]["processingState"])
 # what became of the uploads: one Apple turned down never appears among the builds
 for u in (ask(f"apps/{app['id']}/buildUploads?limit=5&sort=-uploadedDate") or {"data": []})["data"]:
     now = u["attributes"].get("state") or {}
