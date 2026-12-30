@@ -6,13 +6,14 @@ const fs = require('fs'), path = require('path');
 const raw = process.argv[2], store = path.join(__dirname, '..', 'store');
 const W = 1290, H = 2796;
 const shots = [
-  ['trip', ['Kurvige Rundkurse', 'Länge wählen und losfahren'], ['Winding round trips', 'Pick a length and ride']],
+  ['trip', ['Kurvige Rundkurse', 'Länge wählen und losfahren'], ['Winding round trips', 'Choose a length and ride']],
   ['go', ['Klar geführt', 'Große Anzeige und Sprachansagen'], ['Clear directions', 'A large display and a voice']],
+  ['limit', ['Limits im Blick', 'Auch das nächste, bevor es beginnt'], ['Speed limits', 'The next one too, before it begins']],
+  ['search', ['Auch ohne Netz', 'Karte, Suche und Routen auf dem iPhone'], ['Works offline', 'Map, search and routes on the iPhone']],
   ['plan', ['Plane, wie du fährst', 'Länge, Richtung und bis zu zehn Zwischenziele'], ['Plan it your way', 'Length, direction and up to ten places']],
   ['home', ['Der Pfeil im Cockpit', 'Für kompatible Kawasaki mit TFT-Display'], ['Arrow on the dash', 'For compatible Kawasakis with a TFT']],
   ['bike', ['Alles im Blick', 'Werte live und aus dem Cockpit'], ['Your bike at a glance', 'Live values and those from the dash']],
   ['ride', ['Jede Fahrt dabei', 'Strecke, Tempo und Schräglage'], ['Every ride kept', 'Distance, speed and lean angle']],
-  ['maps', ['Auch ohne Netz', 'Offline-Karten für Länder und Bundesländer'], ['Works offline', 'Maps by country and state']],
 ];
 // one road through all the pictures, behind the phones
 const road = Array.from({ length: shots.length + 1 }, (_, i) => {
