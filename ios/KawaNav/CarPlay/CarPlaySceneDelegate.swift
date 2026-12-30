@@ -187,7 +187,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func maneuver(_ m: Maneuver, in metres: Double) -> CPManeuver {
         let c = CPManeuver()
         c.instructionVariants = [m.text]
-        c.symbolImage = TurnArt.image(turn: m.turn, size: 120, color: UIColor(rgb: 0x80EE2D))
+        c.symbolImage = TurnArt.image(turn: m.turn, size: CarSize.chosen.arrow, color: UIColor(rgb: 0x80EE2D))
         c.initialTravelEstimates = CPTravelEstimates(distanceRemaining: measure(max(0, metres)),
                                                      timeRemaining: max(0, metres) / max(5, nav.location?.speed ?? 0))
         if #available(iOS 17.4, *) {
@@ -456,7 +456,18 @@ extension CarPlaySceneDelegate: CPSearchTemplateDelegate {
     }
 }
 
-/// The map behind the CarPlay templates: the rider's motorcycle, turned to the way ridden, with its speed and the
+extension CarSize {
+    static let key = "carSize"
+    /// What the rider chose in the settings.
+    static var chosen: CarSize {
+        let d = UserDefaults.standard
+        return d.object(forKey: key) == nil ? .medium : CarSize(rawValue: d.integer(forKey: key)) ?? .medium
+    }
+    /// The arrow in CarPlay's panel, in points: the panel is as high as it needs.
+    var arrow: CGFloat { self == .small ? 32 : self == .medium ? 44 : 120 }
+}
+
+/// The map behind the CarPlay templates: the rider's dot, turned to the way ridden, with its speed and the
 /// limit there, and the route.
 final class CarMapViewController: UIViewController {
     private let mapView = RideMapView()
@@ -487,7 +498,33 @@ final class CarMapViewController: UIViewController {
             self.mapView.use(maps.painter, maps.sheets, look: maps.look, consent: self.nav.consent)
         }.store(in: &subscriptions)
         nav.$limitAhead.map { $0?.kmh }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.draw() }.store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).map { _ in CarSize.chosen }.removeDuplicates()
+            .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.fit() }.store(in: &subscriptions)
         mapView.showRider(animated: false)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        fit()
+    }
+
+    /// CarPlay's panels come and go: the route and the rider move to what is left of the map.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        fit()
+    }
+
+    private var scale: CGFloat = 1
+
+    private func fit() {
+        let free = view.bounds.inset(by: view.safeAreaInsets)
+        guard free.width > 0, free.height > 0 else { return }
+        mapView.keepClear(view.safeAreaInsets)
+        let new = CarSize.chosen.scale(width: free.width, height: view.bounds.height)
+        guard abs(new - scale) > 0.01 else { return }
+        scale = new
+        mapView.riderScale = new
+        draw()
     }
 
     /// The next fix while riding.
@@ -531,13 +568,13 @@ final class CarMapViewController: UIViewController {
     /// The route, its end, and the sign where the next limit begins.
     private func draw() {
         var c = MapContents()
-        if let route { c.lines.append(.init(key: "route \(ObjectIdentifier(route).hashValue)", polyline: route, width: 8)) }
+        if let route { c.lines.append(.init(key: "route \(ObjectIdentifier(route).hashValue) \(scale)", polyline: route, width: 8 * scale)) }
         if let place = nav.destination, route != nil {
-            c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 32, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
+            c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 32 * scale, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
         }
         if let next = nav.limitAhead, let along = nav.roadAlong, let report = nav.report {
             let at = report.point(at: along + next.distance)
-            c.marks.append(.init(key: "limit", at: .init(latitude: at.latitude, longitude: at.longitude), image: MapArt.limit(next.kmh, size: 36)))
+            c.marks.append(.init(key: "limit", at: .init(latitude: at.latitude, longitude: at.longitude), image: MapArt.limit(next.kmh, size: 36 * scale)))
         }
         mapView.show(c)
     }

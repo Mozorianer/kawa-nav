@@ -41,6 +41,10 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     var moved: ((CLLocationCoordinate2D) -> Void)?
     /// The speed and its limit beside the rider: CarPlay has no other place for them.
     var showsSpeed = false
+    /// How large the rider and what stands beside it are drawn (`CarSize`).
+    var riderScale: CGFloat = 1 {
+        didSet { if riderScale != oldValue { rider.scale = riderScale; if showsSpeed { rider.tell(speed, dark: dark) } } }
+    }
 
     private var painter: MapPainter?
     private var sheets: [MapSheet] = []
@@ -464,7 +468,7 @@ private final class RiderView: MKAnnotationView {
 
     init() {
         super.init(annotation: nil, reuseIdentifier: nil)
-        frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+        bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
         dot.frame = bounds
         dot.contentMode = .scaleAspectFit
         for v in [dot, speed, limit, coming] { addSubview(v) }
@@ -477,16 +481,29 @@ private final class RiderView: MKAnnotationView {
 
     required init?(coder: NSCoder) { fatalError("made in code") }
 
+    var scale: CGFloat = 1 {
+        didSet {
+            // the middle stays on the place; a turned view takes no frame
+            bounds = CGRect(x: 0, y: 0, width: 44 * scale, height: 44 * scale)
+            dot.bounds = bounds
+            dot.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+    }
+
     func turn(by degrees: Double) { dot.transform = CGAffineTransform(rotationAngle: degrees * .pi / 180) }
 
     func tell(_ s: (kmh: Int?, limit: Int?, next: LimitAhead?), dark: Bool) {
         let tooFast = s.kmh.flatMap { v in s.limit.map { v > $0 + LimitAhead.tolerance } } ?? false
-        speed.image = s.kmh.map { MapArt.speed($0, tooFast: tooFast, dark: dark) }
-        speed.frame = CGRect(x: 52, y: 1, width: 46, height: 42)
-        limit.image = s.limit.map { MapArt.limit($0, size: 42) }
-        limit.frame = CGRect(x: 102, y: 1, width: 42, height: 42)
-        coming.image = s.next.map { MapArt.limit($0.kmh, size: 28) }
-        coming.frame = CGRect(x: 148, y: 8, width: 28, height: 28)
+        // one on each side: the road runs up and down between them, and both fit on a small screen
+        func place(_ v: UIImageView, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+            v.frame = CGRect(x: x * scale, y: y * scale, width: width * scale, height: height * scale)
+        }
+        speed.image = s.kmh.map { MapArt.speed($0, tooFast: tooFast, dark: dark, scale: scale) }
+        place(speed, x: -50, y: 1, width: 46, height: 42)
+        limit.image = s.limit.map { MapArt.limit($0, size: 42 * scale) }
+        place(limit, x: 48, y: 1, width: 42, height: 42)
+        coming.image = s.next.map { MapArt.limit($0.kmh, size: 28 * scale) }
+        place(coming, x: 55, y: -30, width: 28, height: 28)
         coming.alpha = 0.85
     }
 }

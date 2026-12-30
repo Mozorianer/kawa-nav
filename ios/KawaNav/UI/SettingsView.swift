@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var nav: NavEngine
     @EnvironmentObject private var rides: RideRecorder
     @EnvironmentObject private var carPlay: CarPlayPass
+    @AppStorage(CarSize.key) private var carSize = CarSize.medium.rawValue
     @State private var pairing = false
     @State private var showLog = false
     @State private var homing = false
@@ -32,6 +33,15 @@ struct SettingsView: View {
                     } footer: {
                         Text("The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Should KawaNav show ads one day, you will not see any. Everything on the phone and on the bike's dash works without it.")
                     }
+                }
+                Section {
+                    Picker("Signs on CarPlay", selection: $carSize) {
+                        Text("Small").tag(CarSize.small.rawValue)
+                        Text("Normal").tag(CarSize.medium.rawValue)
+                        Text("Large").tag(CarSize.large.rawValue)
+                    }
+                } footer: {
+                    Text("Your position, the speed, the limits and the route on the CarPlay map. They fit themselves to the screen; this makes them smaller or larger still.")
                 }
                 Section {
                     Picker("Map", selection: $maps.look) {

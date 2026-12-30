@@ -1481,6 +1481,16 @@
         }
       }
     },
+    "Large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groß"
+          }
+        }
+      }
+    },
     "Later": {
       "localizations": {
         "de": {
@@ -1837,6 +1847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NO"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
           }
         }
       }
@@ -3041,6 +3061,16 @@
         }
       }
     },
+    "Signs on CarPlay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen auf CarPlay"
+          }
+        }
+      }
+    },
     "Slight left": {
       "localizations": {
         "de": {
@@ -3107,6 +3137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langsamer: %1$@ in %2$lld Metern"
+          }
+        }
+      }
+    },
+    "Small": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klein"
           }
         }
       }
@@ -4197,6 +4237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Position"
+          }
+        }
+      }
+    },
+    "Your position, the speed, the limits and the route on the CarPlay map. They fit themselves to the screen; this makes them smaller or larger still.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Position, das Tempo, die Limits und die Route auf der CarPlay-Karte. Sie passen sich dem Bildschirm an; hier machst du sie noch kleiner oder größer."
           }
         }
       }

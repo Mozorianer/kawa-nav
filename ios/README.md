@@ -118,6 +118,9 @@ runs on the phone, but not on CarPlay.
 CarPlay is a purchase, paid once (`CarPlayPass`, product `<bundle identifier>.carplay`), wherever the App Store
 sells it. A build whose bundle identifier has no such product in the App Store has CarPlay open.
 
+What KawaNav draws on the CarPlay map fits itself to the free part of the screen (`CarSize`; 400 × 240 points on many
+motorcycle displays) and can be made smaller or larger in the settings. The panels are CarPlay's own.
+
 By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The speed and its limit stand
 at the rider's place on the map, from the phone's GPS; whether Apple's review sees that as part of the map is not known yet. The
 turns are handed over as `CPManeuver`, so that a car can show them in its instrument cluster too.
