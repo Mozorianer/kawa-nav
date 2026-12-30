@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: ios-build-${{ github.ref }}
-  cancel-in-progress: true
+  # Macs are scarce: a run under way finishes, the newest push waits for it
+  cancel-in-progress: false
 
 jobs:
   # The Intel Macs are free sooner
