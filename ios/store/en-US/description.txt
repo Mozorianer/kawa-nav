@@ -15,17 +15,19 @@ ON THE ROAD
 • A large display for the next turn, and spoken directions
 • Warnings of sharp bends, sooner when you come too fast
 • Hazards ahead, as far as OpenStreetMap knows them
-• Petrol stations nearby
+• Your speed next to the speed limit, and the next limit in good time (with an offline map, as far as OpenStreetMap knows it)
+• Petrol, food, workshops and viewpoints nearby
+• "Ride home" with one tap
 • "Just ride": bends and hazards ahead without a destination
 • Navigation on CarPlay (one-time in-app purchase)
 
 OFFLINE MAPS
-Load countries or states onto your iPhone. Routes are then worked out on the phone, without a network too.
+Load countries or states onto your iPhone. After that everything works without a network too: the map, the search for towns and streets, routes, round trips and petrol stations. KawaNav draws its own map for it, with winding roads in green.
 
 CONNECTED TO THE BIKE
 On compatible Kawasaki models with a TFT dash KawaNav shows the next turn on the dash over Bluetooth and reads values such as fuel level and odometer. If you like, rides are recorded by themselves. Navigation works without a connected motorcycle too.
 
 PRIVACY
-You need no account. Your rides and the bike's data stay on the iPhone. Searches, and routes without an offline map, go through Apple, but only after you agree.
+You need no account. Your rides and the bike's data stay on the iPhone. With offline maps KawaNav needs no map service. Apple Maps joins in only if you agree.
 
 KawaNav is an independent project, not affiliated with Kawasaki. It is a riding aid, not a safety system: ride by what you see on the road. Map data © OpenStreetMap contributors. Free software under the GNU GPL v3.
