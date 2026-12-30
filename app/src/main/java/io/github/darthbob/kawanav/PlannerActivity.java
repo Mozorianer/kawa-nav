@@ -251,6 +251,7 @@ public class PlannerActivity extends KawaActivity {
                 main.post(() -> {
                     maps = reach;
                     graph = g;
+                    nameLater();
                     // no position and nothing planned yet: show the downloaded roads
                     if (middle != null && here() == null && w.start == null && w.dest == null) map.center(middle[0], middle[1], 10);
                     fitNext = true;
@@ -941,14 +942,15 @@ public class PlannerActivity extends KawaActivity {
      */
     private Waypoints.Point point(double lat, double lon) {
         Waypoints.Point p = new Waypoints.Point(lat, lon, roadName(lat, lon));
-        String town = MapSearch.town(lat, lon, places);
-        if (!town.isEmpty()) {
-            if (!p.name.contains(town)) p.name += ", " + town;
-            p.named = true;
-            return p;
-        }
+        // the maps still open: nameLater does it then
+        if (graph != null && !nameTown(p)) askAddress(p);
+        return p;
+    }
+
+    /** The address of a point outside the offline maps, from the phone's place search. */
+    private void askAddress(Waypoints.Point p) {
         if (Geocoder.isPresent()) {
-            new Geocoder(this, Locale.getDefault()).getFromLocation(lat, lon, 1, new Geocoder.GeocodeListener() {
+            new Geocoder(this, Locale.getDefault()).getFromLocation(p.lat, p.lon, 1, new Geocoder.GeocodeListener() {
                 @Override
                 public void onGeocode(List<Address> list) {
                     if (list == null || list.isEmpty()) return;
@@ -968,7 +970,6 @@ public class PlannerActivity extends KawaActivity {
                 }
             });
         }
-        return p;
     }
 
     private Waypoints.Point point(Places.Place place) {
@@ -977,6 +978,29 @@ public class PlannerActivity extends KawaActivity {
         Waypoints.Point p = new Waypoints.Point(place.lat, place.lon, place.name);
         p.named = true;
         return p;
+    }
+
+    /** Names the points that were there before the offline maps were open (a shared route's). */
+    private void nameLater() {
+        List<Waypoints.Point> all = new ArrayList<>(w.vias);
+        all.addAll(w.corners);
+        all.add(w.start);
+        all.add(w.dest);
+        for (Waypoints.Point p : all) {
+            if (p == null || p.named) continue;
+            p.name = roadName(p.lat, p.lon);
+            if (!nameTown(p)) askAddress(p);
+        }
+        showPoints();
+    }
+
+    /** Adds the town the offline maps know there; false when they know none. */
+    private boolean nameTown(Waypoints.Point p) {
+        String town = MapSearch.town(p.lat, p.lon, places);
+        if (town.isEmpty()) return false;
+        if (!p.name.contains(town)) p.name += ", " + town;
+        p.named = true;
+        return true;
     }
 
     /**
@@ -1048,7 +1072,8 @@ public class PlannerActivity extends KawaActivity {
                                     l.hasAccuracy() ? l.getAccuracy() : -1f));
                         }
                         fresh = l;
-                        if (center) map.center(l.getLatitude(), l.getLongitude(), 13);
+                        // not away from a route that was opened meanwhile
+                        if (center && w.start == null && w.dest == null) map.center(l.getLatitude(), l.getLongitude(), 13);
                         // the start is the rider's position: plan from there if nothing is planned yet
                         if (w.start == null && route == null) changed();
                         else showPoints();
@@ -1272,6 +1297,10 @@ public class PlannerActivity extends KawaActivity {
      * place search. {@code failed} gets the reason, or null when there is no such place.
      */
     private void locate(String query, Consumer<Places.Place> found, Consumer<String> failed) {
+        if (graph == null) { // the offline maps are still being opened
+            if (!isFinishing()) main.postDelayed(() -> locate(query, found, failed), 200);
+            return;
+        }
         double[] near = here();
         finder.execute(() -> {
             List<MapPlace> l = MapSearch.find(query, near, places, 1);
