@@ -20,6 +20,8 @@ let package = Package(
     ],
     targets: targets + [
         .target(name: "KawaNavCore", dependencies: needs),
+        // turns an OpenStreetMap extract into the files of an offline map, as the app does: for the screenshots
+        .executableTarget(name: "kawamap", dependencies: ["KawaNavCore"]),
         .testTarget(name: "KawaNavCoreTests", dependencies: ["KawaNavCore"]),
     ]
 )

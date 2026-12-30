@@ -7,42 +7,60 @@ import SwiftUI
 /// and on CarPlay.
 struct NavView: View {
     @EnvironmentObject private var nav: NavEngine
+    @EnvironmentObject private var maps: OfflineMaps
 
     var body: some View {
-        if nav.consent { NavMap() } else { ConsentView() }
+        if nav.consent || maps.graph != nil { NavMap() } else { ConsentView() }
     }
 }
 
 private struct NavMap: View {
     @EnvironmentObject private var nav: NavEngine
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+    @StateObject private var control = MapControl()
     @State private var importing = false
     @State private var roundTrip = UserDefaults.standard.bool(forKey: "roundTrip")
     @State private var editing: SavedRoute?
     @State private var showMaps = BikeSession.demo && UserDefaults.standard.string(forKey: "demoMaps") != nil
-    @State private var showFuel = false
+    @State private var showNearby = BikeSession.demo && UserDefaults.standard.bool(forKey: "nearby")
+    @State private var showHome = false
+    /// A place taken from the map, to be asked about.
+    @State private var picked: SavedPlace?
 
     /// When the rider moved the map by hand: it comes back a little later.
     @State private var movedByHand: Date?
 
     private var riding: Bool { nav.phase == .navigating || nav.phase == .free }
+    private var asking: Bool { nav.phase == .idle || nav.phase == .preview }
 
     var body: some View {
-        Map(position: $camera) {
-            UserAnnotation()
-            if let route = nav.route {
-                MapPolyline(route.polyline).stroke(.black.opacity(0.35), lineWidth: 9)
-                MapPolyline(route.polyline).stroke(Theme.accentText, lineWidth: 6)
-            }
-            if nav.phase != .free, let marks { roadMarks(marks) }
-            ForEach(nav.following?.stops ?? []) { Marker($0.name, systemImage: "mappin", coordinate: $0.coordinate).tint(.orange) }
-            if let place = nav.destination {
-                Marker(place.name, systemImage: "flag.checkered", coordinate: place.coordinate).tint(Theme.accentText)
+        KawaMap(control: control, contents: contents,
+                pressed: { at in if asking { Task { picked = await nav.place(at: at) } } },
+                chosePlace: { p in if asking { picked = SavedPlace(p) } },
+                movedByHand: { movedByHand = Date() })
+        .ignoresSafeArea(edges: .top)
+        .overlay(alignment: .trailing) {
+            if !riding || movedByHand != nil {
+                Button {
+                    movedByHand = nil
+                    if riding, let fix = nav.location { control.ride(nav.view(at: fix)) } else { control.showRider() }
+                } label: {
+                    Image(systemName: "location.fill").font(.headline).foregroundStyle(Theme.accentText)
+                        .frame(width: 48, height: 48).background(.regularMaterial, in: Circle())
+                }
+                .accessibilityLabel(Text("Show my position"))
+                .padding(.trailing, 12)
             }
         }
-        .mapControls {
-            MapUserLocationButton()
-            MapCompass()
+        .confirmationDialog(picked?.name ?? "", isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
+                            titleVisibility: .visible, presenting: picked) { place in
+            Button("Route there") { nav.plan(to: place) }
+            Button("Trip starting there") {
+                nav.lastPlaces.start = place
+                roundTrip = true
+            }
+            Button("Set as home") { nav.home = place }
+        } message: { place in
+            if !place.detail.isEmpty { Text(verbatim: place.detail) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
@@ -55,35 +73,36 @@ private struct NavMap: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
-                if riding { SpeedBadge() }
+                HStack(alignment: .bottom) {
+                    if riding { SpeedBadge() }
+                    Spacer(minLength: 0)
+                    MapCredit()
+                }
                 panel
             }
             .padding(.horizontal, 12).padding(.bottom, 10)
         }
         .animation(.snappy, value: nav.phase)
-        .onChange(of: camera.positionedByUser) { _, byHand in if byHand { movedByHand = Date() } }
         .onReceive(nav.fixes) { fix in
             guard riding else { return }
             if let t = movedByHand, Date().timeIntervalSince(t) < 12 { return }
-            movedByHand = nil
-            withAnimation(.linear(duration: 1)) { follow(fix) }
+            if movedByHand != nil { movedByHand = nil }
+            control.ride(nav.view(at: fix))
         }
         .onChange(of: nav.route?.polyline) { _, line in
             // a new route while riding must not take the map away from the rider
-            if let line, nav.phase != .navigating {
-                let r = line.boundingMapRect
-                camera = .rect(r.insetBy(dx: -r.width * 0.1 - 1000, dy: -r.height * 0.1 - 1000))
-            }
+            if let line, nav.phase != .navigating { control.show(line.boundingMapRect) }
         }
         .onChange(of: nav.phase) { _, phase in
             if riding { movedByHand = nil }
-            if riding, let fix = nav.location { follow(fix) }
-            if phase == .idle { camera = .userLocation(fallback: .automatic) }
+            if riding, let fix = nav.location { control.ride(nav.view(at: fix)) }
+            if phase == .idle { control.showRider() }
             keepScreenOn(riding)
         }
         .onAppear {
             if UserDefaults.standard.bool(forKey: "editRoute") { editing = nav.routes.first } // for screenshots
             nav.watchPosition()
+            if let line = nav.route?.polyline, !riding { control.show(line.boundingMapRect, animated: false) } else { control.showRider(animated: false) }
             keepScreenOn(riding)
         }
         .onDisappear {
@@ -96,57 +115,52 @@ private struct NavMap: View {
         .sheet(isPresented: $roundTrip) { RoundTripView(nav: nav) }
         .onReceive(nav.$shared) { if $0 != nil { roundTrip = true } }
         .sheet(isPresented: $showMaps) { NavigationStack { OfflineMapsView().toolbar { Button("Done") { showMaps = false } } } }
-        .sheet(isPresented: $showFuel) { FuelSheet(nav: nav) }
+        .sheet(isPresented: $showNearby) { NearbySheet(nav: nav) }
+        .sheet(isPresented: $showHome) { HomeSheet(nav: nav) }
         .fullScreenCover(item: $editing) { RouteEditor(route: $0) }
     }
 
-    private func follow(_ fix: CLLocation) {
-        let v = nav.view(at: fix)
-        camera = .camera(MapCamera(centerCoordinate: v.center, distance: v.metres, heading: v.heading, pitch: v.pitch))
-    }
-
-    private struct Marks {
-        let rough: [(spot: RoadReport.Spot, path: [Coordinate])]
-        let spots: [(spot: RoadReport.Spot, at: CLLocationCoordinate2D)]
-        let fuel: [RoadReport.Fuel]
-    }
-
-    /// What waits on the way, for the map: not more than can be told apart.
-    private var marks: Marks? {
-        guard let r = nav.report else { return nil }
-        var spots: [(spot: RoadReport.Spot, at: CLLocationCoordinate2D)] = []
-        for s in r.points(of: r.spots) {
-            guard let c = s.path.first, spots.count < 60 else { continue }
-            spots.append((spot: s.spot, at: CLLocationCoordinate2D(latitude: c.latitude, longitude: c.longitude)))
+    /// The route and what waits on it: not more than can be told apart.
+    private var contents: MapContents {
+        var c = MapContents()
+        func at(_ p: Coordinate) -> CLLocationCoordinate2D { .init(latitude: p.latitude, longitude: p.longitude) }
+        let warn = UIColor(rgb: 0xFB8C00)
+        if let line = nav.route?.polyline {
+            c.lines.append(.init(key: "route \(ObjectIdentifier(line).hashValue)", polyline: line, width: 7))
         }
-        return Marks(rough: r.points(of: r.unpaved), spots: spots, fuel: Array(r.fuel.prefix(40)))
-    }
-
-    @MapContentBuilder
-    private func roadMarks(_ marks: Marks) -> some MapContent {
-        ForEach(marks.rough, id: \.spot.from) { MapPolyline(ShownRoute($0.path, distance: 0, time: 0).polyline).stroke(Theme.warnFill, lineWidth: 6) }
-        ForEach(marks.spots, id: \.spot.from) { m in
-            Annotation(Sentences.hazard(m.spot.kind), coordinate: m.at) {
-                Image(systemName: Sentences.symbol(m.spot.kind)).font(.caption.bold()).foregroundStyle(.black)
-                    .frame(width: 26, height: 26).background(Theme.warnFill, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1.5))
+        if nav.phase != .free, let r = nav.report {
+            let id = "\(r.path.count) \(r.path.first?.latitude ?? 0) \(r.path.last?.longitude ?? 0)"
+            for s in r.points(of: r.unpaved) where s.path.count > 1 {
+                c.lines.append(.init(key: "rough \(s.spot.from) \(id)", polyline: ShownRoute(s.path, distance: 0, time: 0).polyline, colour: warn, width: 6, edged: false))
             }
-            .annotationTitles(.hidden)
-        }
-        ForEach(marks.fuel, id: \.at) { f in
-            Annotation(f.name, coordinate: .init(latitude: f.position.latitude, longitude: f.position.longitude)) {
-                Image(systemName: "fuelpump.fill").font(.caption2.bold()).foregroundStyle(.white)
-                    .frame(width: 22, height: 22).background(.blue, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1))
+            for s in r.points(of: r.spots).prefix(60) {
+                guard let p = s.path.first else { continue }
+                c.marks.append(.init(key: "spot \(s.spot.from)", at: at(p), image: MapArt.dot(Sentences.symbol(s.spot.kind), size: 26, fill: warn, ink: .black),
+                                     label: Sentences.hazard(s.spot.kind)))
             }
-            .annotationTitles(.hidden)
+            for f in r.fuel.prefix(40) {
+                c.marks.append(.init(key: "fuel \(f.at)", at: at(f.position), image: MapArt.dot("fuelpump.fill", size: 24, fill: UIColor(rgb: 0x1F6FD1), ink: .white), label: f.name))
+            }
         }
+        // where the next limit begins
+        if riding, let next = nav.limitAhead, let along = nav.roadAlong, let r = nav.report {
+            c.marks.append(.init(key: "limit", at: at(r.point(at: along + next.distance)), image: MapArt.limit(next.kmh, size: 34), label: String(localized: "Speed limit \(next.kmh)")))
+        }
+        for s in nav.following?.stops ?? [] {
+            c.marks.append(.init(key: "stop \(s.name)", at: s.coordinate, image: MapArt.dot("mappin", size: 30, fill: warn, ink: .black), label: s.name))
+        }
+        if let place = nav.destination {
+            c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 34, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
+        }
+        return c
     }
 
     @ViewBuilder private var panel: some View {
         switch nav.phase {
-        case .idle: StartPanel(importing: $importing, roundTrip: $roundTrip, editing: $editing, showMaps: $showMaps)
+        case .idle: StartPanel(importing: $importing, roundTrip: $roundTrip, editing: $editing, showMaps: $showMaps, showNearby: $showNearby, showHome: $showHome)
         case .planning: PlanningPanel()
         case .preview: PreviewPanel(editing: $editing)
-        case .navigating, .arrived, .free: RidingPanel(showFuel: $showFuel)
+        case .navigating, .arrived, .free: RidingPanel(showFuel: $showNearby)
         }
     }
 
@@ -185,8 +199,12 @@ private struct StartPanel: View {
     @Binding var roundTrip: Bool
     @Binding var editing: SavedRoute?
     @Binding var showMaps: Bool
+    @Binding var showNearby: Bool
+    @Binding var showHome: Bool
     @State private var query = ""
     @State private var open = false
+    /// What was last searched for, not only typed.
+    @State private var asked = ""
     @State private var choosing = false
     /// A short link that waits for the rider's yes.
     @State private var link: String?
@@ -194,6 +212,7 @@ private struct StartPanel: View {
     @FocusState private var typing: Bool
 
     private var searching: Bool { !query.isEmpty && !nav.results.isEmpty }
+    private var nothing: Bool { !nav.searching && nav.results.isEmpty && asked == query }
     private var hasList: Bool { searching || !nav.routes.isEmpty || !nav.recents.isEmpty }
 
     var body: some View {
@@ -212,7 +231,10 @@ private struct StartPanel: View {
                     .submitLabel(.search)
                     .focused($typing)
                     .onSubmit {
-                        guard let link = GoogleRoute.link(in: query) else { return nav.search(query) }
+                        guard let link = GoogleRoute.link(in: query) else {
+                            asked = query
+                            return nav.search(query)
+                        }
                         query = ""
                         read(link)
                     }
@@ -229,7 +251,20 @@ private struct StartPanel: View {
             .frame(minHeight: 52)
             .background(Theme.ink.opacity(0.08), in: Capsule())
             ErrorLine()
+            if nav.searching && nav.results.isEmpty { ProgressView() }
+            if !query.isEmpty && nothing { Text("Nothing found").font(.footnote).foregroundStyle(Theme.inkSecondary) }
             if !searching && !typing {
+                if !maps.outdated.isEmpty && maps.job == nil {
+                    Button { showMaps = true } label: {
+                        Label("Load your maps again: KawaNav then draws them itself and finds places without a network.", systemImage: "arrow.clockwise.circle.fill")
+                            .font(.footnote).multilineTextAlignment(.leading).foregroundStyle(Theme.warn)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                HStack(spacing: 10) {
+                    tile("Ride home", "house.fill") { if nav.home == nil { showHome = true } else { nav.rideHome() } }
+                    tile("Nearby", "fuelpump.fill") { showNearby = true }
+                }
                 HStack(spacing: 10) {
                     tile("Round trip", "arrow.triangle.capsulepath") { roundTrip = true }
                     tile("Just ride", "speedometer") { if maps.graph == nil { showMaps = true } else { nav.rideFree() } }
@@ -250,7 +285,14 @@ private struct StartPanel: View {
         .gesture(DragGesture(minimumDistance: 15).onEnded { g in
             if abs(g.translation.height) > 25 { withAnimation(.snappy) { open = g.translation.height < 0 } }
         })
+        .onAppear {
+            guard BikeSession.demo, let text = UserDefaults.standard.string(forKey: "demoSearch") else { return }
+            query = text
+            nav.search(text, asked: false)
+        }
         .onChange(of: typing) { _, on in if on { open = true } }
+        // the maps on the phone answer while it is typed
+        .onChange(of: query) { _, text in if text != asked && GoogleRoute.link(in: text) == nil { nav.search(text, asked: false) } }
         .onReceive(nav.$sharedLink.compactMap { $0 }.receive(on: DispatchQueue.main)) { link in
             guard nav.sharedLink != nil else { return }
             nav.sharedLink = nil
@@ -290,8 +332,8 @@ private struct StartPanel: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             if searching {
-                ForEach(nav.results, id: \.self) { item in
-                    row("mappin.and.ellipse", item.name ?? "", item.placemark.title ?? "") { nav.plan(to: item) }
+                ForEach(nav.results) { hit in
+                    row(hit.symbol, hit.place.name, hit.place.detail) { nav.plan(to: hit.place) }
                 }
             } else {
                 if !nav.routes.isEmpty { header("Routes") }
@@ -587,70 +629,149 @@ private struct NoticeCard: View {
     }
 }
 
-/// The speed, and the limit as on the sign.
+/// The speed, the limit as on the sign, and the one coming up with the way to it.
 private struct SpeedBadge: View {
     @EnvironmentObject private var nav: NavEngine
+
+    private var tooFast: Bool { nav.speedKmh.flatMap { v in nav.limit.map { v > $0 + LimitAhead.tolerance } } ?? false }
 
     var body: some View {
         if let speed = nav.speedKmh {
             HStack(spacing: 10) {
                 VStack(spacing: -4) {
-                    Text(verbatim: "\(speed)").font(Theme.numbers(38))
-                        .foregroundStyle(nav.limit.map { speed > $0 + 5 } == true ? Theme.danger : Theme.ink)
-                    Text(verbatim: "km/h").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    Text(verbatim: "\(speed)").font(Theme.numbers(44)).foregroundStyle(tooFast ? .white : Theme.ink)
+                    Text(verbatim: "km/h").font(.caption).foregroundStyle(tooFast ? .white : Theme.inkSecondary)
                 }
-                .frame(minWidth: 64)
-                if let limit = nav.limit {
-                    Text(verbatim: "\(limit)").font(Theme.numbers(24)).foregroundStyle(.black)
-                        .frame(width: 56, height: 56)
-                        .background(.white, in: Circle())
-                        .overlay(Circle().strokeBorder(Color(uiColor: UIColor(rgb: 0xC8102E)), lineWidth: 6))
-                        .accessibilityLabel(Text("Speed limit \(limit)"))
+                .frame(minWidth: 72)
+                if let limit = nav.limit { LimitSign(kmh: limit, size: 60) }
+                if let next = nav.limitAhead {
+                    VStack(spacing: 2) {
+                        LimitSign(kmh: next.kmh, size: 40)
+                        HStack(spacing: 2) {
+                            Image(systemName: next.isLower ? "arrow.down" : "arrow.up").font(.caption2.bold())
+                            Text(Format.distance(Double(DashArbiter.roundDistance(next.distance)))).font(Theme.numbers(15))
+                        }
+                        .foregroundStyle(tooFast ? .white : next.isLower ? Theme.warn : Theme.inkSecondary)
+                    }
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Speed limit \(next.kmh) in \(Format.distance(next.distance))"))
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .modifier(Floating())
+            .background(tooFast ? AnyShapeStyle(Color(uiColor: UIColor(rgb: 0xC62828))) : AnyShapeStyle(.regularMaterial),
+                        in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 16, y: 4)
+            .animation(.snappy, value: nav.limitAhead?.kmh)
+            .animation(.snappy, value: tooFast)
         }
     }
 }
 
-/// Petrol stations around: a tap leads there, and back to the route after it.
-private struct FuelSheet: View {
+private struct LimitSign: View {
+    let kmh: Int
+    let size: CGFloat
+
+    var body: some View { Image(uiImage: MapArt.limit(kmh, size: size)).accessibilityLabel(Text("Speed limit \(kmh)")) }
+}
+
+/// What is around: petrol, food, a workshop… A tap leads there, and back to the route after it.
+private struct NearbySheet: View {
     /// Not observed: the list must not be drawn anew each second.
     let nav: NavEngine
     @Environment(\.dismiss) private var dismiss
+    @State private var kind = MapPlace.Kind.fuel
     @State private var stations: [NavEngine.Station]?
 
     var body: some View {
         NavigationStack {
-            Group {
-                if let stations, !stations.isEmpty {
-                    List(stations) { s in
-                        Button {
-                            nav.detour(to: s.place)
-                            dismiss()
-                        } label: {
-                            HStack {
-                                Image(systemName: "fuelpump.fill").foregroundStyle(Theme.accentText)
-                                Text(s.place.name).font(.title3).foregroundStyle(Theme.ink).lineLimit(1)
-                                Spacer()
-                                Text(Format.distance(s.metres)).font(Theme.numbers(22)).foregroundStyle(Theme.accentText)
+            VStack(spacing: 0) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(PlaceKinds.around, id: \.self) { k in
+                            Button { kind = k } label: {
+                                Label { Text(verbatim: PlaceKinds.name(k)) } icon: { Image(systemName: PlaceKinds.symbol(k)) }
+                                    .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
+                                    .foregroundStyle(kind == k ? Theme.onAccent : Theme.ink)
+                                    .background(kind == k ? Theme.accent : Theme.ink.opacity(0.08), in: Capsule())
                             }
-                            .frame(minHeight: 56)
                         }
                     }
-                } else if stations != nil {
-                    ContentUnavailableView("None found", systemImage: "fuelpump")
-                } else {
-                    ProgressView()
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                }
+                Group {
+                    if let stations, !stations.isEmpty {
+                        List(stations) { s in
+                            Button {
+                                nav.detour(to: s.place)
+                                dismiss()
+                            } label: {
+                                HStack {
+                                    Image(systemName: PlaceKinds.symbol(kind)).foregroundStyle(Theme.accentText).frame(width: 28)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(s.place.name).font(.title3).foregroundStyle(Theme.ink).lineLimit(1)
+                                        if !s.place.detail.isEmpty { Text(s.place.detail).font(.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(1) }
+                                    }
+                                    Spacer()
+                                    Text(Format.distance(s.metres)).font(Theme.numbers(22)).foregroundStyle(Theme.accentText)
+                                }
+                                .frame(minHeight: 56)
+                            }
+                        }
+                    } else if stations != nil {
+                        ContentUnavailableView("None found", systemImage: PlaceKinds.symbol(kind))
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .navigationTitle("Nearby")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if nav.home != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            nav.rideHome()
+                            dismiss()
+                        } label: { Label("Ride home", systemImage: "house.fill") }
+                    }
                 }
             }
-            .navigationTitle("Petrol stations nearby")
+        }
+        .presentationDetents([.medium, .large])
+        .task(id: kind) {
+            stations = nil
+            let found = await nav.around(kind)
+            if !Task.isCancelled { stations = found }
+        }
+    }
+}
+
+/// Where home is: asked once, when the rider first wants to be led there.
+struct HomeSheet: View {
+    let nav: NavEngine
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    PlaceField(nav: nav, prompt: "Your address or town") { place in
+                        nav.home = place
+                        dismiss()
+                    }
+                } footer: {
+                    Text("Kept on this phone only. One tap then leads you home, with an offline map also without a network.")
+                }
+            }
+            .navigationTitle("Where is home?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+        .tint(Theme.accentText)
         .presentationDetents([.medium, .large])
-        .task { stations = await nav.stations() }
     }
 }
 
@@ -684,7 +805,7 @@ private struct RidingPanel: View {
                         .frame(width: 56, height: 56)
                         .background(bike.snapshot.lowFuel == true ? Theme.warnFill : Theme.ink.opacity(0.1), in: Circle())
                 }
-                .accessibilityLabel(Text("Petrol stations nearby"))
+                .accessibilityLabel(Text("Nearby"))
             }
             Button { nav.stop() } label: {
                 Image(systemName: "xmark").font(.title3.bold()).foregroundStyle(.white)
@@ -707,21 +828,35 @@ private struct RidingPanel: View {
 }
 
 /// Asked once before anything goes to Apple: KawaNav sends nothing off the phone unless the rider
-/// asks for it.
+/// asks for it. With an offline map nobody else is needed.
 private struct ConsentView: View {
     @EnvironmentObject private var nav: NavEngine
+    @State private var showMaps = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Spacer()
-            Image(systemName: "map").font(.system(size: 44)).foregroundStyle(Theme.accentText)
-            Text("Routes come from Apple Maps").font(.title2.bold()).foregroundStyle(Theme.ink)
-            Text("To search a place and plan a route, KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. With an offline map, routes are worked out on the phone and only searches and the map view go to Apple. Nothing is sent before you agree.")
-                .foregroundStyle(Theme.inkSecondary)
-            Spacer()
-            Button("Agree and continue") { nav.consent = true }.buttonStyle(PrimaryButtonStyle())
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Image(systemName: "map").font(.system(size: 44)).foregroundStyle(Theme.accentText).padding(.top, 40)
+                Text("Which map do you want?").font(.title2.bold()).foregroundStyle(Theme.ink)
+                choice("arrow.down.circle.fill", "Offline map", "KawaNav's own map, made for motorcycles. Search, routes, petrol stations and speed limits work without a network, and nothing leaves the phone. The region is loaded once.")
+                Button("Load an offline map") { showMaps = true }.buttonStyle(PrimaryButtonStyle())
+                choice("network", "Apple Maps", "Works at once, but only with a network. KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. Nothing is sent before you agree.")
+                Button("Agree and continue") { nav.consent = true }
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 52).foregroundStyle(Theme.accentText)
+                    .background(Theme.ink.opacity(0.08), in: Capsule())
+                Text("You can have both, and change it in the settings.").font(.footnote).foregroundStyle(Theme.inkSecondary)
+            }
+            .padding(24)
         }
-        .padding(24)
+        .sheet(isPresented: $showMaps) { NavigationStack { OfflineMapsView().toolbar { Button("Done") { showMaps = false } } } }
+    }
+
+    private func choice(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.headline).foregroundStyle(Theme.ink)
+            Text(text).font(.subheadline).foregroundStyle(Theme.inkSecondary)
+        }
+        .padding(.top, 8)
     }
 }
 

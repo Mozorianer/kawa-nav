@@ -15,27 +15,21 @@ struct RouteEditor: View {
     @State private var selected: Int?
     @State private var busy: CLLocationCoordinate2D?
     @State private var problem = false
-    @State private var camera: MapCameraPosition
+    @StateObject private var control = MapControl()
 
     init(route: SavedRoute) {
         self.route = route
         _name = State(initialValue: route.name)
         _steps = State(initialValue: [RouteEdit(route.line)])
         _spurs = State(initialValue: route.line.spurs())
-        let r = ShownRoute(route.line.path, distance: 0, time: 0).polyline.boundingMapRect
-        _camera = State(initialValue: .rect(r.insetBy(dx: -r.width * 0.1 - 1000, dy: -r.height * 0.1 - 1000)))
     }
 
     private var edit: RouteEdit { steps[steps.count - 1] }
 
     var body: some View {
         NavigationStack {
-            MapReader { map in
-                Map(position: $camera) { content }
-                    .onTapGesture { point in
-                        if busy == nil, let c = map.convert(point, from: .local) { tapped(c) }
-                    }
-            }
+            KawaMap(control: control, contents: contents, tapped: { c in if busy == nil { tapped(c) } })
+                .onAppear { control.show(ShownRoute(route.line.path, distance: 0, time: 0).polyline.boundingMapRect, animated: false) }
             .safeAreaInset(edge: .bottom) { panel }
             .navigationTitle("Change the route")
             .navigationBarTitleDisplayMode(.inline)
@@ -52,37 +46,29 @@ struct RouteEditor: View {
         }
     }
 
-    @MapContentBuilder private var content: some MapContent {
-        UserAnnotation()
-        MapPolyline(ShownRoute(edit.line.path, distance: 0, time: 0).polyline).stroke(Theme.accentText, lineWidth: 6)
-        ForEach(spurs, id: \.from) { spur in
-            MapPolyline(ShownRoute(edit.line.piece(from: spur.from, to: spur.to), distance: 0, time: 0).polyline)
-                .stroke(Theme.warnFill, lineWidth: 7)
-            Annotation("", coordinate: place(edit.line.point(at: (spur.from + spur.to) / 2))) {
-                Button { if busy == nil { steps.append(edit.cutting(spur)) } } label: {
-                    Image(systemName: "scissors").font(.headline).foregroundStyle(.black)
-                        .frame(width: 44, height: 44).background(Theme.warnFill, in: Circle())
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                }
-                .accessibilityLabel(Text("Cut away the way out and back"))
-            }
+    private var contents: MapContents {
+        var c = MapContents()
+        // a new line for each step
+        let line = edit.line, step = "\(steps.count) \(line.path.count) \(line.length)"
+        c.lines.append(.init(key: "line \(step)", polyline: ShownRoute(line.path, distance: 0, time: 0).polyline))
+        for spur in spurs {
+            let warn = UIColor(rgb: 0xFB8C00)
+            c.lines.append(.init(key: "spur \(spur.from) \(step)", polyline: ShownRoute(line.piece(from: spur.from, to: spur.to), distance: 0, time: 0).polyline,
+                                 colour: warn, width: 7, edged: false))
+            c.marks.append(.init(key: "cut \(spur.from)", at: place(line.point(at: (spur.from + spur.to) / 2)), image: MapArt.dot("scissors", size: 44, fill: warn, ink: .black),
+                                 label: String(localized: "Cut away the way out and back")) { if busy == nil { steps.append(edit.cutting(spur)) } })
         }
-        ForEach(Array(edit.points.enumerated()), id: \.offset) { i, point in
-            Annotation("", coordinate: place(point)) {
-                Button { if busy == nil { selected = selected == i ? nil : i } } label: {
-                    Text("\(i + 1)").font(.footnote.bold()).foregroundStyle(selected == i ? .black : .white)
-                        .frame(width: selected == i ? 38 : 28, height: selected == i ? 38 : 28)
-                        .background(selected == i ? Theme.accent : Color.black.opacity(0.8), in: Circle())
-                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                        .frame(width: 44, height: 44).contentShape(Circle())
-                }
-                .accessibilityLabel(Text("Point \(i + 1)"))
-            }
+        for (i, point) in edit.points.enumerated() {
+            let chosen = selected == i
+            c.marks.append(.init(key: "point \(i)", at: place(point), image: MapArt.number("\(i + 1)", size: chosen ? 38 : 28, fill: UIColor(rgb: chosen ? 0x80EE2D : 0x111111),
+                                                                                         ink: chosen ? .black : .white),
+                                 label: String(localized: "Point \(i + 1)")) { if busy == nil { selected = selected == i ? nil : i } })
         }
-        if let first = edit.line.path.first {
-            Marker("Start", systemImage: "flag.fill", coordinate: place(first)).tint(Theme.accentText)
+        if let first = line.path.first {
+            c.marks.append(.init(key: "start", at: place(first), image: MapArt.dot("flag.fill", size: 30, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: String(localized: "Start")))
         }
-        if let busy { Marker("", systemImage: "hourglass", coordinate: busy).tint(Theme.accentText) }
+        if let busy { c.marks.append(.init(key: "busy", at: busy, image: MapArt.dot("hourglass", size: 34, fill: UIColor(rgb: 0x111111), ink: .white))) }
+        return c
     }
 
     private var hint: LocalizedStringKey {

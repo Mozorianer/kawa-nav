@@ -236,12 +236,15 @@ private struct PlaceRow: View {
 }
 
 /// Searches a place, or takes one from the map.
-private struct PlaceField: View {
+struct PlaceField: View {
     let nav: NavEngine
     let prompt: LocalizedStringKey
     let choose: (SavedPlace) -> Void
     @State private var query = ""
-    @State private var found: [MKMapItem] = []
+    @State private var found: [PlaceHit] = []
+    @State private var busy = false
+    /// What was last searched for, not only typed.
+    @State private var asked = ""
     @State private var nothing = false
     @State private var onMap = false
     @FocusState private var typing: Bool
@@ -259,21 +262,39 @@ private struct PlaceField: View {
                 Button("Search", action: search).buttonStyle(.borderless).foregroundStyle(Theme.accentText)
             }
         }
-        .onChange(of: query) { nothing = false }
+        .onChange(of: query) {
+            nothing = false
+            if query.isEmpty { found = [] }
+        }
+        // the maps on the phone answer while it is typed
+        .task(id: query) {
+            guard typing, query != asked, !query.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(0.15))
+            guard !Task.isCancelled else { return }
+            let own = Array(await nav.findOffline(query).prefix(6))
+            if !Task.isCancelled { found = own }
+        }
         .sheet(isPresented: $onMap) { MapPicker(nav: nav, choose: choose) }
-        if nothing { Text("Nothing found").font(.footnote).foregroundStyle(Theme.inkSecondary) }
-        ForEach(found, id: \.self) { item in
+        if busy && found.isEmpty { ProgressView() }
+        if nothing {
+            Text(nav.maps.sheets.isEmpty ? "Nothing found. With an offline map the search works without a network too." : "Nothing found")
+                .font(.footnote).foregroundStyle(Theme.inkSecondary)
+        }
+        ForEach(found) { hit in
             Button {
-                let mark = item.placemark
-                choose(SavedPlace(name: item.name ?? mark.title ?? "", detail: mark.title ?? "", latitude: mark.coordinate.latitude,
-                                  longitude: mark.coordinate.longitude, country: mark.isoCountryCode))
+                choose(hit.place)
                 found = []
                 query = ""
                 typing = false
             } label: {
-                VStack(alignment: .leading) {
-                    Text(item.name ?? "").foregroundStyle(Theme.ink)
-                    Text(item.placemark.title ?? "").font(.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(1)
+                HStack(spacing: 12) {
+                    Image(systemName: hit.symbol).foregroundStyle(Theme.accentText).frame(width: 24)
+                    VStack(alignment: .leading) {
+                        Text(verbatim: hit.place.name).foregroundStyle(Theme.ink)
+                        if !hit.place.detail.isEmpty {
+                            Text(verbatim: hit.place.detail).font(.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(1)
+                        }
+                    }
                 }
             }
         }
@@ -281,14 +302,17 @@ private struct PlaceField: View {
 
     private func search() {
         typing = false
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = query
-        if let c = nav.location?.coordinate {
-            request.region = MKCoordinateRegion(center: c, latitudinalMeters: 200_000, longitudinalMeters: 200_000)
-        }
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        asked = query
+        busy = true
         Task { @MainActor in
-            found = Array(((try? await MKLocalSearch(request: request).start())?.mapItems ?? []).prefix(6))
+            let own = await nav.findOffline(text)
+            if !own.isEmpty { found = Array(own.prefix(8)) }
+            let all = await nav.withApple(own, text)
+            busy = false
+            guard asked == query else { return } // typed on
+            found = Array(all.prefix(8))
             nothing = found.isEmpty
         }
     }
@@ -299,13 +323,14 @@ private struct MapPicker: View {
     let nav: NavEngine
     let choose: (SavedPlace) -> Void
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var control = MapControl()
     @State private var center: CLLocationCoordinate2D?
     @State private var busy = false
 
     var body: some View {
         NavigationStack {
-            Map(initialPosition: .userLocation(fallback: .automatic)) { UserAnnotation() }
-                .onMapCameraChange(frequency: .continuous) { center = $0.camera.centerCoordinate }
+            KawaMap(control: control, moved: { c in DispatchQueue.main.async { center = c } })
+                .onAppear { control.showRider(animated: false) }
                 .overlay {
                     Image(systemName: "plus").font(.title.weight(.bold)).foregroundStyle(.white)
                         .padding(8).background(Theme.accentText.opacity(0.85), in: Circle()).allowsHitTesting(false)
@@ -325,9 +350,7 @@ private struct MapPicker: View {
         guard let c = center else { return }
         busy = true
         Task { @MainActor in
-            let mark = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude)).first
-            let name = mark?.name ?? mark?.locality ?? String(localized: "Point on the map")
-            choose(SavedPlace(name: name, detail: mark?.locality ?? "", latitude: c.latitude, longitude: c.longitude, country: mark?.isoCountryCode))
+            choose(await nav.place(at: c))
             dismiss()
         }
     }

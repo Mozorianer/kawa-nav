@@ -24,6 +24,24 @@
           "description": "Your route on CarPlay, paid once"
         }
       }
+    },
+    {
+      "id": "support",
+      "type": "CONSUMABLE",
+      "name": "Support",
+      "price": 1.99,
+      "territory": "DEU",
+      "reviewNote": "A voluntary payment to support the development. It unlocks nothing and can be made more than once. In the app: Settings, near the end, Support the development.",
+      "texts": {
+        "de-DE": {
+          "name": "Entwicklung unterstützen",
+          "description": "Freiwillig, schaltet nichts frei"
+        },
+        "en-US": {
+          "name": "Support the development",
+          "description": "Voluntary, unlocks nothing"
+        }
+      }
     }
   ],
   "replace": [

@@ -153,6 +153,8 @@ public struct RoadReport: Equatable {
         return bends.map { ($0, r.point(($0.from + $0.to) / 2)) }
     }
 
+    public func point(at metres: Double) -> Coordinate { Ruler(path).point(metres) }
+
     /// Metres that are not paved.
     public var unpaved: [Spot] { spots.filter { $0.kind == .unpaved || $0.kind == .badRoad } }
 
@@ -224,5 +226,43 @@ extension RouteGraph {
             s = n
         }
         return path
+    }
+}
+
+/// The next change of the speed limit, for the preview of it.
+public struct LimitAhead: Equatable {
+    public let kmh: Int
+    /// Metres to it.
+    public let distance: Double
+    public let isLower: Bool
+
+    /// So many km/h over the limit are the speedometer's, not the rider's.
+    public static let tolerance = 5
+
+    /// Shown this many seconds before it, at least `least` metres.
+    static let seconds = 12.0, least = 250.0
+    /// Shorter pieces are gaps in the data, no signs.
+    static let shortest = 40.0
+    /// Easing off, not braking: m/s².
+    static let easing = 1.2
+}
+
+extension RoadReport {
+    /// The limit coming up, nil while it is far away or stays as it is. `current` is the one in force where the rider is.
+    /// A lower one is shown early enough to reach it by easing off.
+    public func limitAhead(at along: Double, speed: Double, current: Int?) -> LimitAhead? {
+        guard let i = limits.firstIndex(where: { $0.from > along }) else { return nil }
+        for (k, l) in limits.enumerated().dropFirst(i) {
+            let end = k + 1 < limits.count ? limits[k + 1].from : length
+            if end - l.from < LimitAhead.shortest { continue }
+            if l.kmh == current { continue }
+            guard l.kmh > 0 else { return nil } // nobody knows
+            let distance = l.from - along, lower = current.map { l.kmh < $0 } ?? (speed * 3.6 > Double(l.kmh))
+            let goal = Double(l.kmh) / 3.6
+            var reach = max(LimitAhead.least, speed * LimitAhead.seconds)
+            if speed > goal { reach = max(reach, speed * 3 + (speed * speed - goal * goal) / (2 * LimitAhead.easing)) }
+            return distance <= reach ? LimitAhead(kmh: l.kmh, distance: distance, isLower: lower) : nil
+        }
+        return nil
     }
 }

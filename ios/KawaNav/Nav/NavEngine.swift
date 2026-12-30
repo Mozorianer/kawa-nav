@@ -51,7 +51,9 @@ final class NavEngine: NSObject, ObservableObject {
     private static let tollsKey = "avoidTolls"
 
     @Published var phase: Phase = .idle
-    @Published private(set) var results: [MKMapItem] = []
+    @Published private(set) var results: [PlaceHit] = []
+    /// A search is on that nothing has come of yet.
+    @Published private(set) var searching = false
     @Published var route: ShownRoute?
     @Published var destination: SavedPlace?
     /// The route from a file that is shown or ridden, nil for one of Apple's.
@@ -69,6 +71,12 @@ final class NavEngine: NSObject, ObservableObject {
     @Published var speedKmh: Int?
     /// The road's speed limit, nil when it is not known.
     @Published var limit: Int?
+    /// The one coming up, when it is near.
+    @Published var limitAhead: LimitAhead?
+    /// Where the rider wants to be led home to.
+    @Published var home: SavedPlace? = NavEngine.load("homePlace") {
+        didSet { UserDefaults.standard.set(home.flatMap { try? JSONEncoder().encode($0) }, forKey: "homePlace") }
+    }
     /// The way shown comes from the offline map.
     @Published var isOffline = false
     /// The route a stop on the way interrupts.
@@ -97,7 +105,7 @@ final class NavEngine: NSObject, ObservableObject {
     /// Each fix, for the maps that go with the rider.
     let fixes = PassthroughSubject<CLLocation, Never>()
     /// The last course while moving: at a red light the map must not spin.
-    private var course = 0.0
+    private(set) var course = 0.0
     /// There is a position.
     @Published private(set) var located = false
     @Published private(set) var authorization: CLAuthorizationStatus = .notDetermined
@@ -145,7 +153,7 @@ final class NavEngine: NSObject, ObservableObject {
     private let voice = AVSpeechSynthesizer()
     private let savedRoutes = SavedRoutes()
     private(set) var guide: RouteGuide?
-    private var localSearch: MKLocalSearch?
+    private var finding: Task<Void, Never>?
     /// A way being asked for; one at a time.
     var asking: Task<Void, Never>?
     /// Looks up the turns of an imported route.
@@ -216,36 +224,33 @@ final class NavEngine: NSObject, ObservableObject {
 
     // MARK: search and route
 
-    func search(_ text: String) {
-        localSearch?.cancel()
+    /// Looks for the text: on the phone at once, `asked` (the rider tapped Search) also at Apple.
+    func search(_ text: String, asked: Bool = true) {
+        finding?.cancel()
         let query = text.trimmingCharacters(in: .whitespaces)
-        guard consent, !query.isEmpty else {
+        guard !query.isEmpty else {
             results = []
+            searching = false
             return
         }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = query
-        if let c = location?.coordinate {
-            request.region = MKCoordinateRegion(center: c, latitudinalMeters: 200_000, longitudinalMeters: 200_000)
-        }
-        let s = MKLocalSearch(request: request)
-        localSearch = s
-        s.start { [weak self] response, _ in
-            guard let self, self.localSearch === s else { return } // a newer search is on
-            self.results = response?.mapItems ?? []
+        searching = asked
+        finding = Task { @MainActor [weak self] in
+            // typing goes on: not for every letter
+            if !asked { try? await Task.sleep(for: .seconds(0.15)) }
+            guard !Task.isCancelled, let own = await self?.findOffline(query), !Task.isCancelled else { return }
+            self?.results = own
+            guard asked, let all = await self?.withApple(own, query), !Task.isCancelled else { return }
+            self?.results = all
+            self?.searching = false
         }
     }
 
-    func plan(to item: MKMapItem) {
-        let mark = item.placemark
-        plan(to: SavedPlace(name: item.name ?? mark.title ?? "", detail: mark.title ?? "",
-                            latitude: mark.coordinate.latitude, longitude: mark.coordinate.longitude,
-                            country: mark.isoCountryCode))
+    private static func load(_ key: String) -> SavedPlace? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(SavedPlace.self, from: $0) }
     }
 
     /// Plans the route from the position to the place and shows it; `start()` rides it.
     func plan(to place: SavedPlace) {
-        guard consent else { return }
         ending?.cancel()
         checking?.cancel()
         following = nil
@@ -279,7 +284,7 @@ final class NavEngine: NSObject, ObservableObject {
             self.asking = nil
             guard case .ways(let ways)? = answer, let way = ways.first else {
                 self.error = if case .none? = answer { String(localized: "No route found") } else {
-                    String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
+                    self.noWay
                 }
                 if !rerouting { self.phase = .idle }
                 // no way to the stop: the ride goes on as it was

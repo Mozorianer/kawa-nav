@@ -42,6 +42,14 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
     @Published var error: String?
     /// The roads of all maps together, nil without one.
     @Published private(set) var graph: RouteGraph?
+    /// What the maps show and know besides the roads. Empty for maps of an earlier version, until they are loaded again.
+    private(set) var sheets: [MapSheet] = []
+    /// Draws them, nil without a map.
+    private(set) var painter: MapPainter?
+    /// The rider's choice between KawaNav's own map and Apple's.
+    @Published var look = RideMapView.Look(rawValue: UserDefaults.standard.integer(forKey: "mapLook")) ?? .own {
+        didSet { UserDefaults.standard.set(look.rawValue, forKey: "mapLook") }
+    }
 
     private let folder = URL.applicationSupportDirectory.appending(path: "Maps", directoryHint: .isDirectory)
     private var work: Task<Void, Never>?
@@ -70,20 +78,28 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
 
     private func file(_ id: String) -> URL { folder.appending(path: id.replacingOccurrences(of: "/", with: "_") + ".graph") }
 
-    private func open() {
-        let g = RouteGraph(maps.map { file($0.id) })
-        graph = g.isEmpty ? nil : g
+    private func sheet(_ id: String) -> URL { file(id).deletingPathExtension().appendingPathExtension("sheet") }
+
+    private func open() { use(RouteGraph(maps.map { file($0.id) }), maps.compactMap { MapSheet(sheet($0.id)) }) }
+
+    private func use(_ g: RouteGraph, _ sheets: [MapSheet]) {
+        self.sheets = sheets
+        painter = g.isEmpty ? nil : MapPainter(graph: g, sheets: sheets)
+        graph = g.isEmpty ? nil : g // published: last
     }
 
     /// Off the main thread: joining the borders of many maps takes a moment.
     private func openAgain() {
         opening += 1
-        let turn = opening, files = maps.map { file($0.id) }
+        let turn = opening, files = maps.map { file($0.id) }, others = maps.map { sheet($0.id) }
         Task { @MainActor in
-            let g = await Task.detached(priority: .userInitiated) { RouteGraph(files) }.value
-            if turn == opening { graph = g.isEmpty ? nil : g }
+            let (g, s) = await Task.detached(priority: .userInitiated) { (RouteGraph(files), others.compactMap(MapSheet.init)) }.value
+            if turn == opening { use(g, s) }
         }
     }
+
+    /// Maps of an earlier version, without the look and the places: loading them again adds both.
+    var outdated: [Map] { maps.filter { !FileManager.default.fileExists(atPath: sheet($0.id).path) } }
 
     /// Ids of what is on the phone.
     var loaded: Set<String> { Set(maps.map(\.id)) }
@@ -119,7 +135,7 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
     // MARK: loading
 
     /// A map takes about this part of its download on the phone.
-    static let kept = 0.2
+    static let kept = 0.3
 
     /// Loads these one after the other, behind those already waiting.
     @MainActor
@@ -205,8 +221,8 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
             job?.step = .converting
             job?.done = 0
             let target = file(region.id)
-            try await convert(raw, to: target)
-            let size = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            try await convert(raw, to: target, and: sheet(region.id))
+            let size = [target, sheet(region.id)].reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
             maps.removeAll { $0.id == region.id }
             maps.append(Map(id: region.id, name: region.title, bytes: size, date: Date()))
             maps.sort { $0.name < $1.name }
@@ -229,16 +245,18 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
         return false
     }
 
-    private func convert(_ raw: URL, to target: URL) async throws {
+    private func convert(_ raw: URL, to target: URL, and sheet: URL) async throws {
         let share: [MapImporter.Step: (from: Double, size: Double)] =
-            [.roads: (0, 0.45), .points: (0.45, 0.35), .building: (0.8, 0.1), .bends: (0.9, 0.1)]
+            [.roads: (0, 0.3), .points: (0.3, 0.2), .building: (0.5, 0.07), .bends: (0.57, 0.08), .map: (0.65, 0.35)]
         let flag = Flag()
         // the importer's own threads do not know the task: they ask the flag
         let task = Task.detached(priority: .userInitiated) { [weak self] in
-            _ = try MapImporter(raw, progress: { step, done in
+            let importer = MapImporter(raw, progress: { step, done in
                 let s = share[step] ?? (0, 0)
                 DispatchQueue.main.async { if self?.job?.step == .converting { self?.job?.done = s.from + s.size * done } }
-            }, cancelled: { flag.isSet }).run(to: target)
+            }, cancelled: { flag.isSet })
+            try importer.run(to: target)
+            try importer.writeSheet(roads: target, to: sheet)
         }
         try await withTaskCancellationHandler { try await task.value } onCancel: { flag.set() }
     }
@@ -251,6 +269,7 @@ final class OfflineMaps: ObservableObject, @unchecked Sendable {
         keep()
         // the file is still mapped where a route is being worked out: that goes on, the space comes free after it
         try? FileManager.default.removeItem(at: file(map.id))
+        try? FileManager.default.removeItem(at: sheet(map.id))
     }
 }
 

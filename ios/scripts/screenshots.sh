@@ -17,6 +17,21 @@ xcrun simctl install "$sim" "$app"
 xcrun simctl privacy "$sim" grant location "$id"
 xcrun simctl location "$sim" set 47.6560,11.3650
 
+# an offline map of the Alps' edge, made here as the app makes it on the phone: the pictures show KawaNav's own map
+# and its search. Without it they show Apple's
+region=oberbayern
+if curl -sfL --retry 3 -m 600 -o "$region.osm.pbf" "https://download.geofabrik.de/europe/germany/bayern/$region-latest.osm.pbf" &&
+   swift build -c release --package-path ios/KawaNavCore --product kawamap &&
+   "$(swift build -c release --package-path ios/KawaNavCore --show-bin-path)/kawamap" "$region.osm.pbf" "$region"; then
+  ls -l "$region".*
+  maps="$(xcrun simctl get_app_container "$sim" "$id" data)/Library/Application Support/Maps"
+  mkdir -p "$maps"
+  mv "$region.graph" "$region.sheet" "$maps/"
+else
+  echo "::warning::no offline map for the pictures"
+fi
+rm -f "$region.osm.pbf"
+
 # shot <file> <seconds to wait> <language> <arguments of the app>
 shot() {
   local file=$1 wait=$2 language=$3
@@ -38,12 +53,16 @@ if [ "$store" = true ]; then
     price=$([ $l = de ] && echo '9,99 €' || echo '€9.99')
     shot store/$l/trip 45 $l -tab 2 -demoNav trip
     shot store/$l/go 60 $l -tab 2 -demoNav go -demoTo 'Sylvensteinsee,47.5807,11.5461'
+    shot store/$l/limit 45 $l -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
+    shot store/$l/search 15 $l -tab 2 -demoSearch 'Kochel'
+    shot store/$l/nearby 15 $l -tab 2 -nearby YES
     shot store/$l/plan 15 $l -tab 2 -roundTrip YES -demoTrip round -tripKind round
     shot store/$l/home 12 $l -tab 0
     shot store/$l/bike 12 $l -tab 1
     shot store/$l/ride 25 $l -tab 4 -ride YES
     shot store/$l/maps 25 $l -tab 2 -demoMaps germany
     shot store/$l/carplay 12 $l -tab 3 -carPlayOnSale YES -carPlayOwned NO -demoPrice "$price"
+    shot store/$l/support 12 $l -tab 3 -settingsEnd YES -demoSupportPrice "$([ $l = de ] && echo '1,99 €' || echo '€1.99')"
   done
   exit
 fi
@@ -60,6 +79,9 @@ for theme in dark light; do
   shot gpx-$theme 60 de -tab 2 -demoNav gpx
   shot follow-$theme 60 de -tab 2 -demoNav ride
   shot trip-$theme 60 de -tab 2 -demoNav trip
+  shot limit-$theme 60 de -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
+  shot search-$theme 20 de -tab 2 -demoSearch Kochel
+  shot nearby-$theme 20 de -tab 2 -nearby YES
   shot roundtrip-$theme 20 de -tab 2 -roundTrip YES
   shot edit-$theme 20 de -tab 2 -editRoute YES
   shot maps-$theme 45 de -tab 2 -demoMaps list

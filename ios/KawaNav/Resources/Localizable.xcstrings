@@ -251,6 +251,16 @@
         }
       }
     },
+    "A short link does not say where it leads. KawaNav asks Google once for each link you import and sends nothing else.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Kurzlink verrät nicht, wohin er führt. KawaNav fragt für jeden Link, den du importierst, einmal bei Google nach und sendet sonst nichts."
+          }
+        }
+      }
+    },
     "A stop ends the ride": {
       "localizations": {
         "de": {
@@ -361,6 +371,26 @@
         }
       }
     },
+    "Another round trip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Runde"
+          }
+        }
+      }
+    },
+    "Another route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Route"
+          }
+        }
+      }
+    },
     "Any": {
       "localizations": {
         "de": {
@@ -381,12 +411,12 @@
         }
       }
     },
-    "Apple Maps cannot be reached. Try again with a better connection.": {
+    "Apple Maps": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Karten ist nicht erreichbar. Versuche es mit besserem Empfang noch einmal."
+            "value": "Apple Karten"
           }
         }
       }
@@ -591,6 +621,26 @@
         }
       }
     },
+    "Café": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Café"
+          }
+        }
+      }
+    },
+    "Campsite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campingplatz"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -741,6 +791,16 @@
         }
       }
     },
+    "Copied Google Maps link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopierter Google-Maps-Link"
+          }
+        }
+      }
+    },
     "Cut away the way out and back": {
       "localizations": {
         "de": {
@@ -847,16 +907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Richtung"
-          }
-        }
-      }
-    },
-    "Directions without a network": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Navigation ohne Netz"
           }
         }
       }
@@ -981,6 +1031,16 @@
         }
       }
     },
+    "Forget home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuhause vergessen"
+          }
+        }
+      }
+    },
     "Forget this bike": {
       "localizations": {
         "de": {
@@ -1031,6 +1091,16 @@
         }
       }
     },
+    "GPX file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX-Datei"
+          }
+        }
+      }
+    },
     "Gear": {
       "localizations": {
         "de": {
@@ -1057,6 +1127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geht weiter, sobald das Motorrad wieder an ist."
+          }
+        }
+      }
+    },
+    "Google did not answer. Try again with a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google hat nicht geantwortet. Versuche es mit Verbindung noch einmal."
           }
         }
       }
@@ -1131,12 +1211,62 @@
         }
       }
     },
+    "Hospital": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krankenhaus"
+          }
+        }
+      }
+    },
+    "Hotel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotel"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren"
+          }
+        }
+      }
+    },
+    "Import a route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route importieren"
+          }
+        }
+      }
+    },
     "In %lld metres: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "In %1$lld Metern: %2$@"
+          }
+        }
+      }
+    },
+    "In Google Maps: Share, then Copy. A link holds the places only, so KawaNav plans the way between them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Google Maps: Teilen, dann Kopieren. Ein Link enthält nur die Orte, den Weg dazwischen plant KawaNav."
           }
         }
       }
@@ -1191,12 +1321,12 @@
         }
       }
     },
-    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches and the part of the map you look at go to Apple; where you have no offline map, also your position, your destinations, round trips and imported routes, to plan the way. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, the recent places and the log stay on the phone.": {
+    "KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches go to Apple, and where you have no offline map also the part of the map you look at, your position, your destinations, round trips and imported routes. With it off, search, map and routes come from your offline maps alone. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, your home, the recent places and the log stay on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KawaNav sammelt nichts und sendet von sich aus nichts vom Handy. Ist dieser Schalter an, gehen deine Suchen und der angesehene Kartenausschnitt an Apple; wo du keine Offline-Karte hast, auch deine Position, deine Ziele, Rundkurse und importierte Routen, um den Weg zu planen. Beim Laden einer Offline-Karte sieht download.geofabrik.de deine IP-Adresse und die Region. Die Daten des Motorrads, deine Fahrten, deine Routen, die letzten Ziele und das Protokoll bleiben auf dem Handy."
+            "value": "KawaNav sammelt nichts und schickt von sich aus nichts vom Handy weg. Ist dieser Schalter an, gehen deine Suchen an Apple und, wo du keine Offline-Karte hast, auch der angesehene Kartenausschnitt, deine Position, deine Ziele, Rundkurse und importierte Routen. Ist er aus, kommen Suche, Karte und Routen allein aus deinen Offline-Karten. Das Laden einer Offline-Karte fragt download.geofabrik.de an; dort sieht man deine IP-Adresse und die Region. Die Daten des Motorrads, deine Fahrten, deine Routen, dein Zuhause, die letzten Orte und das Protokoll bleiben auf dem Handy."
           }
         }
       }
@@ -1217,6 +1347,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "KawaNav braucht ein Cockpit, das die Abbiegehinweise von Rideology anzeigt."
+          }
+        }
+      }
+    },
+    "KawaNav's own map, made for motorcycles. Search, routes, petrol stations and speed limits work without a network, and nothing leaves the phone. The region is loaded once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KawaNavs eigene Karte, gemacht fürs Motorrad. Suche, Routen, Tankstellen und Tempolimits funktionieren ohne Netz, und nichts verlässt das Handy. Die Region wird einmal geladen."
+          }
+        }
+      }
+    },
+    "KawaNav's own map: winding roads in green, unpaved ones dashed. It is drawn on the phone wherever you have an offline map; Apple's shows the rest if you allow it below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KawaNavs eigene Karte: kurvige Straßen in Grün, unbefestigte gestrichelt. Sie wird auf dem Handy gezeichnet, wo du eine Offline-Karte hast; den Rest zeigt die von Apple, wenn du sie unten erlaubst."
           }
         }
       }
@@ -1267,6 +1417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Reihenfolge behalten"
+          }
+        }
+      }
+    },
+    "Kept on this phone only. One tap then leads you home, with an offline map also without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt nur auf diesem Handy. Ein Tipp führt dich dann nach Hause, mit einer Offline-Karte auch ohne Netz."
           }
         }
       }
@@ -1401,6 +1561,26 @@
         }
       }
     },
+    "Load an offline map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Karte laden"
+          }
+        }
+      }
+    },
+    "Load an offline map there, or allow Apple Maps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade dort eine Offline-Karte oder erlaube Apple Karten."
+          }
+        }
+      }
+    },
     "Load maps": {
       "localizations": {
         "de": {
@@ -1451,6 +1631,26 @@
         }
       }
     },
+    "Load your maps again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten neu laden"
+          }
+        }
+      }
+    },
+    "Load your maps again: KawaNav then draws them itself and finds places without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade deine Karten neu: KawaNav zeichnet sie dann selbst und findet Orte auch ohne Netz."
+          }
+        }
+      }
+    },
     "Loading, %@ so far": {
       "localizations": {
         "de": {
@@ -1497,6 +1697,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Abbiegungen werden ermittelt. Du kannst schon losfahren."
+          }
+        }
+      }
+    },
+    "Map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
+          }
+        }
+      }
+    },
+    "Map and directions without a network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte und Ansagen ohne Netz"
           }
         }
       }
@@ -1611,12 +1831,42 @@
         }
       }
     },
+    "Navigation on CarPlay is an extra. Unlock it in KawaNav on the iPhone, under Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation auf CarPlay ist ein Extra. Schalte sie in KawaNav auf dem iPhone frei, unter Einstellungen."
+          }
+        }
+      }
+    },
+    "Nearby": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe"
+          }
+        }
+      }
+    },
     "Never": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nie"
+          }
+        }
+      }
+    },
+    "No Google Maps link found. In Google Maps: Share, then Copy.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Google-Maps-Link gefunden. In Google Maps: Teilen, dann Kopieren."
           }
         }
       }
@@ -1641,12 +1891,32 @@
         }
       }
     },
+    "No connection to Apple Maps, and no offline map that covers the whole way. With offline maps of the regions it works without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung zu Apple Karten und keine Offline-Karte, die den ganzen Weg abdeckt. Mit Offline-Karten der Regionen geht es ohne Netz."
+          }
+        }
+      }
+    },
     "No detour asked for": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kein Umweg vorgegeben"
+          }
+        }
+      }
+    },
+    "No earlier purchase found.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein früherer Kauf gefunden."
           }
         }
       }
@@ -1781,6 +2051,16 @@
         }
       }
     },
+    "Not found: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefunden: %@"
+          }
+        }
+      }
+    },
     "Not recording": {
       "localizations": {
         "de": {
@@ -1797,6 +2077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nichts gefunden"
+          }
+        }
+      }
+    },
+    "Nothing found. With an offline map the search works without a network too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts gefunden. Mit einer Offline-Karte klappt die Suche auch ohne Netz."
           }
         }
       }
@@ -1827,6 +2117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus"
+          }
+        }
+      }
+    },
+    "Offline map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline-Karte"
           }
         }
       }
@@ -1881,6 +2181,16 @@
         }
       }
     },
+    "Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
     "Open KawaNav on the phone first": {
       "localizations": {
         "de": {
@@ -1897,6 +2207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Open the link at Google?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link bei Google öffnen?"
           }
         }
       }
@@ -1941,6 +2261,26 @@
         }
       }
     },
+    "Pass": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        }
+      }
+    },
+    "Peak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gipfel"
+          }
+        }
+      }
+    },
     "Pentagon": {
       "localizations": {
         "de": {
@@ -1967,6 +2307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tankstellen in der Nähe"
+          }
+        }
+      }
+    },
+    "Pharmacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apotheke"
+          }
+        }
+      }
+    },
+    "Place": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ort"
           }
         }
       }
@@ -2037,6 +2397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Punkt auf der Karte"
+          }
+        }
+      }
+    },
+    "Point on the way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt auf dem Weg"
           }
         }
       }
@@ -2181,6 +2551,36 @@
         }
       }
     },
+    "Restaurant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurant"
+          }
+        }
+      }
+    },
+    "Restore purchase": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kauf wiederherstellen"
+          }
+        }
+      }
+    },
+    "Ride home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Hause"
+          }
+        }
+      }
+    },
     "Ride it the other way round": {
       "localizations": {
         "de": {
@@ -2281,32 +2681,22 @@
         }
       }
     },
+    "Route there": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route dorthin"
+          }
+        }
+      }
+    },
     "Routes": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Routen"
-          }
-        }
-      }
-    },
-    "Routes come from Apple Maps": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routen kommen von Apple Karten"
-          }
-        }
-      }
-    },
-    "Routes come from Apple Maps: agree to it there once.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routen kommen von Apple Karten: Stimme dem dort einmal zu."
           }
         }
       }
@@ -2421,6 +2811,26 @@
         }
       }
     },
+    "Set as home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Zuhause festlegen"
+          }
+        }
+      }
+    },
+    "Set your home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuhause festlegen"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -2447,6 +2857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als GPX teilen"
+          }
+        }
+      }
+    },
+    "Share as Google Maps link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Google-Maps-Link teilen"
           }
         }
       }
@@ -2531,12 +2951,32 @@
         }
       }
     },
+    "Show my position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Position zeigen"
+          }
+        }
+      }
+    },
     "Show the log": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Protokoll anzeigen"
+          }
+        }
+      }
+    },
+    "Sight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehenswürdigkeit"
           }
         }
       }
@@ -2681,6 +3121,16 @@
         }
       }
     },
+    "Speed limit %lld in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempolimit %1$lld in %2$@"
+          }
+        }
+      }
+    },
     "Speed limits and petrol stations on the way": {
       "localizations": {
         "de": {
@@ -2751,6 +3201,16 @@
         }
       }
     },
+    "Station": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahnhof"
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "de": {
@@ -2767,6 +3227,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwischenziele"
+          }
+        }
+      }
+    },
+    "Street": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straße"
+          }
+        }
+      }
+    },
+    "Support the development": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklung unterstützen"
           }
         }
       }
@@ -2911,12 +3391,52 @@
         }
       }
     },
+    "Thank you! That helps KawaNav along.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danke! Das hilft KawaNav weiter."
+          }
+        }
+      }
+    },
+    "The App Store could not confirm the purchase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der App Store konnte den Kauf nicht bestätigen."
+          }
+        }
+      }
+    },
+    "The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Should KawaNav show ads one day, you will not see any. Everything on the phone and on the bike's dash works without it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte mit deiner Route und den nächsten Abbiegern auf dem CarPlay-Bildschirm. Einmal bezahlt, kein Abo. Sollte KawaNav einmal Werbung zeigen, siehst du keine. Alles auf dem iPhone und im Cockpit funktioniert auch ohne."
+          }
+        }
+      }
+    },
     "The maps come from download.geofabrik.de, which sees your IP address and the regions you load. They are large: Wi-Fi is best. Map data © OpenStreetMap contributors.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die Karten kommen von download.geofabrik.de. Der Server sieht deine IP-Adresse und die geladenen Regionen. Sie sind groß: am besten im WLAN laden. Kartendaten © OpenStreetMap-Mitwirkende."
+          }
+        }
+      }
+    },
+    "The purchase waits for approval.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf wartet auf Genehmigung."
           }
         }
       }
@@ -2971,12 +3491,32 @@
         }
       }
     },
+    "There is no offline map that covers the whole way. Load the regions, or allow Apple Maps in the settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Offline-Karte deckt den ganzen Weg ab. Lade die Regionen oder erlaube Apple Karten in den Einstellungen."
+          }
+        }
+      }
+    },
     "There is not enough free space on the phone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auf dem Handy ist nicht genug Platz frei."
+          }
+        }
+      }
+    },
+    "They are from an earlier version. The new ones also hold KawaNav's own map and the places to search without a network.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie stammen aus einer früheren Version. Die neuen enthalten auch KawaNavs eigene Karte und die Orte für die Suche ohne Netz."
           }
         }
       }
@@ -3001,12 +3541,22 @@
         }
       }
     },
-    "This file holds places only: agree to Apple Maps first, then open it again.": {
+    "This file holds places only. To connect them KawaNav needs an offline map of the region, or Apple Maps, which you can allow in the settings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Datei enthält nur Orte: Stimme zuerst Apple Karten zu und öffne sie dann noch einmal."
+            "value": "Diese Datei enthält nur Orte. Um sie zu verbinden, braucht KawaNav eine Offline-Karte der Region oder Apple Karten, die du in den Einstellungen erlauben kannst."
+          }
+        }
+      }
+    },
+    "This link holds no route and no place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Link enthält keine Route und keinen Ort."
           }
         }
       }
@@ -3041,12 +3591,12 @@
         }
       }
     },
-    "To search a place and plan a route, KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. With an offline map, routes are worked out on the phone and only searches and the map view go to Apple. Nothing is sent before you agree.": {
+    "Toilets": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um einen Ort zu suchen und eine Route zu planen, sendet KawaNav deine Suche, deine Position, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Mit einer Offline-Karte werden Routen auf dem Handy berechnet, und nur Suchen und der Kartenausschnitt gehen an Apple. Vor deiner Zustimmung wird nichts gesendet."
+            "value": "Toiletten"
           }
         }
       }
@@ -3077,6 +3627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesamtzeit"
+          }
+        }
+      }
+    },
+    "Towns, streets, passes, food and workshops found without a network": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orte, Straßen, Pässe, Essen und Werkstätten auch ohne Netz finden"
           }
         }
       }
@@ -3117,6 +3677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trip B"
+          }
+        }
+      }
+    },
+    "Trip starting there": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tour ab dort"
           }
         }
       }
@@ -3191,6 +3761,46 @@
         }
       }
     },
+    "Unlock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freischalten"
+          }
+        }
+      }
+    },
+    "Unlock CarPlay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay freischalten"
+          }
+        }
+      }
+    },
+    "Unlock CarPlay on the iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay auf dem iPhone freischalten"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeschaltet"
+          }
+        }
+      }
+    },
     "Untick all": {
       "localizations": {
         "de": {
@@ -3217,6 +3827,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sehr kurvig"
+          }
+        }
+      }
+    },
+    "Viewpoint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussichtspunkt"
+          }
+        }
+      }
+    },
+    "Voluntary, and it unlocks nothing: the app stays the same for everyone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freiwillig, und es schaltet nichts frei: Die App bleibt für alle gleich."
           }
         }
       }
@@ -3301,6 +3931,16 @@
         }
       }
     },
+    "Where is home?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo ist Zuhause?"
+          }
+        }
+      }
+    },
     "Where to?": {
       "localizations": {
         "de": {
@@ -3317,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wo du bist"
+          }
+        }
+      }
+    },
+    "Which map do you want?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Karte möchtest du?"
           }
         }
       }
@@ -3381,6 +4031,36 @@
         }
       }
     },
+    "Works at once, but only with a network. KawaNav sends your search, your position, the destination, the corners of a round trip and the roads of an imported route to Apple. Nothing is sent before you agree.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert sofort, aber nur mit Netz. KawaNav schickt deine Suche, deine Position, das Ziel, die Eckpunkte eines Rundkurses und die Straßen einer importierten Route an Apple. Vor deiner Zustimmung wird nichts gesendet."
+          }
+        }
+      }
+    },
+    "Workshop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkstatt"
+          }
+        }
+      }
+    },
+    "You can have both, and change it in the settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beides zusammen geht auch, und du kannst es in den Einstellungen ändern."
+          }
+        }
+      }
+    },
     "You have arrived": {
       "localizations": {
         "de": {
@@ -3391,12 +4071,42 @@
         }
       }
     },
+    "Your address or town": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Adresse oder dein Ort"
+          }
+        }
+      }
+    },
     "Your bike": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dein Motorrad"
+          }
+        }
+      }
+    },
+    "Your home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Zuhause"
+          }
+        }
+      }
+    },
+    "Your position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Position"
           }
         }
       }
@@ -3447,266 +4157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "U/min"
-          }
-        }
-      }
-    },
-    "Another round trip": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Runde"
-          }
-        }
-      }
-    },
-    "Another route": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Route"
-          }
-        }
-      }
-    },
-    "Import": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importieren"
-          }
-        }
-      }
-    },
-    "Import a route": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route importieren"
-          }
-        }
-      }
-    },
-    "GPX file": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPX-Datei"
-          }
-        }
-      }
-    },
-    "Copied Google Maps link": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopierter Google-Maps-Link"
-          }
-        }
-      }
-    },
-    "In Google Maps: Share, then Copy. A link holds the places only, so KawaNav plans the way between them.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Google Maps: Teilen, dann Kopieren. Ein Link enthält nur die Orte, den Weg dazwischen plant KawaNav."
-          }
-        }
-      }
-    },
-    "Open the link at Google?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Link bei Google öffnen?"
-          }
-        }
-      }
-    },
-    "Open": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnen"
-          }
-        }
-      }
-    },
-    "A short link does not say where it leads. KawaNav asks Google once for each link you import and sends nothing else.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Kurzlink verrät nicht, wohin er führt. KawaNav fragt für jeden Link, den du importierst, einmal bei Google nach und sendet sonst nichts."
-          }
-        }
-      }
-    },
-    "Share as Google Maps link": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Als Google-Maps-Link teilen"
-          }
-        }
-      }
-    },
-    "No Google Maps link found. In Google Maps: Share, then Copy.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Google-Maps-Link gefunden. In Google Maps: Teilen, dann Kopieren."
-          }
-        }
-      }
-    },
-    "Google did not answer. Try again with a connection.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google hat nicht geantwortet. Versuche es mit Verbindung noch einmal."
-          }
-        }
-      }
-    },
-    "This link holds no route and no place.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Link enthält keine Route und keinen Ort."
-          }
-        }
-      }
-    },
-    "Not found: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht gefunden: %@"
-          }
-        }
-      }
-    },
-    "Point on the way": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Punkt auf dem Weg"
-          }
-        }
-      }
-    },
-    "The App Store could not confirm the purchase.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der App Store konnte den Kauf nicht bestätigen."
-          }
-        }
-      }
-    },
-    "The purchase waits for approval.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Kauf wartet auf Genehmigung."
-          }
-        }
-      }
-    },
-    "No earlier purchase found.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein früherer Kauf gefunden."
-          }
-        }
-      }
-    },
-    "Unlock": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freischalten"
-          }
-        }
-      }
-    },
-    "Navigation on CarPlay is an extra. Unlock it in KawaNav on the iPhone, under Settings.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Navigation auf CarPlay ist ein Extra. Schalte sie in KawaNav auf dem iPhone frei, unter Einstellungen."
-          }
-        }
-      }
-    },
-    "Unlock CarPlay on the iPhone": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay auf dem iPhone freischalten"
-          }
-        }
-      }
-    },
-    "Unlocked": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freigeschaltet"
-          }
-        }
-      }
-    },
-    "Unlock CarPlay": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay freischalten"
-          }
-        }
-      }
-    },
-    "Restore purchase": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kauf wiederherstellen"
-          }
-        }
-      }
-    },
-    "The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Should KawaNav show ads one day, you will not see any. Everything on the phone and on the bike's dash works without it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Karte mit deiner Route und den nächsten Abbiegern auf dem CarPlay-Bildschirm. Einmal bezahlt, kein Abo. Sollte KawaNav einmal Werbung zeigen, siehst du keine. Alles auf dem iPhone und im Cockpit funktioniert auch ohne."
           }
         }
       }

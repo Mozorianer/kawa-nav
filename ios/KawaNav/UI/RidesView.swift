@@ -108,7 +108,9 @@ struct RideView: View {
     let ride: RideSummary
     @EnvironmentObject private var recorder: RideRecorder
     @EnvironmentObject private var nav: NavEngine
+    @EnvironmentObject private var maps: OfflineMaps
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var control = MapControl()
     @State private var track: [[CLLocationCoordinate2D]] = []
     @State private var gpx: URL?
     @State private var deleting = false
@@ -158,15 +160,16 @@ struct RideView: View {
         .task { await load() }
     }
 
-    /// On Apple's map if the rider agreed to it (loading it tells Apple where the ride was), else the bare line.
+    /// On the offline map, or on Apple's if the rider agreed to it (loading it tells Apple where the ride was), else the bare line.
     @ViewBuilder private var trackView: some View {
-        if nav.consent {
-            Map(interactionModes: [.pan, .zoom]) {
-                ForEach(track.indices, id: \.self) { i in
-                    MapPolyline(coordinates: track[i]).stroke(Theme.accentText, lineWidth: 5)
-                }
+        if nav.consent || !maps.sheets.isEmpty {
+            KawaMap(control: control, contents: MapContents(lines: track.indices.map { i in
+                .init(key: "track \(i) \(track[i].count)", polyline: MKPolyline(coordinates: track[i], count: track[i].count), width: 5)
+            }), showsRider: false)
+            .onChange(of: track.count, initial: true) {
+                let all = track.map { MKPolyline(coordinates: $0, count: $0.count).boundingMapRect }
+                if let first = all.first { control.show(all.dropFirst().reduce(first) { $0.union($1) }, animated: false) }
             }
-            .id(track.count) // frames the track once it is read
         } else {
             Canvas { context, size in
                 let all = track.joined()

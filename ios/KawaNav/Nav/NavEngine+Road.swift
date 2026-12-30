@@ -66,6 +66,7 @@ extension NavEngine {
 
     @MainActor
     func ask(_ request: MKDirections.Request) async -> Answer {
+        guard consent else { return .offline }
         for _ in 0..<6 {
             do {
                 let response = try await MKDirections(request: request).calculate()
@@ -82,6 +83,12 @@ extension NavEngine {
             }
         }
         return .offline
+    }
+
+    /// Why there is no way, when neither the phone nor Apple knew one.
+    var noWay: String {
+        consent ? String(localized: "No connection to Apple Maps, and no offline map that covers the whole way. With offline maps of the regions it works without a network.")
+            : String(localized: "There is no offline map that covers the whole way. Load the regions, or allow Apple Maps in the settings.")
     }
 
     // MARK: what waits on the way
@@ -103,6 +110,7 @@ extension NavEngine {
         notice = nil
         spoken = nil
         limit = nil
+        limitAhead = nil
         speedKmh = nil
         alerts = RoadAlerts()
         freePath = nil
@@ -119,8 +127,11 @@ extension NavEngine {
         // (just after a change of the route the report is still the old one's)
         guard let report, report.path == (phase == .free ? freePath : guide)?.path else {
             notice = nil
+            limitAhead = nil
             return false
         }
+        let ahead = report.limitAhead(at: along, speed: speed, current: limit)
+        if ahead != limitAhead { limitAhead = ahead }
         var next = RoadAlerts.show(report, at: along, speed: speed, turnAt: turnAt)
         if let n = next, !wanted(n) { next = nil }
         if next != notice { notice = next }
@@ -130,6 +141,9 @@ extension NavEngine {
         say(Sentences.spoken(n))
         return true
     }
+
+    /// Metres along the road the report is about.
+    var roadAlong: Double? { phase == .free ? freeAlong : phase == .navigating ? progress?.alongM : nil }
 
     private func wanted(_ n: RoadAlerts.Notice) -> Bool {
         switch n.what {
@@ -199,28 +213,47 @@ extension NavEngine {
         let metres: Double
     }
 
-    /// Petrol stations around the rider, the nearest first: from the offline map, else from Apple.
+    /// Places of the kind around the rider, the nearest first: from the offline map, else from Apple.
     @MainActor
-    func stations() async -> [Station] {
+    func around(_ kind: MapPlace.Kind = .fuel) async -> [Station] {
+        // just opened: the first position takes a moment
+        for _ in 0..<20 where location == nil && !Task.isCancelled { try? await Task.sleep(for: .seconds(0.5)) }
         guard let here = location else { return [] }
-        let c = NavEngine.core(here.coordinate)
-        if offline(c) != nil, let graph = maps.graph {
-            let near = (try? await NavEngine.beside { graph.fuel(near: c, within: 30_000) }) ?? []
-            if !near.isEmpty {
-                return near.prefix(12).map { s in
-                    let name = s.name.isEmpty ? String(localized: "Petrol station") : s.name
+        let c = NavEngine.core(here.coordinate), sheets = maps.sheets
+        if offline(c) != nil {
+            var near: [Station] = []
+            if !sheets.isEmpty {
+                near = ((try? await NavEngine.beside { MapSearch.around(c, [kind], within: 40_000, in: sheets) }) ?? []).map {
+                    Station(place: SavedPlace($0.place), metres: $0.metres)
+                }
+            } else if kind == .fuel, let graph = maps.graph {
+                // a map of an earlier version knows the petrol stations only
+                near = ((try? await NavEngine.beside { graph.fuel(near: c, within: 30_000) }) ?? []).map { s in
+                    let name = s.name.isEmpty ? PlaceKinds.name(.fuel) : s.name
                     return Station(place: SavedPlace(name: name, detail: "", latitude: s.position.latitude, longitude: s.position.longitude), metres: s.metres)
                 }
             }
+            if !near.isEmpty { return Array(near.prefix(20)) }
+        }
+        let categories: [MKPointOfInterestCategory]
+        switch kind {
+        case .fuel: categories = [.gasStation]
+        case .food: categories = [.restaurant]
+        case .cafe: categories = [.cafe]
+        case .stay: categories = [.hotel]
+        case .camping: categories = [.campground]
+        case .hospital: categories = [.hospital]
+        case .pharmacy: categories = [.pharmacy]
+        case .toilets: categories = [.restroom]
+        default: return [] // Apple has no such kind
         }
         guard consent else { return [] }
         let request = MKLocalPointsOfInterestRequest(center: here.coordinate, radius: 25_000)
-        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.gasStation])
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: categories)
         let items = (try? await MKLocalSearch(request: request).start())?.mapItems ?? []
         return items.map { item in
-            let at = item.placemark.coordinate
-            return Station(place: SavedPlace(name: item.name ?? "", detail: item.placemark.title ?? "", latitude: at.latitude, longitude: at.longitude,
-                                             country: item.placemark.isoCountryCode), metres: Geo.distance(c, NavEngine.core(at)))
+            let place = SavedPlace(item)
+            return Station(place: place, metres: Geo.distance(c, NavEngine.core(place.coordinate)))
         }.sorted { $0.metres < $1.metres }.prefix(12).map { $0 }
     }
 

@@ -96,14 +96,19 @@ final class PbfFile {
         try unpack(blocks[i].at, blocks[i].size) { try use(PbfBlock($0)) }
     }
 
-    /// The first block whose content is at least of the kind, in a sorted file.
-    func first(of kind: Int) throws -> Int {
-        var lo = 0, hi = blocks.count
-        while lo < hi {
-            let mid = (lo + hi) / 2
-            if try block(mid, { $0.kind }) < kind { lo = mid + 1 } else { hi = mid }
+    /// The blocks that hold something of the kind, in a sorted file. One block may hold the last nodes and the
+    /// first ways.
+    func blocks(of kind: Int) throws -> Range<Int> {
+        func first(_ reached: (ClosedRange<Int>) -> Bool) throws -> Int {
+            var lo = 0, hi = blocks.count
+            while lo < hi {
+                let mid = (lo + hi) / 2
+                if reached(try block(mid, { $0.kinds })) { hi = mid } else { lo = mid + 1 }
+            }
+            return lo
         }
-        return lo
+        let from = try first { $0.upperBound >= kind }
+        return from..<max(from, try first { $0.lowerBound > kind })
     }
 
     private func unpack<T>(_ at: Int, _ size: Int, _ use: (Pb) throws -> T) throws -> T {
@@ -142,6 +147,7 @@ enum OsmKey: Int, CaseIterable {
     case highway, name, ref, oneway, junction, surface, tracktype, smoothness, maxspeed, access
     case motorVehicle, motorcycle, toll, sidewalk, sidewalkBoth, sidewalkLeft, sidewalkRight, lit
     case hazard, railway, ford, trafficCalming, barrier, trafficSign, amenity, brand
+    case place, natural, landuse, waterway, tourism, shop, mountainPass, ele, type
 
     var text: String {
         switch self {
@@ -151,6 +157,7 @@ enum OsmKey: Int, CaseIterable {
         case .sidewalkRight: return "sidewalk:right"
         case .trafficCalming: return "traffic_calming"
         case .trafficSign: return "traffic_sign"
+        case .mountainPass: return "mountain_pass"
         default: return "\(self)"
         }
     }
@@ -198,15 +205,16 @@ struct PbfBlock {
 
     func has(_ wanted: [OsmKey]) -> Bool { keys.contains { k in k >= 0 && wanted.contains { $0.rawValue == Int(k) } } }
 
-    /// 0 nodes, 1 ways, 2 anything else, after the first group's content.
-    var kind: Int {
+    /// The kinds of the content, the lowest and the highest: 0 nodes, 1 ways, 2 anything else.
+    var kinds: ClosedRange<Int> {
+        var low = 2, high = 0
         for g in groups {
             var p = g
             guard p.more else { continue }
-            let field = p.int() >> 3
-            return field <= 2 ? 0 : field == 3 ? 1 : 2
+            let field = p.int() >> 3, kind = field <= 2 ? 0 : field == 3 ? 1 : 2
+            (low, high) = (min(low, kind), max(high, kind))
         }
-        return 2
+        return min(low, high)...max(low, high)
     }
 
     /// Degrees · 1e7 of a raw coordinate.

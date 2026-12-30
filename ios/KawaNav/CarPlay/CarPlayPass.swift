@@ -16,10 +16,16 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
         didSet { UserDefaults.standard.set(onSale, forKey: "carPlayOnSale") }
     }
     @Published private(set) var busy = false
+    /// A voluntary payment to the project, as often as one likes. It unlocks nothing.
+    @Published private(set) var support: Product?
+    @Published private(set) var thanked = false
     @Published var error: String?
 
     /// `-demoPrice` stands in for the App Store in the screenshots.
     var price: String { product?.displayPrice ?? (BikeSession.demo ? UserDefaults.standard.string(forKey: "demoPrice") : nil) ?? "…" }
+
+    static let supportId = (Bundle.main.bundleIdentifier ?? "") + ".support"
+    var supportPrice: String? { support?.displayPrice ?? (BikeSession.demo ? UserDefaults.standard.string(forKey: "demoSupportPrice") : nil) }
 
     var locked: Bool { onSale && !owned }
 
@@ -37,8 +43,10 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
     /// Asks the App Store again: the price, and what was bought.
     @MainActor func refresh() async {
         await checkOwned()
-        guard let found = try? await Product.products(for: [CarPlayPass.productId]).first else { return }
-        product = found
+        guard let found = try? await Product.products(for: [CarPlayPass.productId, CarPlayPass.supportId]) else { return }
+        support = found.first { $0.id == CarPlayPass.supportId }
+        guard let pass = found.first(where: { $0.id == CarPlayPass.productId }) else { return }
+        product = pass
         onSale = true
     }
 
@@ -50,7 +58,11 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
         if owned != found { owned = found }
     }
 
-    @MainActor func buy() async {
+    @MainActor func buy() async { await buy(product) }
+
+    @MainActor func giveSupport() async { await buy(support) }
+
+    @MainActor private func buy(_ product: Product?) async {
         guard let product, !busy else { return }
         busy = true
         defer { busy = false }
@@ -59,7 +71,7 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
             switch try await product.purchase() {
             case .success(.verified(let t)):
                 await t.finish()
-                await checkOwned()
+                if t.productID == CarPlayPass.supportId { thanked = true } else { await checkOwned() }
             case .success(.unverified):
                 error = String(localized: "The App Store could not confirm the purchase.")
             case .pending:

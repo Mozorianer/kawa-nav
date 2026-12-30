@@ -10,7 +10,7 @@ extension NavEngine {
 
     /// Reads a link out of the text. A short one is asked for once, at Google; nothing else goes there.
     func openGoogle(_ text: String) {
-        guard consent, phase != .navigating else { return }
+        guard phase != .navigating else { return }
         guard let link = GoogleRoute.link(in: text) else {
             fail(String(localized: "No Google Maps link found. In Google Maps: Share, then Copy."))
             return
@@ -26,7 +26,7 @@ extension NavEngine {
             }
             if let stops = GoogleRoute.stops(long) {
                 await self.fill(stops)
-            } else if let place = GoogleRoute.place(link: long), let found = await NavEngine.find(place) {
+            } else if let place = GoogleRoute.place(link: long), let found = await self.find(place) {
                 self.plan(to: found)
             } else {
                 self.fail(String(localized: "This link holds no route and no place."))
@@ -41,7 +41,7 @@ extension NavEngine {
         while stops.count - 2 > RoundTrip.mostStops, let i = stops.lastIndex(where: \.isShaping) { stops.remove(at: i) }
         var places = TripPlaces(), missing: [String] = []
         for (i, stop) in stops.enumerated() where !stop.isPosition {
-            guard let place = await NavEngine.find(stop) else {
+            guard let place = await find(stop) else {
                 missing.append(stop.name)
                 continue
             }
@@ -54,19 +54,14 @@ extension NavEngine {
     }
 
     /// The stop as a place; one that has only a name is searched for.
-    @MainActor private static func find(_ stop: GoogleRoute.Stop) async -> SavedPlace? {
+    @MainActor private func find(_ stop: GoogleRoute.Stop) async -> SavedPlace? {
         if let at = stop.at {
             // Google writes the address after the name
             let parts = stop.name.split(separator: ",", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             let name = !stop.name.isEmpty ? parts[0] : stop.isShaping ? String(localized: "Point on the way") : String(format: "%.4f, %.4f", at.latitude, at.longitude)
             return SavedPlace(name: name, detail: parts.count > 1 ? parts[1] : "", latitude: at.latitude, longitude: at.longitude)
         }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = stop.name
-        guard let item = try? await MKLocalSearch(request: request).start().mapItems.first else { return nil }
-        let mark = item.placemark
-        return SavedPlace(name: item.name ?? stop.name, detail: mark.title ?? "", latitude: mark.coordinate.latitude,
-                          longitude: mark.coordinate.longitude, country: mark.isoCountryCode)
+        return await find(stop.name).first?.place
     }
 
     /// Where a short link leads: only its forward is read, the page behind it is not loaded.

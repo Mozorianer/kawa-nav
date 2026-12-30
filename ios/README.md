@@ -28,6 +28,9 @@ same frames in both apps' tests.
 | Saved routes: rename, turn round, move, take out and add points on the map (`RouteEdit`), cut away pieces that go out and back, share as GPX, delete | `KawaNav/UI/RouteEditor.swift` | new for iOS |
 | Offline maps: a region from Geofabrik (OpenStreetMap PBF) loaded and turned into a road network on the phone (`MapImporter`, `RouteGraph`) | `KawaNavCore/Offline`, `KawaNav/Nav/OfflineMaps.swift` | ported from the Android app in a more compact form, tested with real regions |
 | Router on it: quick, winding, very winding, round trips, maneuvers with the dash's arrows (`Router`, `OfflineDirections`) | `KawaNavCore/Offline` | ported, not ridden |
+| KawaNav's own map, drawn on the phone from the offline maps: black and green (or light), winding roads green, unpaved ones dashed, the rider a motorcycle (`MapSheet`, `MapPainter`) | `KawaNavCore/Offline`, `KawaNav/Map` | new for iOS |
+| Search without a network: towns, streets, passes, petrol, food, workshops…, for the start, stops and destination; a point held on the map; the way home (`MapSearch`) | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Search.swift` | new for iOS, tested with real regions; no house numbers |
+| Speed, its limit and the next one in time to ease off (`LimitAhead`), on the phone and on CarPlay | `KawaNavCore/Offline/RoadReport.swift` | rule tested, not ridden |
 | What waits on the road (`RoadReport`) and when it is said (`RoadAlerts`): bends, gravel, level crossings, bumps, cattle grids, fords, animals, falling rocks, speed limits, petrol stations and the bike's range | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Road.swift` | bends as on Android, the rest new for iOS, not ridden |
 | Just ride: all that without a destination | `KawaNav/Nav/NavEngine+Road.swift` | ported in part, not ridden |
 | CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations | `KawaNav/CarPlay` | runs in the CarPlay simulator, not tried on a CarPlay display |
@@ -56,8 +59,10 @@ bike, call and mail icons, and seven of the nine languages. Speed cameras are le
   arrow and a distance. The CarPlay part is for a CarPlay screen next to it (a car's, or a CarPlay
   display made for motorcycles).
 
+- **The speed limit on the dash.** The turn frame has room for an arrow and a distance, nothing else.
+
 MapKit needs the network and sends the search and, without an offline map, the position and the destination
-to Apple. The app asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
+to Apple. With an offline map the app works without it: map, search and routes are then the phone's own. The app asks before the first search (`NavEngine.consent`) and says so under Settings → Privacy, in line
 with the rule that KawaNav sends nothing off the phone unless the rider asks for it. The maps
 are loaded from download.geofabrik.de only after a tap where it says so.
 
@@ -68,7 +73,13 @@ junctions, roads with their length, bends, surface, limit and hazard, and the pl
 region in memory while it reads, up to twice the size of the download. So `MapCatalog` offers a country by its states and
 these by their districts, and only the smallest parts are loaded; a region without parts that the phone's memory is too
 small for cannot be ticked. Any number of maps is loaded one after the other, and all of them are joined where they share
-OpenStreetMap junctions: Germany is 27 maps, 4.9 GB to download and 0.5 GB on the phone.
+OpenStreetMap junctions: Germany is 27 maps, 4.9 GB to download and some 0.7 GB on the phone.
+
+A second look at the file writes the region's sheet (`MapSheetBuilder` → `MapSheet`): woods, water, built-up areas, railways and
+simplified main roads for the map, and the names to search for. `MapPainter` says what a tile shows, in which colours; the app
+draws it (`MapTiles`) over MapKit's own map, which then loads nothing. Maps loaded by an earlier version have no sheet: the app offers to load them
+again. `swift run -c release --package-path ios/KawaNavCore kawamap <extract.osm.pbf> <name>` writes both files on a computer.
+The sea has no colour of its own yet, only the coast.
 
 The list of regions, `KawaNav/Resources/MapRegions.json`, comes with the app: names, borders (simplified) and the size of each
 download when the list was made, shown as approximate. `python3 ios/scripts/map-regions.py` writes it anew from Geofabrik's
@@ -107,7 +118,8 @@ runs on the phone, but not on CarPlay.
 CarPlay is a purchase, paid once (`CarPlayPass`, product `<bundle identifier>.carplay`), wherever the App Store
 sells it. A build whose bundle identifier has no such product in the App Store has CarPlay open.
 
-By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The
+By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The speed and its limit stand
+at the rider's place on the map, from the phone's GPS; whether Apple's review sees that as part of the map is not known yet. The
 turns are handed over as `CPManeuver`, so that a car can show them in its instrument cluster too.
 
  To run on a phone without it, remove the `entitlements` block from

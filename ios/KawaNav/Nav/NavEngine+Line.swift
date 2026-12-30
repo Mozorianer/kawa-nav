@@ -20,8 +20,8 @@ extension NavEngine {
         case .line(let line):
             add(name: file.name, line: line)
         case .places(let places):
-            guard consent else {
-                fail(String(localized: "This file holds places only: agree to Apple Maps first, then open it again."))
+            guard consent || offline(all: places) != nil else {
+                fail(String(localized: "This file holds places only. To connect them KawaNav needs an offline map of the region, or Apple Maps, which you can allow in the settings."))
                 return
             }
             connect(places, name: file.name)
@@ -36,7 +36,7 @@ extension NavEngine {
         }
         store(route)
         // a ride going on is not taken away
-        if consent && phase != .navigating { open(route) }
+        if phase != .navigating { open(route) }
     }
 
     /// Places without the road between them: the way from each to the next.
@@ -61,7 +61,7 @@ extension NavEngine {
     /// the route again goes on.
     func check() {
         checking?.cancel()
-        guard consent, let id = following?.id, following?.line.open.isEmpty == false else { return }
+        guard let id = following?.id, following?.line.open.isEmpty == false else { return }
         checking = Task { @MainActor [weak self] in
             while let self, !Task.isCancelled, let route = self.following, route.id == id,
                   let leg = route.line.open.first {
@@ -98,7 +98,7 @@ extension NavEngine {
 
     /// Plans a trip and shows it. It is kept when it is ridden or saved, not before.
     func plan(_ trip: RoundTrip.Request, places: TripPlaces = TripPlaces()) {
-        guard consent, phase != .navigating else { return }
+        guard phase != .navigating else { return }
         stop()
         phase = .planning
         planningTrip = true
@@ -123,7 +123,7 @@ extension NavEngine {
             self.planningTrip = false
             self.phase = .idle
             guard let line else {
-                self.fail(offline ? String(localized: "Apple Maps cannot be reached. Try again with a better connection.")
+                self.fail(offline ? self.noWay
                                   : trip.vias.isEmpty && trip.end == nil
                                   ? String(localized: "No round trip found here. Try another length or direction.")
                                   : String(localized: "No route through all these places. Is each of them on a road?"))
@@ -217,7 +217,7 @@ extension NavEngine {
         end: SavedPlace(name: "Tegernsee", detail: "Bayern", latitude: 47.7100, longitude: 11.7560, country: "DE"))
 
     /// With `-demoNav trip`: a round trip, `stops`: one through two places, `detour`: a longer way to a place. With `place`, `gpx` or `ride`: a route in the Alps from the simulator's position, taken as
-    /// Apple gives it, turned into an imported one, or that one ridden; `go`: on the way to its first real turn. `-demoTo "name,lat,lon"` sets where it
+    /// Apple gives it, turned into an imported one, or that one ridden; `go`: on the way to its first real turn, `limit`: to a lower speed limit. `-demoTo "name,lat,lon"` sets where it
     /// goes. For screenshots.
     func demo() {
         guard BikeSession.demo, let what = UserDefaults.standard.string(forKey: "demoNav") else { return }
@@ -246,8 +246,8 @@ extension NavEngine {
             guard to.count == 3, let lat = Double(to[1]), let lon = Double(to[2]) else { return }
             plan(to: SavedPlace(name: to[0], detail: "", latitude: lat, longitude: lon, country: "DE"))
             while phase != .preview { try? await Task.sleep(for: .seconds(0.5)) }
-            if what == "go" {
-                await rideDemo()
+            if what == "go" || what == "limit" {
+                await rideDemo(toLimit: what == "limit")
                 return
             }
             guard what != "place", let line = guide?.path else { return }
@@ -259,12 +259,17 @@ extension NavEngine {
         }
     }
 
-    /// Rides up to the first left or right turn, and waits 250 m before it.
-    @MainActor private func rideDemo() async {
-        guard let guide, let turn = guide.maneuvers.first(where: { $0.at > 900 && (1...4).contains($0.turn) }) ?? guide.maneuvers.last else { return }
+    /// Rides up to the first left or right turn, and waits 250 m before it; or up to where a lower speed limit begins.
+    @MainActor private func rideDemo(toLimit: Bool) async {
+        for _ in 0..<20 where toLimit && report == nil { try? await Task.sleep(for: .seconds(0.5)) }
+        guard let guide else { return }
+        let turns = guide.maneuvers, limits = report?.limits ?? []
+        let lower = limits.indices.dropFirst().first { i in limits[i].from > 900 && (1..<limits[i - 1].kmh).contains(limits[i].kmh) && limits[i - 1].kmh >= 70 }
+        guard let target = toLimit ? lower.map({ limits[$0].from }) : turns.first(where: { $0.at > 900 && (1...4).contains($0.turn) })?.at ?? turns.last?.at else { return }
+        let speed = toLimit ? 22.0 : 14.0
         manager.delegate = nil // the simulator stands still
         start()
-        var at = max(0, turn.at - 550)
+        var at = max(0, target - 550)
         while phase == .navigating {
             var before = 0.0, i = 1
             while i < guide.path.count - 1, before + Geo.distance(guide.path[i - 1], guide.path[i]) < at {
@@ -275,8 +280,8 @@ extension NavEngine {
             let here = CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * share,
                                               longitude: a.longitude + (b.longitude - a.longitude) * share)
             locationManager(manager, didUpdateLocations: [CLLocation(coordinate: here, altitude: 600, horizontalAccuracy: 4, verticalAccuracy: 4,
-                                                                     course: Geo.bearing(a, b), speed: 14, timestamp: Date())])
-            at = min(turn.at - 250, at + 14)
+                                                                     course: Geo.bearing(a, b), speed: speed, timestamp: Date())])
+            at = min(target - 250, at + speed)
             try? await Task.sleep(for: .seconds(1))
         }
     }
@@ -285,7 +290,7 @@ extension NavEngine {
 
     /// Shows the route; `start()` rides it.
     func open(_ route: SavedRoute) {
-        guard consent, phase != .navigating, let end = route.line.path.last else { return }
+        guard phase != .navigating, let end = route.line.path.last else { return }
         stop()
         following = route
         joinNearest = false

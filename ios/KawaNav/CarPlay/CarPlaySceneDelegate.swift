@@ -7,7 +7,8 @@ import UIKit
 /// KawaNav on a CarPlay screen (a car's, or one of the CarPlay displays made for motorcycles): the
 /// map with the route, imported routes, the places ridden to before, a search, petrol stations and the
 /// next maneuver. The terms of Apple's entitlement: the window draws a map and nothing else, no
-/// instruments or other content anywhere on CarPlay (so none of the bike's values), maneuvers go through
+/// instruments or other content anywhere on CarPlay (so none of the bike's values; the speed and its limit
+/// belong to the rider's place on the map and to the road), maneuvers go through
 /// `CPManeuver`, and no other CarPlay entitlement in the same app. It shows the
 /// same navigation as the phone and the dash: `NavEngine` is shared, this class only draws it.
 ///
@@ -22,8 +23,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var session: CPNavigationSession?
     /// The maneuvers CarPlay shows now: the next one and the one after it.
     private var shown: [(at: Double, turn: Int, maneuver: CPManeuver)] = []
-    private var search: MKLocalSearch?
-    private var found: [MKMapItem] = []
+    private var search: Task<Void, Never>?
+    private var found: [PlaceHit] = []
     private var subscriptions = Set<AnyCancellable>()
 
     private var nav: NavEngine { AppModel.shared.nav }
@@ -35,7 +36,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
         interface = interfaceController
-        let controller = CarMapViewController()
+        let controller = CarMapViewController(nav: nav)
         window.rootViewController = controller
         map = controller
         mapTemplate.mapDelegate = self
@@ -288,16 +289,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                                                                primaryAction: ok, secondaryAction: nil, duration: 8), animated: true)
     }
 
-    /// Petrol stations around the rider, the nearest first.
-    private func showFuel() {
+    /// Petrol stations, or something else around the rider, the nearest first.
+    private func showFuel(_ kind: MapPlace.Kind = .fuel) {
         guard nav.location != nil else {
             alert(String(localized: "Waiting for your position"))
             return
         }
         Task { @MainActor [weak self] in
-            guard let near = await self?.nav.stations(), let self else { return }
+            guard let near = await self?.nav.around(kind), let self else { return }
             let items = near.prefix(CPListTemplate.maximumItemCount).map { s -> CPListItem in
-                let item = CPListItem(text: s.place.name, detailText: Format.distance(s.metres), image: UIImage(systemName: "fuelpump.fill"))
+                let item = CPListItem(text: s.place.name, detailText: Format.distance(s.metres), image: UIImage(systemName: PlaceKinds.symbol(kind)))
                 item.handler = { [weak self] _, done in
                     // the route goes on after it
                     self?.nav.detour(to: s.place)
@@ -306,7 +307,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 }
                 return item
             }
-            let list = CPListTemplate(title: String(localized: "Petrol stations nearby"), sections: [CPListSection(items: Array(items))])
+            let list = CPListTemplate(title: kind == .fuel ? String(localized: "Petrol stations nearby") : PlaceKinds.name(kind), sections: [CPListSection(items: Array(items))])
             list.emptyViewTitleVariants = [String(localized: "None found")]
             self.interface?.pushTemplate(list, animated: true, completion: nil)
         }
@@ -315,9 +316,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     // MARK: destinations
 
     private func showPlaces() {
-        guard nav.consent else {
+        guard nav.consent || nav.maps.graph != nil else {
             let item = CPListItem(text: String(localized: "Open KawaNav on the phone first"),
-                                  detailText: String(localized: "Routes come from Apple Maps: agree to it there once."))
+                                  detailText: String(localized: "Load an offline map there, or allow Apple Maps."))
             interface?.pushTemplate(CPListTemplate(title: String(localized: "Destinations"),
                                                    sections: [CPListSection(items: [item])]), animated: true, completion: nil)
             return
@@ -332,6 +333,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
         var quick: [CPListItem] = []
+        if let home = nav.home { quick.append(start(String(localized: "Ride home"), "house.fill") { $0.plan(to: home) }) }
         if nav.maps.graph != nil { quick.append(start(String(localized: "Just ride"), "speedometer") { $0.rideFree() }) }
         for km in [60, 120, 200] {
             quick.append(start(String(localized: "Round trip \("\(km) km")"), "arrow.triangle.capsulepath") { nav in
@@ -359,10 +361,19 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             return item
         }
+        let around = [MapPlace.Kind.food, .cafe, .viewpoint, .workshop].map { kind -> CPListItem in
+            let item = CPListItem(text: PlaceKinds.name(kind), detailText: nil, image: UIImage(systemName: PlaceKinds.symbol(kind)))
+            item.handler = { [weak self] _, done in
+                self?.showFuel(kind)
+                done()
+            }
+            return item
+        }
         let list = CPListTemplate(title: String(localized: "Destinations"), sections: [
             CPListSection(items: quick),
             CPListSection(items: routes, header: String(localized: "Routes"), sectionIndexTitle: nil),
             CPListSection(items: items, header: String(localized: "Recent"), sectionIndexTitle: nil),
+            CPListSection(items: around, header: String(localized: "Nearby"), sectionIndexTitle: nil),
         ].filter { !$0.items.isEmpty })
         list.emptyViewTitleVariants = [String(localized: "No recent places")]
         list.trailingNavigationBarButtons = [CPBarButton(title: String(localized: "Search")) { [weak self] _ in
@@ -415,22 +426,20 @@ extension CarPlaySceneDelegate: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, updatedSearchText searchText: String,
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         search?.cancel()
-        guard nav.consent, searchText.count >= 3 else {
+        guard searchText.count >= 2 else {
             completionHandler([])
             return
         }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = searchText
-        if let here = nav.location?.coordinate {
-            request.region = MKCoordinateRegion(center: here, latitudinalMeters: 200_000, longitudinalMeters: 200_000)
-        }
-        let s = MKLocalSearch(request: request)
-        search = s
-        s.start { [weak self] response, _ in
-            let items = Array((response?.mapItems ?? []).prefix(8))
-            self?.found = items
-            completionHandler(items.enumerated().map { index, item in
-                let row = CPListItem(text: item.name ?? "", detailText: item.placemark.title)
+        let nav = nav
+        search = Task { @MainActor [weak self] in
+            // the maps on the phone first; Apple only when they know nothing
+            var hits = await nav.findOffline(searchText)
+            if hits.isEmpty && !Task.isCancelled { hits = await nav.withApple([], searchText) }
+            // CarPlay waits for an answer to every letter
+            guard let self, !Task.isCancelled else { return completionHandler([]) }
+            self.found = Array(hits.prefix(8))
+            completionHandler(self.found.enumerated().map { index, hit in
+                let row = CPListItem(text: hit.place.name, detailText: hit.place.detail, image: UIImage(systemName: hit.symbol))
                 row.userInfo = index
                 return row
             })
@@ -440,38 +449,51 @@ extension CarPlaySceneDelegate: CPSearchTemplateDelegate {
     func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem,
                         completionHandler: @escaping () -> Void) {
         if let index = item.userInfo as? Int, index < found.count {
-            nav.plan(to: found[index])
+            nav.plan(to: found[index].place)
             interface?.popToRootTemplate(animated: true, completion: nil)
         }
         completionHandler()
     }
 }
 
-/// The map behind the CarPlay templates: the position, turned to the way ridden, and the route.
-final class CarMapViewController: UIViewController, MKMapViewDelegate {
-    private let mapView = MKMapView()
-    private var line: MKPolyline?
+/// The map behind the CarPlay templates: the rider's motorcycle, turned to the way ridden, with its speed and the
+/// limit there, and the route.
+final class CarMapViewController: UIViewController {
+    private let mapView = RideMapView()
+    private let nav: NavEngine
+    private var subscriptions = Set<AnyCancellable>()
+    /// Not moved by hand: the map goes with the rider.
+    private var follows = true
+    private var zoom = 1.0
+    private var route: MKPolyline?
+
+    init(nav: NavEngine) {
+        self.nav = nav
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         mapView.frame = view.bounds
         mapView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        mapView.delegate = self
-        mapView.showsUserLocation = true
-        mapView.setUserTrackingMode(.followWithHeading, animated: false)
+        mapView.showsSpeed = true
+        mapView.follow(nav)
         view.addSubview(mapView)
+        let maps = nav.maps
+        maps.$graph.map { _ in () }.merge(with: maps.$look.map { _ in () }, nav.$consent.map { _ in () }).receive(on: DispatchQueue.main).sink { [weak self] in
+            guard let self else { return }
+            self.mapView.use(maps.painter, maps.sheets, look: maps.look, consent: self.nav.consent)
+        }.store(in: &subscriptions)
+        nav.$limitAhead.map { $0?.kmh }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.draw() }.store(in: &subscriptions)
+        mapView.showRider(animated: false)
     }
-
-    /// Not moved by hand: the map goes with the rider.
-    private var follows = true
-    private var zoom = 1.0
 
     /// The next fix while riding.
     func ride(_ v: (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double)) {
         guard follows else { return }
-        if mapView.userTrackingMode != .none { mapView.setUserTrackingMode(.none, animated: false) }
-        let camera = MKMapCamera(lookingAtCenter: v.center, fromDistance: v.metres * zoom, pitch: v.pitch, heading: v.heading)
-        UIView.animate(withDuration: 1, delay: 0, options: [.curveLinear, .allowUserInteraction, .beginFromCurrentState]) { self.mapView.camera = camera }
+        mapView.ride((v.center, v.metres * zoom, v.heading, v.pitch))
     }
 
     /// The map goes with the rider again, after the overview of the route.
@@ -479,7 +501,7 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
         loadViewIfNeeded()
         follows = true
         zoom = 1
-        mapView.setUserTrackingMode(.followWithHeading, animated: true)
+        if let fix = nav.location, nav.phase == .navigating || nav.phase == .free { ride(nav.view(at: fix)) } else { mapView.showRider(animated: true) }
     }
 
     func zoom(by factor: Double) {
@@ -492,7 +514,7 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
 
     /// Moves the map by points on the screen.
     func pan(x: CGFloat, y: CGFloat, animated: Bool = true) {
-        mapView.setUserTrackingMode(.none, animated: false)
+        mapView.leaveRider()
         follows = false
         let middle = CGPoint(x: mapView.bounds.midX + x, y: mapView.bounds.midY + y)
         mapView.setCenter(mapView.convert(middle, toCoordinateFrom: mapView), animated: animated)
@@ -501,22 +523,22 @@ final class CarMapViewController: UIViewController, MKMapViewDelegate {
     /// Draws the route, or takes it away with nil. `overview` shows all of it.
     func show(_ route: MKPolyline?, overview: Bool) {
         loadViewIfNeeded()
-        if let line { mapView.removeOverlay(line) }
-        line = route
-        if let line {
-            mapView.addOverlay(line)
-            if overview { mapView.setVisibleMapRect(line.boundingMapRect, edgePadding: UIEdgeInsets(top: 40, left: 40, bottom: 40, right: 40),
-                                      animated: true) }
-        } else {
-            followRider()
-        }
+        self.route = route
+        draw()
+        if let route { if overview { mapView.show(route.boundingMapRect, animated: true) } } else { followRider() }
     }
 
-    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-        guard let polyline = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
-        let renderer = MKPolylineRenderer(polyline: polyline)
-        renderer.strokeColor = UIColor(rgb: 0x80EE2D)
-        renderer.lineWidth = 7
-        return renderer
+    /// The route, its end, and the sign where the next limit begins.
+    private func draw() {
+        var c = MapContents()
+        if let route { c.lines.append(.init(key: "route \(ObjectIdentifier(route).hashValue)", polyline: route, width: 8)) }
+        if let place = nav.destination, route != nil {
+            c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 32, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
+        }
+        if let next = nav.limitAhead, let along = nav.roadAlong, let report = nav.report {
+            let at = report.point(at: along + next.distance)
+            c.marks.append(.init(key: "limit", at: .init(latitude: at.latitude, longitude: at.longitude), image: MapArt.limit(next.kmh, size: 36)))
+        }
+        mapView.show(c)
     }
 }

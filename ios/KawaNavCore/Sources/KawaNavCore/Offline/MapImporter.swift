@@ -6,7 +6,7 @@ import Foundation
 /// region in memory, some 25 bytes each, which is right for a state, not for a whole large country.
 public final class MapImporter {
 
-    public enum Step: Equatable { case roads, points, building, bends }
+    public enum Step: Equatable { case roads, points, building, bends, map }
 
     public struct Cancelled: Error {}
     /// More road points than a phone can hold: a part of the region has to do.
@@ -14,7 +14,7 @@ public final class MapImporter {
 
     static let maxPoints = 60_000_000
 
-    private let source: URL
+    let source: URL
     private let progress: (Step, Double) -> Void
     private let cancelled: () -> Bool
 
@@ -30,16 +30,13 @@ public final class MapImporter {
     @discardableResult
     public func run(to target: URL) throws -> Int {
         let file = try PbfFile(source)
-        let count = file.blocks.count
-        let firstWay = file.sorted ? try file.first(of: 1) : 0
+        let all = 0..<file.blocks.count
+        let withWays = file.sorted ? try file.blocks(of: 1) : all, withNodes = file.sorted ? try file.blocks(of: 0) : all
 
         // the ways: their tags, and the numbers of their points
         var roads: [Road] = [], refs: [Int64] = [], names = Names(), stations: [Station] = []
-        try each(firstWay..<count, .roads) { i -> WayChunk? in
-            try file.block(i) { block in
-                if file.sorted && block.kind == 2 { return nil }
-                return WayChunk(block)
-            }
+        try each(withWays, .roads) { i -> WayChunk? in
+            try file.block(i) { WayChunk($0) }
         } merge: { chunk in
             let numbers = chunk.names.map { names.number($0) }
             for r in chunk.roads {
@@ -74,7 +71,7 @@ public final class MapImporter {
                 let (la, lo) = (Pointer(la.baseAddress), Pointer(lo.baseAddress))
                 try ids.withUnsafeBufferPointer { ids in
                     let wanted = ids
-                    try each(0..<(file.sorted ? firstWay : count), .points) { i -> [Place]? in
+                    try each(withNodes, .points) { i -> [Place]? in
                         // each id is at its own index: the threads never write the same place
                         try file.block(i) { MapImporter.nodes($0, wanted, la.p, lo.p) }
                     } merge: { places += $0 }
@@ -104,10 +101,10 @@ public final class MapImporter {
         return edges
     }
 
-    private func check() throws { if cancelled() { throw Cancelled() } }
+    func check() throws { if cancelled() { throw Cancelled() } }
 
     /// Reads blocks in several threads and hands the results on in the order of the file. A nil ends it.
-    private func each<T>(_ range: Range<Int>, _ step: Step, read: @escaping (Int) throws -> T?, merge: (T) throws -> Void) throws {
+    func each<T>(_ range: Range<Int>, _ step: Step, read: @escaping (Int) throws -> T?, merge: (T) throws -> Void) throws {
         let batch = max(4, min(16, 4 * ProcessInfo.processInfo.activeProcessorCount))
         var at = range.lowerBound
         while at < range.upperBound {
@@ -127,6 +124,8 @@ public final class MapImporter {
         }
         progress(step, 1)
     }
+
+    func tell(_ step: Step, _ part: Double) { progress(step, part) }
 
     /// Lets the threads share a buffer whose places they keep apart themselves.
     struct Pointer<T>: @unchecked Sendable {
@@ -247,9 +246,20 @@ public final class MapImporter {
     /// Puts the coordinates of the block's nodes where they are wanted; the hazards and stations among them.
     private static func nodes(_ block: PbfBlock, _ wanted: UnsafeBufferPointer<Int64>,
                               _ lat: UnsafeMutablePointer<Int32>?, _ lon: UnsafeMutablePointer<Int32>?) -> [Place] {
-        var places: [Place] = [], hint = 0
+        var places: [Place] = []
         let tagged = block.has([.hazard, .railway, .ford, .trafficCalming, .barrier, .trafficSign, .amenity])
-        var tags = OsmTags()
+        eachNode(block, tagged: tagged, wanted, lat, lon) { tags, la, lo in
+            if let kind = Hazard.kind(onNode: { tags.text($0, block) }) {
+                places.append(Place(kind: kind, lat: la, lon: lo, name: kind == Hazard.fuel ? stationName(tags, block) : ""))
+            }
+        }
+        return places
+    }
+
+    /// Puts the coordinates of the block's nodes where they are wanted and, if `tagged`, hands out those with known tags.
+    static func eachNode(_ block: PbfBlock, tagged: Bool, _ wanted: UnsafeBufferPointer<Int64>, _ lat: UnsafeMutablePointer<Int32>?,
+                         _ lon: UnsafeMutablePointer<Int32>?, _ use: (OsmTags, Int32, Int32) -> Void) {
+        var hint = 0, tags = OsmTags()
 
         func take(_ id: Int64, _ la: Int32, _ lo: Int32) {
             // nodes come sorted: on from where the last one was
@@ -265,9 +275,7 @@ public final class MapImporter {
             } else {
                 hint = -1 - i
             }
-            if tags.any, let kind = Hazard.kind(onNode: { tags.text($0, block) }) {
-                places.append(Place(kind: kind, lat: la, lon: lo, name: kind == Hazard.fuel ? stationName(tags, block) : ""))
-            }
+            if tags.any { use(tags, la, lo) }
         }
 
         for g in block.groups {
@@ -319,7 +327,6 @@ public final class MapImporter {
                 }
             }
         }
-        return places
     }
 }
 

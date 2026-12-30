@@ -189,7 +189,7 @@ for p in settings["purchases"]:
     item = sold.get(product_id)
     if item is None:
         answer = write("v2/inAppPurchases", "POST", {
-            "type": "inAppPurchases", "attributes": {"name": p["name"], "productId": product_id, "inAppPurchaseType": "NON_CONSUMABLE",
+            "type": "inAppPurchases", "attributes": {"name": p["name"], "productId": product_id, "inAppPurchaseType": p.get("type", "NON_CONSUMABLE"),
                                                      "reviewNote": p["reviewNote"], "familySharable": False},
             "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}})
         if answer is None:

@@ -36,10 +36,16 @@ struct OfflineMapsView: View {
                         gain("point.topleft.down.to.point.bottomright.curvepath", "Winding routes and round trips, worked out on the phone")
                         gain("exclamationmark.triangle.fill", "Warnings before gravel, level crossings, bumps and more")
                         gain("speedometer", "Speed limits and petrol stations on the way")
-                        gain("antenna.radiowaves.left.and.right.slash", "Directions without a network")
+                        gain("magnifyingglass", "Towns, streets, passes, food and workshops found without a network")
+                        gain("antenna.radiowaves.left.and.right.slash", "Map and directions without a network")
                     }
                     .padding(.vertical, 6)
                 }
+            }
+            if !maps.outdated.isEmpty && maps.job == nil {
+                Section {
+                    Button { maps.update() } label: { Label("Load your maps again", systemImage: "arrow.clockwise") }
+                } footer: { Text("They are from an earlier version. The new ones also hold KawaNav's own map and the places to search without a network.") }
             }
             if !maps.maps.isEmpty { onPhone }
             if maps.catalog.isEmpty { ProgressView().frame(maxWidth: .infinity) } else { choice }

@@ -13,6 +13,9 @@ struct TestMap {
     private var ids: [String: Int64] = [:]
     private var nodes: [(id: Int64, c: Coordinate, tags: [String: String])] = []
     private var ways: [(refs: [Int64], tags: [String: String])] = []
+    private var relations: [(ways: [Int], tags: [String: String])] = []
+    /// The last nodes, the ways and the relations in one block, as older files have them.
+    var mixed = false
 
     /// A node; the same place is the same node.
     mutating func node(_ x: Double, _ y: Double, _ tags: [String: String] = [:]) -> Int64 {
@@ -32,6 +35,19 @@ struct TestMap {
         t["highway"] = highway
         if !name.isEmpty { t["name"] = name }
         ways.append((points.map { node($0.0, $0.1) }, t))
+    }
+
+    /// Anything but a road, by its tags alone. Its number, for a relation.
+    @discardableResult
+    mutating func line(_ points: [(Double, Double)], _ tags: [String: String] = [:]) -> Int {
+        ways.append((points.map { node($0.0, $0.1) }, tags))
+        return ways.count
+    }
+
+    mutating func area(of members: [Int], _ tags: [String: String]) {
+        var t = tags
+        t["type"] = "multipolygon"
+        relations.append((members, t))
     }
 
     /// Half circles, alternating left and right, eastwards.
@@ -75,8 +91,8 @@ struct TestMap {
             strings.append(s)
             return UInt64(strings.count - 1)
         }
-        func block(_ group: [UInt8]) -> [UInt8] {
-            TestMap.blob("OSMData", TestMap.field(1, strings.flatMap { TestMap.field(1, Array($0.utf8)) }) + TestMap.field(2, group))
+        func block(_ groups: [UInt8]...) -> [UInt8] {
+            TestMap.blob("OSMData", TestMap.field(1, strings.flatMap { TestMap.field(1, Array($0.utf8)) }) + groups.flatMap { TestMap.field(2, $0) })
         }
         var id: [UInt8] = [], la: [UInt8] = [], lo: [UInt8] = [], kv: [UInt8] = [], last: (Int64, Int64, Int64) = (0, 0, 0)
         for n in nodes {
@@ -88,7 +104,8 @@ struct TestMap {
             for (k, t) in n.tags { kv += TestMap.varint(number(k)) + TestMap.varint(number(t)) }
             kv.append(0)
         }
-        let points = block(TestMap.field(2, TestMap.field(1, id) + TestMap.field(8, la) + TestMap.field(9, lo) + TestMap.field(10, kv)))
+        let dense = TestMap.field(2, TestMap.field(1, id) + TestMap.field(8, la) + TestMap.field(9, lo) + TestMap.field(10, kv))
+        let points = block(dense)
         var group: [UInt8] = []
         for (i, w) in ways.enumerated() {
             var before: Int64 = 0, refs: [UInt8] = []
@@ -101,7 +118,20 @@ struct TestMap {
                 + TestMap.field(2, tags.flatMap { TestMap.varint(number($0.key)) }) + TestMap.field(3, tags.flatMap { TestMap.varint(number($0.value)) })
                 + TestMap.field(8, refs))
         }
-        return Data(TestMap.blob("OSMHeader", TestMap.field(5, Array("Sort.Type_then_ID".utf8))) + points + block(group))
+        var areas: [UInt8] = []
+        for (i, r) in relations.enumerated() {
+            var before: Int64 = 0, ids: [UInt8] = []
+            for w in r.ways {
+                ids += TestMap.zigzag(Int64(w) - before)
+                before = Int64(w)
+            }
+            let tags = Array(r.tags)
+            areas += TestMap.field(4, TestMap.varint(1 << 3) + TestMap.varint(UInt64(i + 1))
+                + TestMap.field(2, tags.flatMap { TestMap.varint(number($0.key)) }) + TestMap.field(3, tags.flatMap { TestMap.varint(number($0.value)) })
+                + TestMap.field(9, ids) + TestMap.field(10, r.ways.flatMap { _ in TestMap.varint(1) }))
+        }
+        let head = TestMap.blob("OSMHeader", TestMap.field(5, Array("Sort.Type_then_ID".utf8)))
+        return Data(head + (mixed ? block(dense, group, areas) : points + block(group) + block(areas)))
     }
 
     func file() throws -> URL {
@@ -111,6 +141,18 @@ struct TestMap {
         let out = base.appendingPathExtension("graph")
         try MapImporter(base).run(to: out)
         return out
+    }
+
+    /// The graph and what else the map shows and knows.
+    func sheet() throws -> (graph: RouteGraph, sheet: MapSheet) {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let roads = base.appendingPathExtension("graph"), out = base.appendingPathExtension("sheet")
+        try pbf().write(to: base)
+        defer { for f in [base, roads, out] { try? FileManager.default.removeItem(at: f) } }
+        let importer = MapImporter(base)
+        try importer.run(to: roads)
+        try importer.writeSheet(roads: roads, to: out)
+        return (RouteGraph([roads]), try XCTUnwrap(MapSheet(out)))
     }
 
     func graph() throws -> RouteGraph {

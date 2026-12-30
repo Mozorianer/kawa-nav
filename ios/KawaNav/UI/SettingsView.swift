@@ -9,9 +9,11 @@ struct SettingsView: View {
     @EnvironmentObject private var carPlay: CarPlayPass
     @State private var pairing = false
     @State private var showLog = false
+    @State private var homing = false
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroll in
             Form {
                 if carPlay.onSale {
                     Section {
@@ -30,7 +32,20 @@ struct SettingsView: View {
                     } footer: {
                         Text("The map with your route and the next turns on the CarPlay screen. Paid once, no subscription. Should KawaNav show ads one day, you will not see any. Everything on the phone and on the bike's dash works without it.")
                     }
-                    .task { await carPlay.refresh() }
+                }
+                Section {
+                    Picker("Map", selection: $maps.look) {
+                        Text(verbatim: "KawaNav").tag(RideMapView.Look.own)
+                        Text("Apple Maps").tag(RideMapView.Look.apple)
+                    }
+                    if let home = nav.home {
+                        LabeledContent("Your home", value: home.name)
+                        Button("Forget home", role: .destructive) { nav.home = nil }
+                    } else {
+                        Button("Set your home") { homing = true }
+                    }
+                } header: { Text("Map") } footer: {
+                    Text("KawaNav's own map: winding roads in green, unpaved ones dashed. It is drawn on the phone wherever you have an offline map; Apple's shows the rest if you allow it below.")
                 }
                 Section("Bike") {
                     if let name = bike.bikeName {
@@ -90,17 +105,37 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches and the part of the map you look at go to Apple; where you have no offline map, also your position, your destinations, round trips and imported routes, to plan the way. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, the recent places and the log stay on the phone.")
+                    Text("KawaNav collects nothing and sends nothing off the phone on its own. With this switch on, your searches go to Apple, and where you have no offline map also the part of the map you look at, your position, your destinations, round trips and imported routes. With it off, search, map and routes come from your offline maps alone. Loading an offline map asks download.geofabrik.de, which sees your IP address and the region. The bike's data, your rides, your routes, your home, the recent places and the log stay on the phone.")
+                }
+                if let price = carPlay.supportPrice {
+                    Section {
+                        if carPlay.thanked {
+                            Label("Thank you! That helps KawaNav along.", systemImage: "heart.fill").foregroundStyle(Theme.accentText)
+                        } else {
+                            Button { Task { await carPlay.giveSupport() } } label: { LabeledContent("Support the development", value: price) }.disabled(carPlay.busy)
+                        }
+                    } footer: {
+                        Text("Voluntary, and it unlocks nothing: the app stays the same for everyone.")
+                    }
                 }
                 Section {
-                    Button("Show the log") { showLog = true }
+                    Button("Show the log") { showLog = true }.id("end")
                 } footer: {
                     Text("Independent project, not affiliated with or endorsed by Kawasaki or Apple. A riding aid, not a safety system: directions can be late, missing or wrong. Ride by what you see on the road.")
                 }
             }
+            .task {
+                // for pictures of the lower half
+                guard BikeSession.demo, UserDefaults.standard.bool(forKey: "settingsEnd") else { return }
+                try? await Task.sleep(for: .seconds(1))
+                scroll.scrollTo("end", anchor: .bottom)
+            }
+            }
             .navigationTitle("Settings")
             .sheet(isPresented: $pairing) { PairingSheet() }
             .sheet(isPresented: $showLog) { LogSheet() }
+            .sheet(isPresented: $homing) { HomeSheet(nav: nav) }
+            .task { await carPlay.refresh() }
         }
     }
 }
