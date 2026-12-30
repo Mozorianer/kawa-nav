@@ -442,14 +442,14 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
 /// The motorcycle, turned on its own; what stands beside it stays upright.
 private final class RiderView: MKAnnotationView {
     private let bike = UIImageView(image: UIImage(named: "RiderMarker"))
-    private let speed = UIImageView(), limit = UIImageView(), next = UIImageView()
+    private let speed = UIImageView(), limit = UIImageView(), coming = UIImageView()
 
     init() {
         super.init(annotation: nil, reuseIdentifier: nil)
         frame = CGRect(x: 0, y: 0, width: 44, height: 66)
         bike.frame = bounds
         bike.contentMode = .scaleAspectFit
-        for v in [bike, speed, limit, next] { addSubview(v) }
+        for v in [bike, speed, limit, coming] { addSubview(v) }
         displayPriority = .required
         zPriority = .max
         isEnabled = false
@@ -467,9 +467,9 @@ private final class RiderView: MKAnnotationView {
         speed.frame = CGRect(x: 58, y: 12, width: 46, height: 42)
         limit.image = s.limit.map { MapArt.limit($0, size: 42) }
         limit.frame = CGRect(x: 108, y: 12, width: 42, height: 42)
-        next.image = s.next.map { MapArt.limit($0.kmh, size: 28) }
-        next.frame = CGRect(x: 154, y: 19, width: 28, height: 28)
-        next.alpha = 0.85
+        coming.image = s.next.map { MapArt.limit($0.kmh, size: 28) }
+        coming.frame = CGRect(x: 154, y: 19, width: 28, height: 28)
+        coming.alpha = 0.85
     }
 }
 
