@@ -2,6 +2,7 @@ name: TestFlight
 
 # The iOS app signed for TestFlight, with the CarPlay entitlement of the developer account it is built for
 # (ios/README.md, "TestFlight"). Without the account's data it only builds the app: a dry run.
+# Apple usually lists a build within minutes; "App Store texts" says what became of an upload that does not appear.
 on:
   push:
     branches: [main]
