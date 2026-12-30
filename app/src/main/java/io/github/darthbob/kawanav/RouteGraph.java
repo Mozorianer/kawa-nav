@@ -513,6 +513,24 @@ public final class RouteGraph implements Closeable {
         return best;
     }
 
+    /** Every edge that may touch the area, once. */
+    void eachEdge(double south, double west, double north, double east, java.util.function.IntConsumer use) {
+        int low = cell(south * 1e7, west * 1e7), high = cell(north * 1e7, east * 1e7);
+        for (Region r : regions) {
+            java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+            for (int cy = low / 36001; cy <= high / 36001; cy++) {
+                for (int cx = low % 36001; cx <= high % 36001; cx++) {
+                    int[] range = cellRange(r, cy * 36001 + cx);
+                    if (range == null) continue;
+                    for (int i = range[0]; i < range[1]; i++) {
+                        int e = r.celledges.get(i);
+                        if (seen.add(e)) use.accept(e + r.edgeOff);
+                    }
+                }
+            }
+        }
+    }
+
     private static int[] cellRange(Region r, int key) {
         int lo = 0, hi = r.cellCount - 1;
         while (lo <= hi) {

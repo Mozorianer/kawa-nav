@@ -1370,10 +1370,13 @@ public abstract class KawaActivity extends Activity {
      * Asked before OpenStreetMap's map is loaded: this panel stands in for the map until the rider decides,
      * the answer is kept in {@link Hub#KEY_RIDE_MAP} (and can be changed in the settings), and
      * {@code decided} gets true for the map, false for a plain background. The caller gives the panel its
-     * background. Null when the rider already decided (here or with the switch in the settings).
+     * background. Null when the rider already decided (here or with the switch in the settings), and
+     * while the downloaded regions bring KawaNav's own map.
      */
     protected LinearLayout mapConsent(java.util.function.Consumer<Boolean> decided) {
         if (prefs.contains(Hub.KEY_RIDE_MAP)) return null;
+        // KawaNav's own map needs nothing from the network: nothing to ask
+        if (RoutingData.showsOwnMap(this)) return null;
         LinearLayout c = column();
         c.setPadding(dp(Ui.CARD_PAD_H), dp(Ui.CARD_PAD_V), dp(Ui.CARD_PAD_H), dp(Ui.CARD_PAD_V));
         c.addView(cardTitle(Lang.t(R.string.map_consent_title)));

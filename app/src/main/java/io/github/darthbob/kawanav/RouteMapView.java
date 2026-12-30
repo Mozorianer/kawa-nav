@@ -29,8 +29,8 @@ import java.util.concurrent.Executors;
 
 /**
  * The planner's and the navigation's map: a route coloured by how winding it is (blue straight, green
- * sweeping, orange winding, red very winding), its points, and the rider's position. Under it
- * OpenStreetMap's map where it can be fetched ({@link MapTiles}), and otherwise the offline roads of
+ * sweeping, orange winding, red very winding), its points, and the rider as a motorcycle. Under it
+ * KawaNav's own map of the downloaded regions ({@link OwnTiles}), elsewhere OpenStreetMap's map where it can be fetched ({@link MapTiles}), and otherwise the offline roads of
  * the downloaded regions ({@link RoadStore}), so it works without a network too. Drag, pinch or double
  * tap; a tap and a long press report where they were. While navigating, the part of the route ridden is
  * grey, the next maneuver has a dot, and the zoom follows {@link #zoomTo}. When {@link #setEditable editable}, the points
@@ -84,6 +84,9 @@ public final class RouteMapView extends View {
     private final GestureDetector gestures;
     private final Handler main = new Handler(Looper.getMainLooper());
     private MapTiles tiles;
+    private OwnTiles own;
+    private MapNames names;
+    private final android.graphics.drawable.Drawable rider;
     private Listener listener;
 
     // what is drawn, in Web Mercator
@@ -169,6 +172,11 @@ public final class RouteMapView extends View {
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         if (night) tilePaint.setColorFilter(darkMap());
         if (Hub.prefs(context).getBoolean(Hub.KEY_RIDE_MAP, false)) tiles = new MapTiles(context, this::postInvalidateOnAnimation);
+        if (RoutingData.showsOwnMap(context)) {
+            own = new OwnTiles(context, this::postInvalidateOnAnimation, Math.round(tilePx));
+            names = new MapNames(context, night);
+        }
+        rider = context.getDrawable(R.drawable.rider);
         scaler = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override
             public boolean onScale(ScaleGestureDetector d) {
@@ -659,6 +667,8 @@ public final class RouteMapView extends View {
         super.onDetachedFromWindow();
         if (tiles != null) tiles.close();
         tiles = null;
+        if (own != null) own.close();
+        own = null;
         loader.shutdownNow();
     }
 
@@ -667,7 +677,6 @@ public final class RouteMapView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        canvas.drawColor(night ? 0xFF1B1B1F : 0xFFF2EFE9);
         // ease the map's turn towards the rider's heading: no jumps from one fix to the next
         double turn = RoadNetwork.angleDiff(bearing, targetBearing);
         if (Math.abs(turn) > 0.3) {
@@ -688,10 +697,14 @@ public final class RouteMapView extends View {
         }
         anchor();
         float halfW = ax, halfH = ay;
+        boolean mine = own != null && own.covers(cx, cy);
+        canvas.drawColor(mine ? MapPainter.ground(night) : night ? 0xFF1B1B1F : 0xFFF2EFE9);
         canvas.save();
         canvas.rotate((float) -bearing, ax, ay);
         int z = MapTiles.zoomFor(ppw, tilePx);
-        boolean missing = tiles == null || drawMap(canvas, z);
+        boolean missing = false;
+        if (mine) drawMap(canvas, z, own, null);
+        else missing = tiles == null || drawMap(canvas, z, tiles, tilePaint);
         if (missing && z >= OFFLINE_FROM_ZOOM) drawOfflineRoads(canvas, halfW, halfH);
         if (!borderRings.isEmpty()) drawBorders(canvas, halfW, halfH);
 
@@ -720,6 +733,12 @@ public final class RouteMapView extends View {
                 ly = y;
             }
         }
+        if (mine) {
+            canvas.restore();
+            drawNames(canvas);
+            canvas.save();
+            canvas.rotate((float) -bearing, ax, ay);
+        }
         if (dirFromX == dirFromX) drawDirection(canvas, halfW, halfH);
         if (manX == manX) {
             dot(canvas, (float) ((manX - cx) * ppw + halfW), (float) ((manY - cy) * ppw + halfH), 7, 0xFFFFFFFF, 0xFF171717);
@@ -746,23 +765,20 @@ public final class RouteMapView extends View {
         if (posX == posX) {
             float x = (float) ((posX - cx) * ppw + halfW), y = (float) ((posY - cy) * ppw + halfH);
             if (posHeading == posHeading) {
-                double h = Math.toRadians(posHeading);
-                float r = density * 14;
-                arrow.reset();
-                arrow.moveTo(x + (float) (Math.sin(h) * r), y - (float) (Math.cos(h) * r));
-                arrow.lineTo(x + (float) (Math.sin(h + 2.5) * r * 0.7), y - (float) (Math.cos(h + 2.5) * r * 0.7));
-                arrow.lineTo(x + (float) (Math.sin(h - 2.5) * r * 0.7), y - (float) (Math.cos(h - 2.5) * r * 0.7));
-                arrow.close();
-                marker.setColor(0xFF1E88E5);
-                canvas.drawPath(arrow, marker);
-                ring.setColor(0xFFFFFFFF);
-                canvas.drawPath(arrow, ring);
+                // the motorcycle, the way it rides
+                int w = Math.round(density * 18), h = Math.round(density * 27);
+                canvas.save();
+                canvas.translate(x, y);
+                canvas.rotate((float) posHeading);
+                rider.setBounds(-w, -h, w, h);
+                rider.draw(canvas);
+                canvas.restore();
             } else {
                 dot(canvas, x, y, 7, 0xFF1E88E5, 0xFFFFFFFF);
             }
         }
         canvas.restore();
-        String c = tiles != null && !missing ? "© OpenStreetMap contributors" : Lang.t(R.string.map_roads_credit);
+        String c = mine || tiles != null && !missing ? "© OpenStreetMap contributors" : Lang.t(R.string.map_roads_credit);
         canvas.drawText(c, getWidth() - getPaddingRight() - credit.measureText(c) - density * 6,
                 getHeight() - getPaddingBottom() - density * 6, credit);
     }
@@ -799,8 +815,20 @@ public final class RouteMapView extends View {
         canvas.drawCircle(x, y, r, ring);
     }
 
-    /** OpenStreetMap's tiles; returns true when some had nothing to show (no network, not cached). */
-    private boolean drawMap(Canvas canvas, int z) {
+    /** The names of KawaNav's own map, upright however the map is turned. */
+    private void drawNames(Canvas canvas) {
+        double r = reach() / ppw;
+        List<MapPlace> l = own.names(cx - r, cy - r, cx + r, cy + r, Math.log(ppw / tilePx) / Math.log(2));
+        names.begin();
+        for (MapPlace p : l) {
+            float[] at = screen(MapTiles.x(p.lon), MapTiles.y(p.lat));
+            if (at[0] < 0 || at[1] < 0 || at[0] > getWidth() || at[1] > getHeight()) continue;
+            names.draw(canvas, p, at[0], at[1]);
+        }
+    }
+
+    /** The map's tiles; returns true when some had nothing to show (no network, not cached). */
+    private boolean drawMap(Canvas canvas, int z, TileSource tiles, Paint tilePaint) {
         int n = 1 << z;
         double size = ppw / n;
         // world pixels at the canvas origin; the tiles cover a circle round the turning point that holds the

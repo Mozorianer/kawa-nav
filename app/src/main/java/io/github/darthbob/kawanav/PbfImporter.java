@@ -119,6 +119,15 @@ public final class PbfImporter {
         return this;
     }
 
+    /** Also what the map shows besides the roads, and the places to search for; null once it failed. */
+    private MapSheetBuilder sheet;
+    /** The coordinates being read are the map's, not the roads'. */
+    private boolean mapStep;
+    /** Ways the areas made of several ways consist of, sorted. */
+    private long[] members = {};
+    private final IdSample areaSample = new IdSample();
+    private long areaRefs;
+
     /** {nodes, edges} of the routing graph built by the last {@link #run}. */
     public int[] graphSize() {
         return graphSize;
@@ -148,8 +157,31 @@ public final class PbfImporter {
         try {
             sorted = indexBlobs();
             int firstWay = sorted ? firstBlobOf(1) : 0;
-            int roads = readWays(firstWay, sorted, waysFile);
-            File[] coords = resolve(waysFile, roads, sorted ? firstWay : blobCount);
+            int nodeBlobs = sorted ? firstWay : blobCount;
+            File areasFile = new File(tmpDir, "areas.bin");
+            List<Area> relations = new ArrayList<>();
+            int roads, areas;
+            if (routingDir != null) {
+                sheet = new MapSheetBuilder(tmpDir);
+                readRelations(sorted ? firstBlobOf(2) : 0, relations);
+            }
+            try (DataOutputStream a = out(areasFile)) {
+                roads = readWays(firstWay, sorted, waysFile, a);
+                areas = areaCount;
+            }
+            if (sheet != null) {
+                mapStep = true;
+                try {
+                    shapes(areasFile, resolve(areasFile, areas, nodeBlobs, areaRefs, areaSample), areas, relations);
+                } catch (OutOfMemoryError e) {
+                    noSheet(e);
+                }
+                mapStep = false;
+            }
+            relations = null;
+            members = null;
+            File[] coords = resolve(waysFile, roads, nodeBlobs, totalRefs, refSample);
+            if (sheet != null) sheet.rest();
             if (deleteWhenRead) pbf.delete(); // frees the storage the tiles are about to need
             if (routingDir != null) graph = new RouteGraphBuilder(routingDir, tmpDir);
             int[] res = writeTiles(waysFile, coords, roads, graph);
@@ -158,14 +190,31 @@ public final class PbfImporter {
                 graph = null;
                 int placed = RouteGraph.writeObstacles(routingDir, obstacles, obstacleCount);
                 Logger.log("Offline: " + placed + " of " + obstacleCount + " obstacles lie on a road");
+                if (sheet != null) {
+                    progress.status(Lang.t(R.string.offline_step_map, 90));
+                    try {
+                        sheet.finish(routingDir, this::check);
+                        sheet = null;
+                    } catch (OutOfMemoryError e) {
+                        noSheet(e);
+                    }
+                }
             }
             return res;
         } finally {
             if (graph != null) graph.abandon();
+            if (sheet != null) sheet.abandon();
             inflater.end();
             File[] fs = tmpDir.listFiles();
             if (fs != null) for (File f : fs) f.delete();
         }
+    }
+
+    /** A region too big for this phone's memory keeps its roads and routes, without map and search. */
+    private void noSheet(OutOfMemoryError e) {
+        Logger.log("Offline: no map and place search for this region: " + e);
+        sheet.abandon();
+        sheet = null;
     }
 
     private void check() throws CancelledException {
@@ -361,7 +410,7 @@ public final class PbfImporter {
 
     // ------------------------------------------------------------------ pass 1: ways
 
-    private int readWays(int from, boolean sorted, File out) throws Exception {
+    private int readWays(int from, boolean sorted, File out, DataOutputStream areas) throws Exception {
         int roads = 0;
         try (RandomAccessFile f = new RandomAccessFile(pbf, "r");
              DataOutputStream w = new DataOutputStream(new PlainBufferedOut(new FileOutputStream(out), 1 << 16))) {
@@ -382,6 +431,7 @@ public final class PbfImporter {
                                 roads++;
                                 totalRefs += n;
                             }
+                            if (sheet != null) area(bl, p.pos, p.pos + l, areas);
                             p.pos += l;
                         } else {
                             p.skip(k);
@@ -391,6 +441,213 @@ public final class PbfImporter {
             }
         }
         return roads;
+    }
+
+    // ------------------------------------------------------------------ the map's shapes and places
+
+    /** An area made of several ways. */
+    private static final class Area {
+        final int shape;
+        final long[] ways;
+
+        Area(int shape, long[] ways) {
+            this.shape = shape;
+            this.ways = ways;
+        }
+    }
+
+    /** Fills in the areas made of several ways, and {@link #members}. */
+    private void readRelations(int from, List<Area> relations) throws Exception {
+        LongList all = new LongList(1024);
+        try (RandomAccessFile f = new RandomAccessFile(pbf, "r")) {
+            for (int i = from; i < blobCount; i++) {
+                check();
+                if (i % 20 == 0) progress.status(Lang.t(R.string.offline_step_map, (i - from) * 5 / Math.max(1, blobCount - from)));
+                Block bl = block(f, i);
+                for (int[] g : bl.groups) {
+                    Pb p = new Pb(bl.b, g[0], g[1]);
+                    while (p.more()) {
+                        int k = p.key();
+                        if (k >>> 3 != 4) {
+                            p.skip(k);
+                            continue;
+                        }
+                        int l = (int) p.varint();
+                        Area a = relation(bl, p.pos, p.pos + l);
+                        if (a != null) {
+                            relations.add(a);
+                            for (long w : a.ways) all.add(w);
+                        }
+                        p.pos += l;
+                    }
+                }
+            }
+        }
+        members = all.sortedUnique();
+    }
+
+    private static Area relation(Block bl, int start, int end) {
+        Pb p = new Pb(bl.b, start, end), keys = null, vals = null, ids = null, types = null;
+        while (p.more()) {
+            int k = p.key(), field = k >>> 3;
+            if (field != 2 && field != 3 && field != 9 && field != 10) {
+                p.skip(k);
+                continue;
+            }
+            int l = (int) p.varint();
+            Pb part = new Pb(bl.b, p.pos, p.pos + l);
+            if (field == 2) keys = part;
+            else if (field == 3) vals = part;
+            else if (field == 9) ids = part;
+            else types = part;
+            p.pos += l;
+        }
+        if (keys == null || vals == null || ids == null || types == null) return null;
+        boolean multi = false;
+        int shape = 0;
+        while (keys.more() && vals.more()) {
+            String key = bl.strings[(int) keys.varint()], val = bl.strings[(int) vals.varint()];
+            if (key.equals("type")) multi = val.equals("multipolygon");
+            else if (shape == 0) shape = MapSheetBuilder.shapeOf(key, val);
+        }
+        if (!multi || shape == 0 || !MapSheet.isArea(shape)) return null;
+        LongList ways = new LongList(8);
+        long id = 0;
+        while (ids.more() && types.more()) {
+            id += ids.sint();
+            if (types.varint() == 1) ways.add(id);
+        }
+        return new Area(shape, Arrays.copyOf(ways.a, ways.size));
+    }
+
+    private int areaCount;
+
+    /**
+     * Writes a way the map shows, or a place drawn as one, to the temporary file: a {@link WayHead} with
+     * the place's name, its detail as the number, and shape, kind and "part of an area" in the attributes.
+     */
+    private void area(Block bl, int start, int end, DataOutputStream w) throws IOException {
+        Pb p = new Pb(bl.b, start, end), keys = null, vals = null, refs = null;
+        long id = 0;
+        while (p.more()) {
+            int k = p.key(), field = k >>> 3;
+            if (field == 1) {
+                id = p.varint();
+            } else if (field == 2 || field == 3 || field == 8) {
+                int l = (int) p.varint();
+                Pb part = new Pb(bl.b, p.pos, p.pos + l);
+                if (field == 2) keys = part;
+                else if (field == 3) vals = part;
+                else refs = part;
+                p.pos += l;
+            } else {
+                p.skip(k);
+            }
+        }
+        if (refs == null) return;
+        boolean member = Arrays.binarySearch(members, id) >= 0;
+        int shape = 0, kind = 0;
+        String name = "", brand = "", ele = null;
+        while (keys != null && vals != null && keys.more() && vals.more()) {
+            String key = bl.strings[(int) keys.varint()], val = bl.strings[(int) vals.varint()];
+            switch (key) {
+                case "name": name = val; break;
+                case "brand": brand = val; break;
+                case "ele": ele = val; break;
+                default:
+                    if (shape == 0) shape = MapSheetBuilder.shapeOf(key, val);
+                    if (MapSheetBuilder.placeKey(key)) kind = MapSheetBuilder.better(kind, MapSheetBuilder.kindOf(key, val));
+                    break;
+            }
+        }
+        if (kind == MapPlace.FUEL && !brand.isEmpty()) name = brand;
+        if (kind != 0 && name.isEmpty() && !MapSheetBuilder.nameless(kind)) kind = 0;
+        if (shape == 0 && kind == 0 && !member) return;
+        LongList nodes = new LongList(16);
+        long node = 0;
+        while (refs.more() && (shape != 0 || member || nodes.size == 0)) nodes.add(node += refs.sint());
+        if (nodes.size == 0) return;
+        w.writeLong(id);
+        w.writeUTF("");
+        w.writeUTF(kind == 0 ? "" : name);
+        w.writeUTF(MapSheetBuilder.height(kind, ele));
+        w.writeUTF("");
+        w.writeUTF("");
+        w.writeInt(shape | kind << 8 | (member ? 1 << 16 : 0));
+        w.writeInt(nodes.size);
+        for (int i = 0; i < nodes.size; i++) {
+            w.writeLong(nodes.a[i]);
+            areaSample.add(nodes.a[i]);
+        }
+        areaRefs += nodes.size;
+        areaCount++;
+    }
+
+    /** Hands the ways of {@link #area}, with their coordinates, and the areas made of several to the map. */
+    private void shapes(File areasFile, File[] coordFiles, int areas, List<Area> relations) throws Exception {
+        DataInputStream[] coords = new DataInputStream[coordFiles.length];
+        Map<Long, int[]> parts = new HashMap<>();
+        WayHead h = new WayHead();
+        try (DataInputStream in = in(areasFile)) {
+            for (int k = 0; k < coords.length; k++) coords[k] = in(coordFiles[k]);
+            for (int r = 0; r < areas; r++) {
+                if (r % 20000 == 0) check();
+                h.read(in);
+                int[] line = new int[h.n * 2];
+                int m = 0;
+                for (int i = 0; i < h.n; i++) {
+                    long node = in.readLong();
+                    DataInputStream cin = coords[coords.length == 1 ? 0 : roundOf(bounds, node)];
+                    int la = cin.readInt(), lo = cin.readInt();
+                    cin.readByte();
+                    cin.readInt();
+                    if (la == MISSING) continue; // outside the extract
+                    line[m++] = la;
+                    line[m++] = lo;
+                }
+                if (m == 0) continue;
+                if (m < line.length) line = Arrays.copyOf(line, m);
+                int shape = h.attributes & 0xFF, kind = h.attributes >> 8 & 0xFF;
+                if (kind != 0) sheet.place(kind, h.name, h.ref, line[0], line[1]);
+                if (shape != 0) sheet.shape(shape, java.util.Collections.singletonList(line));
+                if (h.attributes >> 16 != 0) parts.put(h.id, MapSheetBuilder.simple(line, MapSheet.TOLERANCE[MapSheet.NEAR]));
+            }
+        } finally {
+            for (DataInputStream c : coords) if (c != null) c.close();
+        }
+        areasFile.delete();
+        for (File f : coordFiles) f.delete();
+        for (Area a : relations) {
+            List<int[]> ways = new ArrayList<>();
+            for (long w : a.ways) {
+                int[] part = parts.get(w);
+                if (part != null) ways.add(part);
+            }
+            List<int[]> rings = MapSheetBuilder.rings(ways, a.shape == MapSheet.WATER);
+            if (!rings.isEmpty()) sheet.shape(a.shape, rings);
+        }
+    }
+
+    /** The place a node's tags describe, into the map. */
+    private void placeTags(Block bl, int[] keys, int[] vals, int n, int lat7, int lon7) {
+        int kind = 0;
+        String name = "", brand = "", ele = null;
+        for (int i = 0; i < n; i++) {
+            if (keys[i] < 0 || keys[i] >= bl.strings.length || vals[i] < 0 || vals[i] >= bl.strings.length) continue;
+            String key = bl.strings[keys[i]], val = bl.strings[vals[i]];
+            switch (key) {
+                case "name": name = val; break;
+                case "brand": brand = val; break;
+                case "ele": ele = val; break;
+                default:
+                    if (MapSheetBuilder.placeKey(key)) kind = MapSheetBuilder.better(kind, MapSheetBuilder.kindOf(key, val));
+                    break;
+            }
+        }
+        if (kind == 0) return;
+        if (kind == MapPlace.FUEL && !brand.isEmpty()) name = brand;
+        if (name.isEmpty() && !MapSheetBuilder.nameless(kind)) return;
+        sheet.place(kind, name, MapSheetBuilder.height(kind, ele), lat7, lon7);
     }
 
     /** Writes the way to the temporary file if it is a road; returns its number of points (0: no road). */
@@ -619,12 +876,14 @@ public final class PbfImporter {
      * point refers to its node (two roads meet, or a way passes it twice); the routing graph cuts the
      * ways there.
      */
-    private File[] resolve(File waysFile, int roads, int nodeBlobs) throws Exception {
+    private File[] resolve(File waysFile, int roads, int nodeBlobs, long totalRefs, IdSample refSample) throws Exception {
         int rounds = (int) Math.max(1, (totalRefs + roundRefs - 1) / roundRefs);
         bounds = roundBounds(refSample.sorted(), rounds);
-        cameraScanned = new boolean[blobCount];
-        blobFirstId = new long[blobCount];
-        Arrays.fill(blobFirstId, UNKNOWN);
+        if (blobFirstId == null) {
+            cameraScanned = new boolean[blobCount];
+            blobFirstId = new long[blobCount];
+            Arrays.fill(blobFirstId, UNKNOWN);
+        }
 
         File[] idFiles = new File[rounds];
         long[] count = new long[rounds];
@@ -638,7 +897,7 @@ public final class PbfImporter {
             for (int r = 0; r < roads; r++) {
                 if (r % 20000 == 0) {
                     check();
-                    progress.status(Lang.t(R.string.offline_step_split, (long) r * 100 / Math.max(1, roads)));
+                    say(5, Lang.t(R.string.offline_step_split, (long) r * 100 / Math.max(1, roads)));
                 }
                 h.read(w);
                 for (int i = 0; i < h.n; i++) {
@@ -657,7 +916,7 @@ public final class PbfImporter {
         for (int k = 0; k < rounds; k++) {
             long from = bounds[k], until = bounds[k + 1]; // this round's ids: from <= id < until
             String round = rounds > 1 ? Lang.t(R.string.offline_round, k + 1, rounds) : "";
-            progress.status(Lang.t(R.string.offline_step_collect, round));
+            say(10 + 80 * k / rounds, Lang.t(R.string.offline_step_collect, round));
             if (count[k] > Integer.MAX_VALUE - 16) throw new IOException("too many road points in a round");
             LongList ids = new LongList((int) count[k] + 16);
             try (DataInputStream in = in(idFiles[k])) {
@@ -672,7 +931,7 @@ public final class PbfImporter {
             Arrays.fill(lat7, MISSING);
             readNodes(nodeBlobs, round, from, until);
             check();
-            progress.status(Lang.t(R.string.offline_step_save, round));
+            say(10 + 80 * (k + 1) / rounds, Lang.t(R.string.offline_step_save, round));
             coords[k] = new File(tmpDir, "coords" + k + ".bin");
             try (DataInputStream in = in(idFiles[k]); DataOutputStream c = out(coords[k])) {
                 for (long i = 0; i < count[k]; i++) {
@@ -690,6 +949,11 @@ public final class PbfImporter {
             lat7 = lon7 = null;
         }
         return coords;
+    }
+
+    /** The step's text; while the map's coordinates are read, only how far the map is. */
+    private void say(int percentOfMap, String roads) {
+        progress.status(mapStep ? Lang.t(R.string.offline_step_map, percentOfMap) : roads);
     }
 
     /** Has a batch's text lines made by the helper threads and hands it to every band writer. */
@@ -764,7 +1028,7 @@ public final class PbfImporter {
                     try (RandomAccessFile f = new RandomAccessFile(pbf, "r")) {
                         for (int i; (i = next.getAndIncrement()) < to; ) {
                             check();
-                            if (i % 50 == 0) progress.status(Lang.t(R.string.offline_step_coords,
+                            if (i % 50 == 0) say(10 + 80 * i / Math.max(1, until), Lang.t(R.string.offline_step_coords,
                                     round, i * 100 / Math.max(1, until)));
                             Block bl = block(f, i, inf);
                             if (!sorted && bl.kind() != 0) continue;
@@ -1021,6 +1285,7 @@ public final class PbfImporter {
      * {@code enforcement=traffic_signals}), and sections as {@code camera:type=average_speed}.
      */
     private void cameraTags(Block bl, int[] keys, int[] vals, int n, long id, int lat7, int lon7) {
+        if (sheet != null) placeTags(bl, keys, vals, n, lat7, lon7);
         String highway = null, type = null, enforcement = null, maxspeed = null;
         int obstacle = 0;
         for (int i = 0; i < n; i++) {

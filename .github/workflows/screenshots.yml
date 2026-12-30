@@ -103,6 +103,17 @@ jobs:
               sleep 2
             done
           }
+          # taps what the screen shows with this in it; false when it is not there
+          tap() {
+            adb shell rm -f /sdcard/ui.xml
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
+            box=$(adb shell cat /sdcard/ui.xml | grep -o "$1[^>]*" \
+              | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1 | tr -c '0-9' ' ' || true)
+            [ -n "$box" ] || { echo "not on the screen: $1"; return 1; }
+            set -- $box
+            adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+            sleep 4
+          }
           # a small offline map for the route planner
           adb shell am start-foreground-service -n "$id/.OfflineService" --es offline_region liechtenstein
           for _ in $(seq 36); do
@@ -136,6 +147,30 @@ jobs:
               adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
               sleep 12
               adb exec-out screencap -p > "screenshots/roundtrip-$theme.png"
+            fi
+            # what is around, then the search, both from the offline map
+            adb emu geo fix 9.5215 47.1385
+            adb shell am force-stop $id
+            adb shell am start -W -n "$id/.PlannerActivity" --es shared "https://www.google.com/maps/dir/47.1385,9.5215/47.067,9.503"
+            sleep 12
+            tap 'text="Nearby"' && tap 'text="Petrol station"' && adb exec-out screencap -p > "screenshots/nearby-$theme.png"
+            adb shell input keyevent BACK
+            sleep 1
+            tap 'text="Via point"' && adb shell input text "landstr%sschaan" && sleep 3 \
+              && adb exec-out screencap -p > "screenshots/search-$theme.png"
+            adb shell input keyevent BACK
+            adb shell input keyevent BACK
+            # riding: down the main road, one position a second
+            adb shell am force-stop $id
+            adb shell am start -W -n "$id/.PlannerActivity" --es shared "https://www.google.com/maps/dir/47.1385,9.5215/47.067,9.503"
+            sleep 12
+            if tap 'text="Start navigation"'; then
+              for i in $(seq 0 24); do
+                adb emu geo fix "$(awk "BEGIN{print 9.5215+$i*0.00002}")" "$(awk "BEGIN{print 47.1385-$i*0.00013}")" 0 8 27 > /dev/null
+                sleep 1
+              done
+              answer
+              adb exec-out screencap -p > "screenshots/navigation-$theme.png"
             fi
           done
 

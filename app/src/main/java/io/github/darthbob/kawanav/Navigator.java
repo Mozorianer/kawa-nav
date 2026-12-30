@@ -247,6 +247,20 @@ public final class Navigator {
         return e < 0 ? 0 : RouteGraph.maxspeedKmh(graph.flags(e));
     }
 
+    /** The next speed limit on the route, when it is time to show it at this speed (m/s); else null. */
+    public LimitAhead limitAhead(double speed) {
+        if (edgeHere() < 0) return null;
+        List<double[]> limits = new ArrayList<>();
+        double end = progress + LimitAhead.LOOK_M;
+        for (int i = route.stateAt(progress); i < route.states.length && route.stateFrom[i] < end; i++) {
+            int kmh = RouteGraph.maxspeedKmh(graph.flags(RouteGraph.edgeOf(route.states[i])));
+            double[] last = limits.isEmpty() ? null : limits.get(limits.size() - 1);
+            if (last != null && last[2] == kmh) last[1] = route.stateTo[i];
+            else limits.add(new double[]{route.stateFrom[i], route.stateTo[i], kmh});
+        }
+        return LimitAhead.of(limits, progress, speed, speedLimit());
+    }
+
     /** The maneuver after {@code next} when it follows within {@link #THEN_M} (not a via point), else null. */
     public Instructions.Maneuver then(Instructions.Maneuver next) {
         int i = next == null ? -1 : maneuvers.indexOf(next);

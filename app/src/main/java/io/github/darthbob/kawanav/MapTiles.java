@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit;
  * headers honoured (a week when there are none), no downloading ahead, the attribution on the map.
  * Positions are in Web Mercator scaled to 0..1, the projection the tiles are drawn in.
  */
-public final class MapTiles {
+public final class MapTiles implements TileSource {
 
     public static final int TILE = 256;
     public static final int MAX_ZOOM = 19;
@@ -90,6 +90,7 @@ public final class MapTiles {
     }
 
     /** The tile if it is in memory; otherwise null, and it is loaded (cache, else OSM) and announced. */
+    @Override
     public Bitmap get(int z, int x, int y) {
         String key = key(z, x, y);
         Bitmap b = memory.get(key);
@@ -101,16 +102,19 @@ public final class MapTiles {
     }
 
     /** The tile if it is in memory, without loading it: a coarser stand-in while the right one comes. */
+    @Override
     public Bitmap peek(int z, int x, int y) {
         return memory.get(key(z, x, y));
     }
 
     /** The tiles the frame just drawn needed; anything else still queued is dropped. */
+    @Override
     public void frame(Set<String> keys) {
         wanted = keys;
     }
 
     /** The screen is gone: nothing more is loaded. */
+    @Override
     public void close() {
         closed = true;
         pool.shutdownNow();

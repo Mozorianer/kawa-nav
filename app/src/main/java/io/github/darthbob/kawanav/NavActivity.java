@@ -25,7 +25,7 @@ import java.util.Locale;
  * The navigation on the phone's screen: the map following the rider, the next maneuver's arrow with its
  * distance (the dash shows the same arrow) and the one straight after it, what is left and when the
  * ride ends, a lost GPS signal, a speed camera ahead or a bike range too short, and at the bottom the
- * speed, the road's limit and its name, how winding the next km are and the list of the turns ahead
+ * speed, the road's limit, the next one when it is near, the road's name, how winding the next km are and the list of the turns ahead
  * (where a via point can be skipped). The map greys the part ridden, marks the next maneuver and zooms
  * with the speed. The navigation itself runs in {@link NavService}: leaving this screen does not stop it.
  *
@@ -53,10 +53,10 @@ public class NavActivity extends KawaActivity {
     private RouteGraph graph;
     private Route shown;
     private Figure distance, speed;
-    private TextView action, remaining, thenText, limit, road, gpsBanner, cameraBanner, rangeBanner, curvesLabel;
+    private TextView action, remaining, thenText, limit, aheadLimit, aheadText, road, gpsBanner, cameraBanner, rangeBanner, curvesLabel;
     private TurnIcon arrow, thenArrow;
     private CurvesBar curves;
-    private LinearLayout thenRow, info, curvesRow;
+    private LinearLayout thenRow, info, curvesRow, ahead;
     /** The GPS speed (m/s) evened out over a few seconds, for the map's zoom. */
     private double smoothSpeed;
     private ImageView voiceButton;
@@ -202,20 +202,22 @@ public class NavActivity extends KawaActivity {
         info.addView(infoRow);
         speed = figure(28, Gravity.START);
         infoRow.addView(speed.view);
-        limit = new TextView(this);
-        limit.setGravity(Gravity.CENTER);
-        limit.setTextSize(16);
-        limit.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        limit.setTextColor(0xFF171717);
-        limit.setIncludeFontPadding(false);
-        GradientDrawable sign = new GradientDrawable();
-        sign.setShape(GradientDrawable.OVAL);
-        sign.setColor(0xFFFFFFFF); // a speed limit sign is white also at night
-        sign.setStroke(dp(4), 0xFFD32F2F);
-        limit.setBackground(sign);
+        limit = sign(16, 4);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(44), dp(44));
         llp.leftMargin = dp(Ui.SPACE3);
         infoRow.addView(limit, llp);
+        // the next limit, smaller, with the way to it: time to ease off
+        ahead = row();
+        aheadLimit = sign(12, 3);
+        ahead.addView(aheadLimit, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        aheadText = text(14, true);
+        aheadText.setPadding(dp(Ui.SPACE1), 0, 0, 0);
+        ahead.addView(aheadText);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        alp.leftMargin = dp(Ui.SPACE3);
+        ahead.setVisibility(View.GONE);
+        infoRow.addView(ahead, alp);
         road = text(15, false);
         road.setTextColor(Ui.inkSecondary(night));
         road.setSingleLine(true);
@@ -223,6 +225,8 @@ public class NavActivity extends KawaActivity {
         road.setGravity(Gravity.END);
         road.setPadding(dp(Ui.SPACE3), 0, 0, 0);
         infoRow.addView(road, weight());
+        infoRow.addView(headerAction(R.drawable.ic_nearby, Lang.t(R.string.nav_nearby_description), v -> nearby()),
+                new LinearLayout.LayoutParams(dp(Ui.TOUCH_MIN), dp(Ui.TOUCH_MIN)));
         infoRow.addView(headerAction(R.drawable.ic_list, Lang.t(R.string.nav_turns_ahead_description), v -> showTurns()),
                 new LinearLayout.LayoutParams(dp(Ui.TOUCH_MIN), dp(Ui.TOUCH_MIN)));
         curvesRow = row();
@@ -258,6 +262,37 @@ public class NavActivity extends KawaActivity {
         map.setFollow(true);
         stopLabel();
         update();
+    }
+
+    /** A speed limit sign, white also at night. */
+    private TextView sign(int size, int ring) {
+        TextView t = new TextView(this);
+        t.setGravity(Gravity.CENTER);
+        t.setTextSize(size);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextColor(0xFF171717);
+        t.setIncludeFontPadding(false);
+        GradientDrawable sign = new GradientDrawable();
+        sign.setShape(GradientDrawable.OVAL);
+        sign.setColor(0xFFFFFFFF);
+        sign.setStroke(dp(ring), 0xFFD32F2F);
+        t.setBackground(sign);
+        return t;
+    }
+
+    /** OpenStreetMap's limits are in km/h here; in mph they were set in steps of 5. */
+    private static String signText(int kmh, boolean imperial) {
+        return String.valueOf(imperial ? Math.round(kmh / 1.609344 / 5) * 5 : kmh);
+    }
+
+    /** Petrol, food and the like around the rider: the one picked becomes the next stop. */
+    private void nearby() {
+        Location fix = Hub.lastFix;
+        if (fix == null) {
+            Toast.makeText(this, Lang.t(R.string.nav_no_gps), Toast.LENGTH_LONG).show();
+            return;
+        }
+        NearbyDialog.show(this, fix.getLatitude(), fix.getLongitude(), p -> NavService.stopAt(this, p.lat, p.lon));
     }
 
     /** A strong line under the maneuver for what needs the rider's eye now; hidden until set. */
@@ -472,9 +507,17 @@ public class NavActivity extends KawaActivity {
         speed.color(nav.limitKmh > 0 && kmh > nav.limitKmh + OVER_LIMIT_KMH ? Ui.danger(night) : Ui.accentText(night));
         limit.setVisibility(nav.limitKmh > 0 ? View.VISIBLE : View.GONE);
         if (nav.limitKmh > 0) {
-            // OpenStreetMap's limits are in km/h here; in mph they were set in steps of 5
-            limit.setText(String.valueOf(imperial ? Math.round(nav.limitKmh / 1.609344 / 5) * 5 : nav.limitKmh));
+            limit.setText(signText(nav.limitKmh, imperial));
             limit.setContentDescription(Lang.t(R.string.nav_limit_description, limit.getText()) + (imperial ? " mph" : " km/h"));
+        }
+        LimitAhead next = nav.limitAhead;
+        ahead.setVisibility(next != null ? View.VISIBLE : View.GONE);
+        if (next != null) {
+            aheadLimit.setText(signText(next.kmh, imperial));
+            aheadText.setText(NavText.shown(next.distance, imperial));
+            // red while the rider is still faster than it
+            aheadText.setTextColor(next.lower && kmh > next.kmh + OVER_LIMIT_KMH ? Ui.danger(night) : Ui.inkSecondary(night));
+            ahead.setContentDescription(Lang.t(R.string.nav_limit_ahead_description, aheadLimit.getText(), aheadText.getText()));
         }
         if (!nav.road.contentEquals(road.getText())) road.setText(nav.road);
         java.util.List<double[]> c = nav.curves;

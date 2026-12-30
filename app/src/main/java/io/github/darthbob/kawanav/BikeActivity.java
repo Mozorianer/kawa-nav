@@ -856,11 +856,11 @@ public class BikeActivity extends KawaActivity {
                 + (per100 == per100 ? String.format(Locale.ROOT, " · %.1f L/100 km", per100) : ""));
     }
 
-    /** Puts OpenStreetMap's map into the parked card (the rider said yes, here or in the settings). */
+    /** Puts a map into the parked card: KawaNav's own, or OpenStreetMap's once the rider said yes. */
     private void showParkedMap() {
         if (parkedMap != null) return;
         parkedMap = new RouteMapView(this);
-        parkedMap.showMap();
+        if (prefs.getBoolean(Hub.KEY_RIDE_MAP, false)) parkedMap.showMap();
         parkedMapFrame.addView(parkedMap, new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
         // back to the bike at street level, as the other maps reset, in the map's top right corner
@@ -882,9 +882,13 @@ public class BikeActivity extends KawaActivity {
         parkedShownAt = -1;
     }
 
+    private Boolean ownMap;
+
     /** The map follows the setting: off in the settings takes it away again. */
     private void updateParkedMap(BikeData.Place p) {
-        boolean on = prefs.getBoolean(Hub.KEY_RIDE_MAP, false);
+        // KawaNav's own map asks nothing: it stays on the phone (looked up once per opening)
+        if (ownMap == null) ownMap = RoutingData.showsOwnMap(this);
+        boolean on = ownMap || prefs.getBoolean(Hub.KEY_RIDE_MAP, false);
         // answered elsewhere meanwhile (rides, planner, settings): the question goes
         if (parkedConsent != null && prefs.contains(Hub.KEY_RIDE_MAP)) parkedConsent.setVisibility(View.GONE);
         if (on && parkedMap == null && p != null) showParkedMap();

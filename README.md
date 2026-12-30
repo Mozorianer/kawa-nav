@@ -93,7 +93,8 @@ Z900 (2026, "Kawasaki-ZR900S") with a Pixel 9. Free software under the
   shift lamp after a confirmation (both tried on a Z900). The riding-mode list follows the bike: four
   modes, or seven (Rider 2-4) on a bike that announces them.
 - 🌍 **Offline maps**: download regions (country, state, district) from Geofabrik, see their data date,
-  update and delete them one by one, and see on a map where they are.
+  update and delete them one by one, and see on a map where they are. They bring KawaNav's own map in black
+  and green, the search for places, streets, petrol and food, and the way home, all without internet.
 - 🚨 **Speed camera warnings** (optional, off by default): taken from the same offline map data, shown on
   the phone and with the distance on the dash. Announcing cameras is illegal in some countries — read
   [Speed cameras](#-speed-cameras) before switching it on.
@@ -275,6 +276,7 @@ too).
 | Own battery limit | Off | Off: recording stops at 10 % phone battery (not while charging). On: "Record down to" until empty, 5 %… 30 % |
 | [End a ride](#-recording-rides) | At once | At once / After 5 min / After 15 min: when a ride ends after the bike is switched off |
 | Maps app | Ask every time | The app the parked bike's place opens in (Settings, Offline maps) |
+| [KawaNav map](#-offline-maps) | On | KawaNav's own map where a downloaded region has it, without internet; off: OpenStreetMap's map, if you accepted it |
 | Map under the track | Off until you accept | The OpenStreetMap map under a ride's track, in the route planner and at the parked bike, see [Recording rides](#-recording-rides) |
 | Set the dash clock from the phone | Off | Sets the dash clock once per connection |
 | Call icon on the dash | Off | Shows an icon while a call comes in, also a WhatsApp/Telegram/Signal call (needs notification access) |
@@ -694,9 +696,9 @@ opens it.
 Everything stays on the phone: no account, no upload. The map under a track is the one thing a ride
 shows from the internet: its pictures come from openstreetmap.org, which so sees the area of the map you
 look at (not the track, nor any of the ride's values). It is only loaded after you accept it: the first
-time a ride, the route planner or the parked bike would show it, KawaNav asks in its place, and "Map under the track" in
-the settings changes the answer later. Otherwise data leaves the phone only when you start it: a place
-search in the route planner (it goes to the phone's location service), a place or route shared from Google Maps
+time a ride, the route planner or the parked bike would show it, KawaNav asks in its place (not while the downloaded regions bring [KawaNav's own map](#-offline-maps), which needs no internet), and "Map under the track" in
+the settings changes the answer later. Otherwise data leaves the phone only when you start it: **Search online too** in the
+route planner, or a point tapped outside the offline maps (they go to the phone's location service), a place or route shared from Google Maps
 (its short link is opened at Google to read where it leads; stops without coordinates are searched for), the offline map downloads from
 Geofabrik, and in the version from GitHub the check for a new version on github.com. Settings → About →
 **Privacy** lists all of it. Only Android's own
@@ -755,8 +757,8 @@ them.
 ### 🧭 Route planner and navigation
 
 Open it from the Home menu (**Route planner**) or Settings → "Navigation". Routes are computed on the
-phone from the downloaded regions (see [Offline maps](#-offline-maps)): no mobile data is needed to plan
-or to ride, only to search a place by name and for the map pictures. Without a downloaded region the
+phone from the downloaded regions (see [Offline maps](#-offline-maps)): no mobile data is needed to plan,
+to search or to ride. Without a downloaded region the
 planner says so as soon as it opens (**Download a map first**) and takes you to Offline maps; with
 regions downloaded before 1.3 it asks to update them (**Update your maps**), and while a region is
 still downloading it says to wait for it.
@@ -783,7 +785,7 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   offer a via point, a new destination or a new start, and a long press sets the destination. A new
   via point goes where it makes the smallest detour, not at the end. **Drag** any point on the map to
   move it, or tap it to remove it or keep it as a favourite. The panel lists the points by name (the
-  road's name offline, the address when online): tap one to search another place for it, ✕ removes
+  road and its town): tap one to search another place for it, ✕ removes
   it. **Via point** searches one, **Reverse** rides it the other way. With the **Detour** bar (0–200 km)
   the trip gets about so much longer than the direct way, for better roads; KawaNav then plans the chosen
   route kind only, and **Another one** gives a different way.
@@ -795,8 +797,15 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   shared address is looked up like a search. The place has to lie in a downloaded region. A shared
   **route** (in Google Maps: the route → **Share**) opens with its start, stops and destination. The link
   holds these places only, so KawaNav plans the way between them itself.
-- **Search**: the search (online) lists your **favourite places** and **recent destinations** first;
-  long-press a favourite to rename or remove it.
+- **Search**: lists home, your **favourite places** and **recent destinations** first; long-press a
+  favourite to rename or remove it. As you type it finds towns, streets, road numbers, passes, petrol
+  stations, restaurants and the like in the downloaded regions, without internet ("hauptstr bad tölz").
+  House numbers are not among them; **Search online too** asks the phone's own search.
+- **Ride home**: plans the way home from where you are. The first time it asks where home is; a point on
+  the map can be saved as home too (tap it → **Save as home**).
+- **Nearby**: petrol stations, restaurants, cafés, viewpoints, hotels, campsites, workshops, hospitals,
+  pharmacies and toilets around you, the nearest first, without internet. The one you tap becomes the
+  destination, or a stop on the way when there is a destination already.
 - **Round trip**: drag the length bar (20–400 km), tap the map for the direction it heads out to (a
   dashed arrow shows it; ✕ for any direction) and pick a shape (triangle, square, pentagon, circle or
   any). Long-press the map for another start. KawaNav lays the shape out around the start, puts its
@@ -826,9 +835,11 @@ planner fetches the border once, a few KB, the next time it is opened with a con
   under it the maneuver straight after when it follows within 300 m ("Then turn right"); what is left,
   the time it takes and the arrival time; a red line when the GPS signal is lost and an orange one for
   a speed camera ahead (when the speed camera warnings are on). At the bottom: your speed (from the
-  GPS), the speed limit of the road when the map has it (the speed turns red more than 3 km/h over it),
+  GPS), the speed limit of the road when the map has it (the speed turns red more than 3 km/h over it)
+  and, small beside it, the next limit with the distance to it, early enough to ease off,
   the road's name, and a bar of how winding the next 15 km are ("Next 15 km · 60% winding", in the
-  map's colours). The **list** button there shows the turns still ahead with their distance; with a
+  map's colours). The **compass needle** button there looks for petrol, food and
+  the like around you and adds the one you tap as the next stop. The **list** button there shows the turns still ahead with their distance; with a
   via point ahead, **Skip waypoint** leaves it out and goes on to the next point. With the bike
   connected, an orange line warns when its range does not reach the destination with 10 km to spare.
   The part of the route already ridden turns grey and the next maneuver has a white dot. While it
@@ -869,6 +880,11 @@ regions you ride in under Settings → "Offline maps", preferably over Wi-Fi. Th
 the storage they take shows where the downloaded regions are: their borders as red lines over the
 offline roads, as in the route planner (with OpenStreetMap's map under them if you accepted it).
 
+- A download also brings **KawaNav's own map**: black with bright green winding roads at night, a light one
+  by day, with woods, lakes, towns, road numbers and petrol stations, and you as a motorcycle. It is drawn on
+  the phone, nothing is loaded while riding. The same data answers the search. Regions downloaded before
+  1.8.0 do not have it: download them once more. The sea is not filled in. "KawaNav map" in the settings
+  switches it off.
 - A download also builds the region's **route planning data**, which takes about as much
   storage again as its road tiles (Andorra: 0.4 MB tiles, 0.4 MB routing data). Regions downloaded with
   an older KawaNav show "No route planning data yet" and **Update**: download them once more.
@@ -949,9 +965,8 @@ it back on the moment the bike connects.
   evidence: [docs/WAZE.md](docs/WAZE.md).
 - Only German, English and Italian Maps wording is verified (see [Google Maps languages](#-google-maps-languages)).
 - **The route planner is new and not yet tried on many roads.** How winding a road counts, and how much
-  the curvy profiles give for it, are first settings that will be tuned on real rides. Searching a place by
-  name needs a network (Android's own place search); offline, tap the map. Without a network the map shows
-  the downloaded roads only. Very long routes (several hundred km) can take a while to compute on the phone.
+  the curvy profiles give for it, are first settings that will be tuned on real rides. The next speed limit, like
+  the limit itself, is shown only where OpenStreetMap has it. Very long routes (several hundred km) can take a while to compute on the phone.
 - **The extras KawaNav reads from its start intent are debug-only.** KawaNav's screen can be started by
   any app on the phone (Android requires it for the launcher), so a release build ignores
   `--ez free_mode`, `--ez export_log`, `--ez bridge` and the rest; `-e offline_region <id>` likewise

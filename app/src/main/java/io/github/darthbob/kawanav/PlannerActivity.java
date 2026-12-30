@@ -124,6 +124,11 @@ public class PlannerActivity extends KawaActivity {
     private boolean kmTracking;
 
     private final Runnable plan = this::plan;
+    /** The places of the downloaded regions; empty until they are opened, or when none has any. */
+    private volatile List<MapSheet> places = new ArrayList<>();
+    /** Searches them; the worker may be busy with a route. */
+    private final java.util.concurrent.ExecutorService finder =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "planner-search"));
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -239,6 +244,7 @@ public class PlannerActivity extends KawaActivity {
         worker.execute(() -> {
             try {
                 RouteGraph g = RoutingData.graph(this);
+                places = RoutingData.map(this).sheets;
                 RegionFinder.Coverage reach = coverage(g);
                 double[] middle = middle(g);
                 showBorders(false);
@@ -261,6 +267,7 @@ public class PlannerActivity extends KawaActivity {
         generation.incrementAndGet(); // stops a route being planned
         main.removeCallbacks(plan);
         worker.shutdownNow();
+        finder.shutdownNow();
         super.onDestroy();
     }
 
@@ -342,6 +349,12 @@ public class PlannerActivity extends KawaActivity {
         pointList = column();
         pointList.setPadding(0, dp(Ui.SPACE2), 0, 0);
         content.addView(pointList);
+
+        // the quick ways: home, and what is around
+        LinearLayout quick = row();
+        quick.addView(chip(Lang.t(R.string.planner_home), R.drawable.ic_home, v -> rideHome()), chipGap());
+        quick.addView(chip(Lang.t(R.string.planner_nearby), R.drawable.ic_nearby, v -> nearby()), chipGap());
+        content.addView(quick);
 
         // a ridden line the route follows: its name, and a ✕ to plan between the same points instead
         trackBar = row();
@@ -862,6 +875,11 @@ public class PlannerActivity extends KawaActivity {
         if (fav != null) {
             items.add(Lang.t(R.string.planner_save_favourite));
             acts.add(() -> askFavourite(fav));
+            items.add(Lang.t(R.string.planner_set_home));
+            acts.add(() -> {
+                Places.saveHome(prefs, new Places.Place(fav.name, fav.lat, fav.lon));
+                status.setText(Lang.t(R.string.planner_home_saved, fav.name));
+            });
         }
         if (items.isEmpty()) return;
         new AlertDialog.Builder(this)
@@ -880,9 +898,55 @@ public class PlannerActivity extends KawaActivity {
         changed();
     }
 
-    /** A place on the map: named after its road at once, and after its address when the phone is online. */
+    /** The way home from here; where home is, is asked the first time. */
+    private void rideHome() {
+        Places.Place home = Places.home(prefs);
+        if (home == null) {
+            pick(Lang.t(R.string.planner_home_title), true, place -> {
+                double[] h = here();
+                Places.Place p = place != null ? place : h == null ? null : new Places.Place(point(h[0], h[1]).name, h[0], h[1]);
+                if (p == null) {
+                    status.setText(Lang.t(R.string.planner_finding));
+                    return;
+                }
+                Places.saveHome(prefs, p);
+                status.setText(Lang.t(R.string.planner_home_saved, p.name));
+                if (place != null) rideHome(); // set at home: there is nowhere to go yet
+            });
+            return;
+        }
+        Waypoints.Point p = new Waypoints.Point(home.lat, home.lon, Lang.t(R.string.planner_home_place));
+        p.named = true;
+        w.clear();
+        w.dest = p;
+        fitNext = true;
+        setMode(false);
+    }
+
+    /** Petrol, food and the like around the rider, or around what the map shows: the destination, or a stop on the way. */
+    private void nearby() {
+        double[] at = here() != null ? here() : map.centre();
+        NearbyDialog.show(this, at[0], at[1], place -> {
+            Waypoints.Point p = point(place);
+            if (w.roundTrip || w.dest != null) w.insertVia(p, here());
+            else w.dest = p;
+            fitNext = true;
+            changed();
+        });
+    }
+
+    /**
+     * A place on the map: named after its road, with its town where the offline maps know it, else after its
+     * address when the phone is online.
+     */
     private Waypoints.Point point(double lat, double lon) {
         Waypoints.Point p = new Waypoints.Point(lat, lon, roadName(lat, lon));
+        String town = MapSearch.town(lat, lon, places);
+        if (!town.isEmpty()) {
+            if (!p.name.contains(town)) p.name += ", " + town;
+            p.named = true;
+            return p;
+        }
         if (Geocoder.isPresent()) {
             new Geocoder(this, Locale.getDefault()).getFromLocation(lat, lon, 1, new Geocoder.GeocodeListener() {
                 @Override
@@ -1038,8 +1102,9 @@ public class PlannerActivity extends KawaActivity {
     }
 
     /**
-     * The search: favourites and recent places until something is searched, then what the phone's place
-     * search finds, the nearest first. {@code chosen} gets null for "My position".
+     * The search: home, favourites and recent places until something is typed, then what the downloaded
+     * regions know, while typing. The phone's own place search is asked only when the rider taps it at the
+     * end of the list. {@code chosen} gets null for "My position".
      */
     private void pick(String title, boolean offerMyPosition, Consumer<Places.Place> chosen) {
         LinearLayout box = column();
@@ -1066,7 +1131,7 @@ public class PlannerActivity extends KawaActivity {
         // what the list shows: places (null: my position) and whether each is a favourite or a search result
         List<Places.Place> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        List<Integer> sources = new ArrayList<>(); // 0 my position, 1 favourite, 2 recent, 3 search result
+        List<Integer> sources = new ArrayList<>(); // 0 my position or home, 1 favourite, 2 recent, 3 search result, 4 search online
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels);
         list.setAdapter(adapter);
         Runnable known = () -> {
@@ -1076,6 +1141,12 @@ public class PlannerActivity extends KawaActivity {
             if (offerMyPosition) {
                 entries.add(null);
                 labels.add("⌖  " + Lang.t(R.string.planner_my_position));
+                sources.add(0);
+            }
+            Places.Place home = Places.home(prefs);
+            if (home != null) {
+                entries.add(home);
+                labels.add("⌂  " + Lang.t(R.string.planner_home_place));
                 sources.add(0);
             }
             for (Places.Place f : Places.favourites(prefs)) {
@@ -1094,7 +1165,22 @@ public class PlannerActivity extends KawaActivity {
         };
         known.run();
         AlertDialog d = new AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton(Lang.t(R.string.common_cancel), null).create();
+        Runnable online = () -> searchOnline(field.getText().toString().trim(), d, info, found -> {
+            entries.clear();
+            labels.clear();
+            sources.clear();
+            for (Places.Place p : found) {
+                entries.add(p);
+                labels.add(p.name);
+                sources.add(3);
+            }
+            adapter.notifyDataSetChanged();
+        });
         list.setOnItemClickListener((parent, v, pos, id) -> {
+            if (sources.get(pos) == 4) {
+                online.run();
+                return;
+            }
             Places.Place p = entries.get(pos);
             if (p != null && sources.get(pos) == 3) Places.addRecent(prefs, p);
             d.dismiss();
@@ -1105,45 +1191,37 @@ public class PlannerActivity extends KawaActivity {
             favouriteMenu(entries.get(pos), known);
             return true;
         });
+        boolean imperial = prefs.getBoolean(Hub.KEY_IMPERIAL, false);
         Runnable search = () -> {
             String q = field.getText().toString().trim();
             if (q.isEmpty()) {
                 known.run();
                 return;
             }
-            if (!Geocoder.isPresent()) {
-                info.setText(Lang.t(R.string.planner_no_search));
-                return;
-            }
-            info.setText(Lang.t(R.string.planner_searching));
-            new Geocoder(this, Locale.getDefault()).getFromLocationName(q, 8, new Geocoder.GeocodeListener() {
-                @Override
-                public void onGeocode(List<Address> found) {
-                    main.post(() -> {
-                        if (!d.isShowing()) return;
-                        List<Places.Place> l = places(found);
-                        if (l.isEmpty()) {
-                            info.setText(Lang.t(R.string.planner_nothing_found));
-                            return;
-                        }
-                        entries.clear();
-                        labels.clear();
-                        sources.clear();
-                        for (Places.Place p : l) {
-                            entries.add(p);
-                            labels.add(p.name);
-                            sources.add(3);
-                        }
-                        adapter.notifyDataSetChanged();
-                        info.setText("");
-                    });
-                }
-
-                @Override
-                public void onError(String message) {
-                    Logger.log("Planner: place search failed: " + message);
-                    main.post(() -> info.setText(Lang.t(R.string.planner_search_failed, message)));
-                }
+            double[] near = here() != null ? here() : map.centre();
+            finder.execute(() -> {
+                List<MapPlace> found = MapSearch.find(q, near, places, 30);
+                main.post(() -> {
+                    // typed on, or closed, in the meantime
+                    if (!d.isShowing() || !q.equals(field.getText().toString().trim())) return;
+                    entries.clear();
+                    labels.clear();
+                    sources.clear();
+                    for (MapPlace p : found) {
+                        String label = MapKinds.label(p);
+                        entries.add(new Places.Place(label, p.lat, p.lon));
+                        labels.add(label + "  ·  " + NavText.shown(Ride.distanceM(near[0], near[1], p.lat, p.lon), imperial));
+                        sources.add(3);
+                    }
+                    if (Geocoder.isPresent()) {
+                        entries.add(null);
+                        labels.add("🌐  " + Lang.t(R.string.planner_search_online));
+                        sources.add(4);
+                    }
+                    adapter.notifyDataSetChanged();
+                    info.setText(!found.isEmpty() ? "" : places.isEmpty() ? Lang.t(R.string.planner_search_update)
+                            : Lang.t(R.string.planner_nothing_found));
+                });
             });
         };
         go.setOnClickListener(v -> search.run());
@@ -1151,7 +1229,82 @@ public class PlannerActivity extends KawaActivity {
             search.run();
             return true;
         });
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence t, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence t, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(android.text.Editable t) {
+                main.removeCallbacks(search);
+                main.postDelayed(search, 200);
+            }
+        });
         d.show();
+    }
+
+    /** Asks the phone's own place search (on most phones Google's): only when the rider tapped it. */
+    private void searchOnline(String q, AlertDialog d, TextView info, Consumer<List<Places.Place>> found) {
+        info.setText(Lang.t(R.string.planner_searching));
+        new Geocoder(this, Locale.getDefault()).getFromLocationName(q, 8, new Geocoder.GeocodeListener() {
+            @Override
+            public void onGeocode(List<Address> list) {
+                main.post(() -> {
+                    if (!d.isShowing()) return;
+                    List<Places.Place> l = places(list);
+                    info.setText(l.isEmpty() ? Lang.t(R.string.planner_nothing_found) : "");
+                    if (!l.isEmpty()) found.accept(l);
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                Logger.log("Planner: place search failed: " + message);
+                main.post(() -> info.setText(Lang.t(R.string.planner_search_failed, message)));
+            }
+        });
+    }
+
+    /**
+     * Looks up the name or address of something shared: in the downloaded regions, else with the phone's
+     * place search. {@code failed} gets the reason, or null when there is no such place.
+     */
+    private void locate(String query, Consumer<Places.Place> found, Consumer<String> failed) {
+        double[] near = here();
+        finder.execute(() -> {
+            List<MapPlace> l = MapSearch.find(query, near, places, 1);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (!l.isEmpty()) {
+                    found.accept(new Places.Place(MapKinds.label(l.get(0)), l.get(0).lat, l.get(0).lon));
+                    return;
+                }
+                if (!Geocoder.isPresent()) {
+                    failed.accept(null);
+                    return;
+                }
+                new Geocoder(this, Locale.getDefault()).getFromLocationName(query, 5, new Geocoder.GeocodeListener() {
+                    @Override
+                    public void onGeocode(List<Address> list) {
+                        main.post(() -> {
+                            if (isFinishing()) return;
+                            List<Places.Place> p = places(list);
+                            if (p.isEmpty()) failed.accept(null);
+                            else found.accept(p.get(0));
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        main.post(() -> {
+                            if (!isFinishing()) failed.accept(message);
+                        });
+                    }
+                });
+            });
+        });
     }
 
     /** Places found by the search, the nearest first: to the rider, or to what the map shows. */
@@ -1863,30 +2016,9 @@ public class PlannerActivity extends KawaActivity {
         return u;
     }
 
-    /** Looks up a shared place's name or address with the phone's location service, the nearest first. */
+    /** Looks up a shared place's name or address. */
     private void lookUp(String query, String name) {
-        if (!Geocoder.isPresent()) {
-            sharedFailed(null);
-            return;
-        }
-        new Geocoder(this, Locale.getDefault()).getFromLocationName(query, 5, new Geocoder.GeocodeListener() {
-            @Override
-            public void onGeocode(List<Address> found) {
-                main.post(() -> {
-                    if (isFinishing()) return;
-                    List<Places.Place> l = places(found);
-                    if (l.isEmpty()) sharedFailed(null);
-                    else sharedPlace(l.get(0).lat, l.get(0).lon, name != null ? name : l.get(0).name);
-                });
-            }
-
-            @Override
-            public void onError(String message) {
-                main.post(() -> {
-                    if (!isFinishing()) sharedFailed(message);
-                });
-            }
-        });
+        locate(query, p -> sharedPlace(p.lat, p.lon, name != null ? name : p.name), this::sharedFailed);
     }
 
     /** A shared link with directions: its stops become the route's. False when it is another link. */
@@ -1905,32 +2037,10 @@ public class PlannerActivity extends KawaActivity {
             GoogleRoute.Stop s = stops.get(i);
             if (s.at == null && !s.isPosition()) {
                 int at = i;
-                if (!Geocoder.isPresent()) {
-                    sharedFailed(null);
-                    return;
-                }
-                new Geocoder(this, Locale.getDefault()).getFromLocationName(s.name, 5, new Geocoder.GeocodeListener() {
-                    @Override
-                    public void onGeocode(List<Address> list) {
-                        main.post(() -> {
-                            if (isFinishing()) return;
-                            List<Places.Place> l = places(list);
-                            if (l.isEmpty()) {
-                                sharedFailed(null);
-                                return;
-                            }
-                            found.add(point(new Places.Place(s.name.split(",")[0], l.get(0).lat, l.get(0).lon)));
-                            findStops(stops, at + 1, found);
-                        });
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        main.post(() -> {
-                            if (!isFinishing()) sharedFailed(message);
-                        });
-                    }
-                });
+                locate(s.name, p -> {
+                    found.add(point(new Places.Place(s.name.split(",")[0], p.lat, p.lon)));
+                    findStops(stops, at + 1, found);
+                }, this::sharedFailed);
                 return;
             }
             found.add(s.isPosition() ? null : point(new Places.Place(s.name.split(",")[0], s.at[0], s.at[1])));

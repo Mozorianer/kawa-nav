@@ -14,6 +14,7 @@ final class RoutingData {
     private RoutingData() {}
 
     private static RouteGraph graph;
+    private static MapPainter painter;
     private static String opened = "";
 
     /** The routing data on disk changed: the next {@link #graph} opens it again. */
@@ -41,9 +42,40 @@ final class RoutingData {
         if (graph == null || !sig.toString().equals(opened)) {
             graph = RouteGraph.open(dirs);
             opened = sig.toString();
+            List<MapSheet> sheets = new ArrayList<>();
+            for (File f : dirs) {
+                MapSheet s = MapSheet.open(f);
+                if (s != null) sheets.add(s);
+            }
+            painter = new MapPainter(graph, sheets);
+            oldMaps = sheets.size() < dirs.size();
             Logger.log("Routing data: " + dirs.size() + " regions, " + graph.edgeCount() + " roads");
         }
         return graph;
+    }
+
+    /**
+     * KawaNav's own map of the downloaded regions, with their places; without any sheet when they were
+     * downloaded before 1.8. Reads the disk the first time: not on the main thread.
+     */
+    static synchronized MapPainter map(Context c) throws java.io.IOException {
+        graph(c);
+        return painter;
+    }
+
+    /** KawaNav's own map is on and at least one region has it. */
+    static boolean showsOwnMap(Context c) {
+        if (!Hub.prefs(c).getBoolean(Hub.KEY_OWN_MAP, true)) return false;
+        File[] fs = root(c).listFiles(File::isDirectory);
+        if (fs != null) for (File f : fs) if (new File(f, MapSheet.FILE).exists()) return true;
+        return false;
+    }
+
+    private static boolean oldMaps;
+
+    /** Some region has roads but no map and places: it was downloaded before 1.8. */
+    static synchronized boolean oldMaps() {
+        return oldMaps;
     }
 
     /** Some region has routing data. */

@@ -35,6 +35,7 @@ public class NavService extends Service implements LocationListener {
     private static final int NOTIFICATION_ID = 5;
     private static final String ACTION_STOP = "io.github.darthbob.kawanav.NAV_STOP";
     private static final String ACTION_SAY = "io.github.darthbob.kawanav.NAV_SAY";
+    private static final String ACTION_STOP_AT = "io.github.darthbob.kawanav.NAV_STOP_AT";
     private static final String ACTION_SKIP = "io.github.darthbob.kawanav.NAV_SKIP";
     /** How far ahead the screen shows how winding the route is. */
     static final double CURVES_AHEAD_M = 15_000;
@@ -80,6 +81,11 @@ public class NavService extends Service implements LocationListener {
         if (running()) c.startService(new Intent(c, NavService.class).setAction(ACTION_SKIP));
     }
 
+    /** Rides past this place first (a petrol station), then on to where the route goes. */
+    public static void stopAt(Context c, double lat, double lon) {
+        if (running()) c.startService(new Intent(c, NavService.class).setAction(ACTION_STOP_AT).putExtra("lat", lat).putExtra("lon", lon));
+    }
+
     public static boolean running() {
         return Hub.nav != null;
     }
@@ -108,6 +114,11 @@ public class NavService extends Service implements LocationListener {
         }
         if (intent != null && ACTION_SKIP.equals(intent.getAction())) {
             if (navigator != null) skipVia();
+            else if (Hub.nav == null) stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (intent != null && ACTION_STOP_AT.equals(intent.getAction())) {
+            if (navigator != null) stopAt(new double[]{intent.getDoubleExtra("lat", 0), intent.getDoubleExtra("lon", 0)});
             else if (Hub.nav == null) stopSelf();
             return START_NOT_STICKY;
         }
@@ -171,6 +182,7 @@ public class NavService extends Service implements LocationListener {
             nav.curves = navigator.curvesAhead(CURVES_AHEAD_M);
             nav.road = navigator.road();
             nav.limitKmh = navigator.speedLimit();
+            nav.limitAhead = navigator.limitAhead(loc.hasSpeed() ? loc.getSpeed() : 0);
             Instructions.Maneuver then = navigator.then(u.next);
             if (then != null) {
                 nav.thenTurn = then.turn;
@@ -237,8 +249,30 @@ public class NavService extends Service implements LocationListener {
         reroute(lastMoveFix, targets, corners);
     }
 
-    /** A new route from here to the targets (what is left of the old one), in the background. */
+    /** A new route past this place, then to what is left of the old one. */
+    private void stopAt(double[] place) {
+        if (navigator == null) return;
+        if (rerouting || lastMoveFix == null) {
+            main.postDelayed(() -> stopAt(place), 1000);
+            return;
+        }
+        List<double[]> targets = navigator.targets();
+        Route old = navigator.route();
+        // the points not said aloud stay so, the new one is announced
+        boolean[] corners = new boolean[targets.size() + 1];
+        for (int i = 0; i + 1 < targets.size(); i++) corners[i + 1] = old.hidesVia(old.vias.length - targets.size() + i);
+        targets.add(0, place);
+        Logger.log("Navigation: a stop added by the rider");
+        rerouteFailedAt = 0;
+        reroute(lastMoveFix, targets, corners, false);
+    }
+
     private void reroute(Location loc, List<double[]> targets, boolean[] corners) {
+        reroute(loc, targets, corners, navigator.route().followsTrack);
+    }
+
+    /** A new route from here to the targets (what is left of the old one), in the background. */
+    private void reroute(Location loc, List<double[]> targets, boolean[] corners, boolean followsTrack) {
         if (rerouting || System.currentTimeMillis() - rerouteFailedAt < REROUTE_RETRY_MS) return;
         rerouting = true;
         Route old = navigator.route();
@@ -255,7 +289,7 @@ public class NavService extends Service implements LocationListener {
                 req.leftHandTraffic = lh;
                 next = new Router(graph).route(req);
                 next.roundTrip = old.roundTrip;
-                next.followsTrack = old.followsTrack;
+                next.followsTrack = followsTrack;
                 // one entry per via point and the destination, as the planner gives them
                 next.corners = corners == null ? null : java.util.Arrays.copyOf(corners, targets.size());
             } catch (Exception e) {

@@ -46,6 +46,16 @@ public final class Places {
         p.edit().putString(Hub.KEY_PLACES_FAVOURITE, encode(addFirst(favourites(p), place, Integer.MAX_VALUE))).apply();
     }
 
+    /** Where the rider lives, null until they said so. */
+    public static Place home(SharedPreferences p) {
+        List<Place> l = decode(p.getString(Hub.KEY_PLACES_HOME, ""));
+        return l.isEmpty() ? null : l.get(0);
+    }
+
+    public static void saveHome(SharedPreferences p, Place place) {
+        p.edit().putString(Hub.KEY_PLACES_HOME, line(place)).apply();
+    }
+
     public static void saveFavourites(SharedPreferences p, List<Place> l) {
         p.edit().putString(Hub.KEY_PLACES_FAVOURITE, encode(l)).apply();
     }

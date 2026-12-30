@@ -1,6 +1,16 @@
 {
   "versions": [
     {
+      "version": "1.8.0",
+      "changes": [
+        "KawaNav's own map in black and green, with you as a motorcycle on it: it needs no internet; download your offline maps again for it",
+        "Search towns, streets, passes, petrol stations and more without internet",
+        "Ride home: one tap plans the way home from wherever you are",
+        "Nearby: petrol, food, viewpoints, workshops and more around you, also as a stop while navigating",
+        "The navigation shows the next speed limit and how far it is"
+      ]
+    },
+    {
       "version": "1.7.0",
       "changes": [
         "Round trips can lead through places you choose: add up to ten via points and KawaNav rides past them all",

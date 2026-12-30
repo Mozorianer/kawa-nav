@@ -41,6 +41,7 @@ public final class TrackView extends View {
     private final ScaleGestureDetector scaler;
     private final GestureDetector gestures;
     private MapTiles tiles;
+    private OwnTiles own;
 
     private List<RideTsv.Sample> samples;
     private int marked = -1;
@@ -82,6 +83,7 @@ public final class TrackView extends View {
         ring.setStrokeWidth(density * 1.5f);
         if (night) tilePaint.setColorFilter(darkMap());
         if (map) tiles = new MapTiles(context, () -> postInvalidateOnAnimation());
+        if (RoutingData.showsOwnMap(context)) own = new OwnTiles(context, this::postInvalidateOnAnimation, Math.round(tilePx));
         scaler = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override
             public boolean onScale(ScaleGestureDetector d) {
@@ -153,9 +155,9 @@ public final class TrackView extends View {
         invalidate();
     }
 
-    /** True when OpenStreetMap's map is drawn under the track (its credit then goes on the map too). */
+    /** True when a map is drawn under the track (OpenStreetMap's credit then goes on it too). */
     public boolean hasMap() {
-        return tiles != null;
+        return tiles != null || own != null;
     }
 
     /**
@@ -225,6 +227,8 @@ public final class TrackView extends View {
         super.onDetachedFromWindow();
         if (tiles != null) tiles.close();
         tiles = null;
+        if (own != null) own.close();
+        own = null;
     }
 
     /** Web Mercator positions, the extent of the ride and the colours, once per ride. */
@@ -343,7 +347,9 @@ public final class TrackView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (wx == null || getWidth() == 0 || ppw <= 0) return;
-        if (tiles != null) drawMap(canvas);
+        boolean mine = own != null && own.covers(cx, cy);
+        TileSource source = mine ? own : tiles;
+        if (source != null) drawMap(canvas, source, mine ? null : tilePaint);
         float halfW = getWidth() / 2f, halfH = getHeight() / 2f;
         float step = density * 1.5f;   // closer points than this add nothing to the line
         float margin = density * 8;
@@ -372,7 +378,7 @@ public final class TrackView extends View {
             lastY = y;
             first = false;
         }
-        if (tiles != null) canvas.drawPath(path, casing);
+        if (source != null) canvas.drawPath(path, casing);
         drawLine(canvas, true, halfW, halfH, step, margin);
 
         // where the ride started, and the second picked on the chart
@@ -431,7 +437,7 @@ public final class TrackView extends View {
     }
 
     /** The tiles under the view; a missing one is stood in for by a coarser one already loaded. */
-    private void drawMap(Canvas canvas) {
+    private void drawMap(Canvas canvas, TileSource tiles, Paint tilePaint) {
         int z = MapTiles.zoomFor(ppw, tilePx);
         int n = 1 << z;
         double size = ppw / n;                         // screen pixels per tile

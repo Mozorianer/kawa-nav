@@ -71,6 +71,8 @@ public final class Hub {
         /** The road ridden now ("" unknown) and its speed limit (km/h, 0 unknown). */
         public String road = "";
         public int limitKmh;
+        /** The next limit, once it is near; null when there is none to show. */
+        public LimitAhead limitAhead;
         /** The maneuver straight after the next one (turn id, "Then turn right"), TURN_NONE / null when none. */
         public int thenTurn = KawaProtocol.TURN_NONE;
         public String thenText;
@@ -116,6 +118,10 @@ public final class Hub {
     /** Recent destinations and favourite places of the planner ({@link Places}). */
     public static final String KEY_PLACES_RECENT = "places_recent";
     public static final String KEY_PLACES_FAVOURITE = "places_favourite";
+    /** Where "Ride home" goes, one line like the others. */
+    public static final String KEY_PLACES_HOME = "places_home";
+    /** KawaNav's own map ({@link OwnTiles}) where the downloaded regions have one. */
+    public static final String KEY_OWN_MAP = "own_map";
     /** The route ahead of the rider while navigating ({lat, lon} points), for the curve warnings; else null. */
     public static volatile java.util.List<double[]> navAhead;
     /** Distances ahead (from, to, metres) on roundabouts within {@link #navAhead}: their bends are no curves. */

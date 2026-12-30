@@ -530,6 +530,7 @@ public class SettingsActivity extends KawaActivity {
                 limitNames, limitSel, pos -> prefs.edit().putInt(Hub.KEY_RIDE_BATTERY_MIN, limits[pos]).apply()));
         addRow(c, switchRow(Lang.t(R.string.settings_ride_map), Lang.t(R.string.settings_ride_map_sub),
                 Hub.KEY_RIDE_MAP, false, null, help(R.drawable.help_ride_map, R.string.help_ride_map)));
+        addRow(c, switchRow(Lang.t(R.string.settings_own_map), Lang.t(R.string.settings_own_map_sub), Hub.KEY_OWN_MAP, true));
         addRow(c, listRow(R.drawable.ic_list, Lang.t(R.string.settings_rides), Lang.t(R.string.settings_rides_sub),
                 null, true, v -> openTab(TAB_RIDES, null)));
         return c;
