@@ -179,6 +179,12 @@ if version:
 
 for b in ask(f"builds?limit=5&sort=-uploadedDate&filter[app]={app['id']}")["data"]:
     print("Build", b["attributes"]["version"], b["attributes"]["processingState"])
+# what became of the uploads: one Apple turned down never appears among the builds
+for u in (ask(f"apps/{app['id']}/buildUploads?limit=5&sort=-uploadedDate") or {"data": []})["data"]:
+    now = u["attributes"].get("state") or {}
+    print("Upload", u["attributes"].get("cfBundleVersion"), u["attributes"].get("uploadedDate"), now.get("state"))
+    for e in now.get("errors") or []:
+        print("  error", e.get("code"), e.get("description"))
 for g in ask(f"apps/{app['id']}/betaGroups?limit=20")["data"]:
     print("TestFlight group:", "internal" if g["attributes"].get("isInternalGroup") else "external",
           "- all builds" if g["attributes"].get("hasAccessToAllBuilds") else "- builds chosen by hand")
