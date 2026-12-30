@@ -56,7 +56,11 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     /// Where it is, nil while nobody knows.
     private var spot: Spot?
     /// The map goes with the rider: until it is moved by hand or shows something else.
-    private var staysWithRider = false
+    private var staysWithRider = false { didSet { if staysWithRider { shown = nil } } }
+    /// What was last asked to be seen as a whole, until the map is moved.
+    private var shown: MKMapRect?
+    /// The camera comes with each fix of a ride.
+    private var leading = false
     private var fixes: AnyCancellable?
     private var speed: (kmh: Int?, limit: Int?, next: LimitAhead?) = (nil, nil, nil)
 
@@ -355,6 +359,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
         let byHand = subviews.first?.gestureRecognizers?.contains { $0.state == .began || $0.state == .changed || $0.state == .ended } ?? false
         if byHand {
             staysWithRider = false
+            shown = nil
             movedByHand?()
         }
     }
@@ -382,6 +387,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     func ride(_ v: (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double), animated: Bool = true) {
         whenReady { [self] in
             staysWithRider = true
+            leading = true
             course = v.heading
             let to = MKMapCamera(lookingAtCenter: v.center, fromDistance: v.metres, pitch: v.pitch, heading: v.heading)
             guard animated else { return camera = to }
@@ -389,9 +395,20 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
         }
     }
 
+    /// The edges under cards: the route, the rider and Apple's note stay out of them.
+    func keepClear(_ edges: UIEdgeInsets) {
+        insetsLayoutMarginsFromSafeArea = false
+        guard edges != layoutMargins else { return }
+        layoutMargins = edges
+        guard laidOut else { return }
+        if let shown { show(shown, animated: false) } else if staysWithRider && !leading { centreOnRider(animated: false) }
+    }
+
     func show(_ rect: MKMapRect, animated: Bool) {
         whenReady { [self] in
             staysWithRider = false
+            leading = false
+            shown = rect
             let flat = MKMapCamera(lookingAtCenter: camera.centerCoordinate, fromDistance: camera.centerCoordinateDistance, pitch: 0, heading: 0)
             camera = flat
             setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 48, left: 32, bottom: 32, right: 32), animated: animated)
@@ -401,6 +418,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     func showRider(animated: Bool) {
         whenReady { [self] in
             staysWithRider = true
+            leading = false
             centreOnRider(animated: animated)
         }
     }
@@ -498,6 +516,8 @@ struct KawaMap: UIViewRepresentable {
     var contents = MapContents()
     /// Not for a ride that is over.
     var showsRider = true
+    /// What lies over the map at its edges.
+    var covered: EdgeInsets?
     var tapped: ((CLLocationCoordinate2D) -> Void)?
     var pressed: ((CLLocationCoordinate2D) -> Void)?
     var chosePlace: ((MapPlace) -> Void)?
@@ -522,6 +542,7 @@ struct KawaMap: UIViewRepresentable {
         map.moved = moved
         map.use(maps.painter, maps.sheets, look: maps.look, consent: nav.consent)
         map.show(contents)
+        if let c = covered { map.keepClear(UIEdgeInsets(top: c.top, left: c.leading, bottom: c.bottom, right: c.trailing)) }
     }
 }
 

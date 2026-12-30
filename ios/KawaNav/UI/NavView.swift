@@ -33,11 +33,14 @@ private struct NavMap: View {
     private var asking: Bool { nav.phase == .idle || nav.phase == .preview }
 
     var body: some View {
-        KawaMap(control: control, contents: contents,
-                pressed: { at in if asking { Task { picked = await nav.place(at: at) } } },
-                chosePlace: { p in if asking { picked = SavedPlace(p) } },
-                movedByHand: { movedByHand = Date() })
-        .ignoresSafeArea(edges: .top)
+        // the map goes on below the cards; what it shows stays between them
+        GeometryReader { g in
+            KawaMap(control: control, contents: contents, covered: g.safeAreaInsets,
+                    pressed: { at in if asking { Task { picked = await nav.place(at: at) } } },
+                    chosePlace: { p in if asking { picked = SavedPlace(p) } },
+                    movedByHand: { movedByHand = Date() })
+                .ignoresSafeArea()
+        }
         .overlay(alignment: .trailing) {
             if !riding || movedByHand != nil {
                 Button {
@@ -649,8 +652,9 @@ private struct SpeedBadge: View {
                         LimitSign(kmh: next.kmh, size: 40)
                         HStack(spacing: 2) {
                             Image(systemName: next.isLower ? "arrow.down" : "arrow.up").font(.caption2.bold())
-                            Text(Format.distance(Double(DashArbiter.roundDistance(next.distance)))).font(Theme.numbers(15))
+                            Text(Format.distance(Double(DashArbiter.roundDistance(next.distance)))).font(Theme.numbers(15)).lineLimit(1)
                         }
+                        .fixedSize()
                         .foregroundStyle(tooFast ? .white : next.isLower ? Theme.warn : Theme.inkSecondary)
                     }
                     .transition(.scale.combined(with: .opacity))
