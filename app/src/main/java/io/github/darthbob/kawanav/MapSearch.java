@@ -156,33 +156,87 @@ final class MapSearch {
             {MapPlace.WORKSHOP, MapPlace.CAFE, MapPlace.FOOD, MapPlace.STAY, MapPlace.CAMPING, MapPlace.SIGHT,
                     MapPlace.HOSPITAL, MapPlace.STATION}};
     /** From which zoom each row of {@link #SHOWN} is on the map. */
-    private static final double[] SHOWN_FROM = {0, 7.5, 10, 10.8, 11.5, 12.5, 14};
+    private static final double[] SHOWN_FROM = {0, 7.5, 10, 11, 11.5, 12.5, 14};
 
-    /** The names the map shows of an area, the most important first: at most so many. */
-    static List<MapPlace> labels(MapSheet.Bounds b, double zoom, List<MapSheet> sheets, int most) {
-        double gap = 70 * 360 / 256.0 / Math.pow(2, zoom); // the screen holds one name in so many degrees
+    /** A square of the world whose names are chosen together: they stay the same however the map is moved. */
+    record Block(int zoom2, int x, int y, boolean turned) {
+        /** @return the zoom level of the square; {@link #zoom2} is twice the one its names are for */
+        int tile() {
+            return zoom2 / 2;
+        }
+    }
+
+    /** The squares that make up an area; on a turned map names keep apart on every side. */
+    static List<Block> blocks(MapSheet.Bounds b, double zoom, boolean turned) {
+        int zoom2 = Math.max(0, (int) Math.floor(zoom * 2)), n = 1 << zoom2 / 2;
+        int x0 = square(MapTiles.x(b.west), n), x1 = square(MapTiles.x(b.east), n);
+        int y0 = square(MapTiles.y(Math.min(85, b.north)), n), y1 = square(MapTiles.y(Math.max(-85, b.south)), n);
+        List<Block> out = new ArrayList<>();
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) out.add(new Block(zoom2, x, y, turned));
+        return out;
+    }
+
+    private static int square(double v, int n) {
+        return Math.max(0, Math.min(n - 1, (int) Math.floor(v * n)));
+    }
+
+    private static MapSheet.Bounds bounds(Block k, double margin) {
+        double n = 1 << k.tile();
+        return new MapSheet.Bounds(lat((k.y + 1 + margin) / n), (k.x - margin) / n * 360 - 180,
+                lat((k.y - margin) / n), (k.x + 1 + margin) / n * 360 - 180);
+    }
+
+    private static double lat(double y) {
+        return Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))));
+    }
+
+    /** The names of a square, the most important first, none over another. */
+    static List<MapPlace> labels(Block block, List<MapSheet> sheets) {
+        double zoom = block.zoom2 / 2.0, points = 256 * Math.pow(2, zoom);
+        // what stands just outside counts too: the square beside it finds the same there
+        MapSheet.Bounds around = bounds(block, 200 / (256 * Math.pow(2, zoom - block.tile()))), own = bounds(block, 0);
         Map<Integer, List<Hit>> byKind = new HashMap<>();
         for (MapSheet s : sheets) {
-            s.eachPlace(b, i -> byKind.computeIfAbsent(s.kind(i), k -> new ArrayList<>()).add(new Hit(s, i, 0)));
+            s.eachPlace(around, i -> byKind.computeIfAbsent(s.kind(i), k -> new ArrayList<>()).add(new Hit(s, i, 0)));
         }
+        List<Taken> taken = new ArrayList<>();
         List<MapPlace> out = new ArrayList<>();
         for (int r = 0; r < SHOWN.length && zoom >= SHOWN_FROM[r]; r++) {
             for (int kind : SHOWN[r]) {
-                double near = kind == MapPlace.ROAD_NUMBER ? gap * 0.8 : gap;
                 for (Hit h : byKind.getOrDefault(kind, List.of())) {
-                    if (out.size() >= most) return out;
-                    double lat = h.sheet.lat(h.i), lon = h.sheet.lon(h.i), squeeze = Math.cos(Math.toRadians(lat));
-                    boolean taken = false;
-                    for (MapPlace q : out) {
-                        if (Math.abs(q.lon - lon) < near && Math.abs(q.lat - lat) < near * squeeze * 0.45) {
-                            taken = true;
-                            break;
-                        }
-                    }
-                    if (!taken) out.add(h.sheet.place(h.i));
+                    double lat = h.sheet.lat(h.i), lon = h.sheet.lon(h.i), x = MapTiles.x(lon) * points, y = MapTiles.y(lat) * points;
+                    // the ground a name takes, before the name itself is read: most find none left
+                    if (!free(taken, x, y, 20, 14, null, block.turned)) continue;
+                    MapPlace p = h.sheet.place(h.i);
+                    int letters = kind == MapPlace.FUEL ? 0 : Math.min(26, p.name.length());
+                    double size = MapPlace.textSize(kind), sign = MapPlace.settlement(kind) || kind == MapPlace.ROAD_NUMBER ? 0 : 20;
+                    double wide = Math.max(sign, letters * size * 0.56 + 8), high = sign + (letters > 0 ? size * 1.25 + 4 : 0);
+                    String number = kind == MapPlace.ROAD_NUMBER ? p.name : null;
+                    if (!free(taken, x, y, wide, high, number, block.turned)) continue;
+                    taken.add(new Taken(x, y, wide, high, number));
+                    if (lat > own.south && lat <= own.north && lon >= own.west && lon < own.east) out.add(p);
                 }
             }
         }
+        return out;
+    }
+
+    private record Taken(double x, double y, double w, double h, String number) {
+    }
+
+    private static boolean free(List<Taken> taken, double x, double y, double w, double h, String number, boolean turned) {
+        for (Taken t : taken) {
+            double dx = Math.abs(t.x - x), dy = Math.abs(t.y - y), gw = (t.w + w) / 2 + 14, gh = (t.h + h) / 2 + 12;
+            if (number != null && number.equals(t.number) && dx < 180 && dy < 180) return false;
+            if (turned ? dx * dx + dy * dy < gw * gw * 0.8 : dx < gw && dy < gh) return false;
+        }
+        return true;
+    }
+
+    /** The names of an area. */
+    static List<MapPlace> labels(MapSheet.Bounds b, double zoom, List<MapSheet> sheets) {
+        List<MapPlace> out = new ArrayList<>();
+        for (Block k : blocks(b, zoom, false)) for (MapPlace p : labels(k, sheets)) if (b.contains(p.lat, p.lon)) out.add(p);
         return out;
     }
 }

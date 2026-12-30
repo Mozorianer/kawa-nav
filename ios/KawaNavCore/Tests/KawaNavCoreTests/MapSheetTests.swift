@@ -87,6 +87,26 @@ final class MapSheetTests: XCTestCase {
         XCTAssertEqual(labels.map(\.name).sorted(), ["Bad Tölz", "Kesselberg", "Kochel am See", "St 2072"])
     }
 
+    /// Moving the map changes no name that stays on it, and the north gets its names as the south does.
+    func testNamesStayWhereTheMapIsMoved() throws {
+        var m = TestMap()
+        m.way([(0, 0), (60_000, 0)], "secondary", name: "A")
+        for x in 0..<30 { for y in 0..<30 { _ = m.node(Double(x) * 2000, Double(y) * 2000, ["place": "town", "name": "Stadt \(x) \(y)"]) } }
+        let (_, s) = try m.sheet()
+        let a = TestMap.at(0, 0), z = TestMap.at(60_000, 60_000)
+        func names(_ from: Double, _ to: Double) -> Set<String> {
+            let h = z.latitude - a.latitude, w = z.longitude - a.longitude
+            return Set(MapSearch.labels(in: .init(south: a.latitude + h * from, west: a.longitude + w * from, north: a.latitude + h * to, east: a.longitude + w * to), zoom: 10, sheets: [s]).map(\.name))
+        }
+        let all = names(0, 1)
+        XCTAssertGreaterThan(all.count, 10)
+        XCTAssertLessThan(all.count, 200)
+        XCTAssertFalse(names(0.6, 1).isEmpty)
+        for step in stride(from: 0.0, through: 0.6, by: 0.05) { XCTAssertTrue(names(step, step + 0.4).isSubset(of: all)) }
+        // each quarter has its share
+        XCTAssertGreaterThan(names(0.5, 1).count * 2, names(0, 0.5).count)
+    }
+
     func testABrokenFileIsNoSheet() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }

@@ -77,17 +77,11 @@ enum MapArt {
                 centre(text, in: r)
             }
         }
-        let size: CGFloat
-        switch p.kind {
-        case .city: size = 18
-        case .town: size = 15
-        case .village: size = 13
-        default: size = 12
-        }
+        let size = CGFloat(p.kind.textSize), weight: UIFont.Weight = p.kind == .city ? .bold : p.kind == .town ? .semibold : .medium
         let symbol = PlaceKinds.symbol(p.kind), settlement = p.kind.isSettlement
         // a petrol station's sign says enough
         let name = p.kind == .fuel || p.name.isEmpty ? "" : p.name.count > 26 ? p.name.prefix(25) + "…" : p.name
-        let text = NSAttributedString(string: String(name), attributes: [.font: UIFont.systemFont(ofSize: size, weight: settlement ? .bold : .semibold), .foregroundColor: ink])
+        let text = NSAttributedString(string: String(name), attributes: [.font: UIFont.systemFont(ofSize: size, weight: weight), .foregroundColor: ink])
         let s = name.isEmpty ? .zero : text.size(), sign: CGFloat = settlement ? 0 : 20
         let width = max(s.width + 6, sign), key = "label \(p.kind.rawValue) \(name) \(dark)"
         return make(key, CGSize(width: width, height: sign + s.height + 4)) { r in

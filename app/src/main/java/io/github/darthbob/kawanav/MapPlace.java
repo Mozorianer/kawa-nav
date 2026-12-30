@@ -28,4 +28,9 @@ public final class MapPlace {
     static boolean settlement(int kind) {
         return kind <= HAMLET;
     }
+
+    /** How large the map writes the name, in dp. */
+    static int textSize(int kind) {
+        return kind == CITY ? 16 : kind == TOWN ? 13 : kind == VILLAGE ? 12 : 11;
+    }
 }

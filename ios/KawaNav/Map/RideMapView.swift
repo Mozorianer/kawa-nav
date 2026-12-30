@@ -146,6 +146,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
         if anew {
             removeAnnotations(Array(labels.values))
             labels = [:]
+            blocks = [:]
         }
         name()
     }
@@ -163,6 +164,10 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
 
     private var naming = false
     private var nameAgain = false
+    /// The squares of names looked up already, and the zoom the names on the map are for.
+    private var blocks: [MapSearch.Block: [MapPlace]] = [:]
+    private var nameZoom = -1.0
+    private var named = Date.distantPast
 
     /// Puts up the names for what is on the screen, looked up beside the main thread.
     private func name() {
@@ -178,13 +183,27 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
             return
         }
         naming = true
-        let c = centerCoordinate, zoom = zoom, sheets = sheets
-        let half = Double(max(bounds.width, bounds.height)) * 0.75 * 360 / 256 / pow(2, zoom)
+        named = Date()
+        // a ride changes the zoom a little all the time: the names stay until it is worth new ones
+        let now = zoom
+        if abs(now - nameZoom - 0.25) > 0.35 { nameZoom = (now * 2).rounded(.down) / 2 }
+        let c = centerCoordinate, zoom = nameZoom, sheets = sheets, known = blocks
+        let half = Double(max(bounds.width, bounds.height)) * 0.75 * 360 / 256 / pow(2, now)
         let b = MapSheet.Bounds(south: c.latitude - half * 0.7, west: c.longitude - half, north: c.latitude + half * 0.7, east: c.longitude + half)
-        let most = max(12, min(60, Int(bounds.width * bounds.height / 9000)))
+        let turned = camera.pitch > 20 || abs(remainder(camera.heading, 360)) > 20
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let found = zoom < 5 ? [] : MapSearch.labels(in: b, zoom: zoom, sheets: sheets, most: most)
-            DispatchQueue.main.async { self?.show(found) }
+            var found: [MapSearch.Block: [MapPlace]] = [:]
+            if zoom >= 5 {
+                for k in MapSearch.blocks(in: b, zoom: zoom, turned: turned) { found[k] = known[k] ?? MapSearch.labels(of: k, sheets: sheets) }
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if self.sheets.elementsEqual(sheets, by: ===) {
+                    if self.blocks.count > 150 { self.blocks = [:] }
+                    self.blocks.merge(found) { $1 }
+                }
+                self.show(found.values.flatMap { $0 })
+            }
         }
     }
 
@@ -317,15 +336,10 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
             let v = dequeueReusableAnnotationView(withIdentifier: "label") ?? MKAnnotationView(annotation: a, reuseIdentifier: "label")
             v.annotation = a
             v.image = MapArt.label(a.place, dark: dark)
-            v.collisionMode = .rectangle
+            // `MapSearch` has kept them apart: MapKit would hide others with each move
+            v.collisionMode = .none
+            v.displayPriority = .required
             v.zPriority = .min
-            switch a.place.kind {
-            case .city: v.displayPriority = .required
-            case .town: v.displayPriority = .defaultHigh
-            case .village, .pass: v.displayPriority = .init(600)
-            case .fuel, .roadNumber: v.displayPriority = .init(500)
-            default: v.displayPriority = .defaultLow
-            }
             v.isEnabled = chosePlace != nil && a.place.kind != .roadNumber
             v.isAccessibilityElement = true
             v.accessibilityLabel = a.place.name.isEmpty ? PlaceKinds.name(a.place.kind) : a.place.name
@@ -341,7 +355,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-        if let t = overlay as? MapTiles { return MKTileOverlayRenderer(tileOverlay: t) }
+        if let t = overlay as? MapTiles { return MapTilesRenderer(t) }
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let r = MKPolylineRenderer(polyline: line), style = styles[ObjectIdentifier(line)]
         r.strokeColor = style?.colour
@@ -356,6 +370,15 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
         rider.turn(by: course - camera.heading)
         moved?(centerCoordinate)
+        // names come in while the map is still moving
+        if !naming && tiles != nil && Date().timeIntervalSince(named) > 0.25 { name() }
+    }
+
+    func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+        for v in views where v.annotation is Label {
+            v.alpha = 0
+            UIView.animate(withDuration: 0.2, delay: 0, options: .allowUserInteraction) { v.alpha = 1 }
+        }
     }
 
     func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {

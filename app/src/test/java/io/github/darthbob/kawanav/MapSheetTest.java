@@ -134,9 +134,30 @@ public class MapSheetTest {
             assertTrue(painter.tile(z, x + 40, y, true).isEmpty());
         }
         List<String> labels = new ArrayList<>();
-        for (MapPlace p : MapSearch.labels(ALL, 11, List.of(s), 60)) labels.add(p.name);
+        for (MapPlace p : MapSearch.labels(ALL, 11, List.of(s))) labels.add(p.name);
         Collections.sort(labels);
         assertEquals(List.of("Bad Tölz", "Kesselberg", "Kochel am See", "St 2072"), labels);
+    }
+
+    /** Moving the map changes no name that stays on it, and the north gets its names as the south does. */
+    @Test
+    public void namesStayWhereTheMapIsMoved() throws Exception {
+        TestOsm m = new TestOsm();
+        m.way(new double[]{0, 0, 60_000, 0}, "highway", "secondary", "name", "A");
+        for (int x = 0; x < 30; x++) for (int y = 0; y < 30; y++) m.node(x * 2000, y * 2000, "place", "town", "name", "Stadt " + x + " " + y);
+        MapSheet s = sheet(m);
+        List<String> all = quarter(s, 0, 1);
+        assertTrue(all.size() > 10 && all.size() < 200);
+        for (double from = 0; from < 0.61; from += 0.05) assertTrue(all.containsAll(quarter(s, from, from + 0.4)));
+        assertTrue("each quarter has its share", quarter(s, 0.5, 1).size() * 2 > quarter(s, 0, 0.5).size());
+    }
+
+    private static List<String> quarter(MapSheet s, double from, double to) {
+        double[] a = at(0, 0), z = at(60_000, 60_000);
+        double h = z[0] - a[0], w = z[1] - a[1];
+        List<String> out = new ArrayList<>();
+        for (MapPlace p : MapSearch.labels(new MapSheet.Bounds(a[0] + h * from, a[1] + w * from, a[0] + h * to, a[1] + w * to), 10, List.of(s))) out.add(p.name);
+        return out;
     }
 
     @Test

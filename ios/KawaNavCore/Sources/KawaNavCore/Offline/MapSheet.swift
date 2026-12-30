@@ -9,6 +9,16 @@ public struct MapPlace: Equatable {
         case roadNumber
 
         public var isSettlement: Bool { rawValue <= Kind.hamlet.rawValue }
+
+        /// How large the map writes its name, in points.
+        public var textSize: Double {
+            switch self {
+            case .city: 16
+            case .town: 13
+            case .village: 12
+            default: 11
+            }
+        }
     }
 
     public let kind: Kind
@@ -343,29 +353,75 @@ public enum MapSearch {
         return out
     }
 
-    /// The names the map shows of an area, the most important first: at most so many.
-    public static func labels(in b: MapSheet.Bounds, zoom: Double, sheets: [MapSheet], most: Int = 40) -> [MapPlace] {
-        var kinds: [MapPlace.Kind] = [.city]
-        if zoom >= 7.5 { kinds += [.town] }
-        if zoom >= 10 { kinds += [.pass, .roadNumber] }
-        if zoom >= 10.8 { kinds += [.village] }
-        if zoom >= 11.5 { kinds += [.peak, .viewpoint] }
-        if zoom >= 12.5 { kinds += [.fuel, .suburb, .hamlet] }
-        if zoom >= 14 { kinds += [.workshop, .cafe, .food, .stay, .camping, .sight, .hospital, .station] }
-        // the space each asks for: the screen holds one name in so many degrees
-        let gap = 70 * 360 / 256 / pow(2, zoom)
+    /// A square of the world whose names are chosen together: they stay the same however the map is moved.
+    public struct Block: Hashable {
+        /// Twice the zoom level, whole.
+        let zoom2: Int
+        let x: Int, y: Int
+        /// The map is turned: names stay upright, so they keep apart on every side.
+        let turned: Bool
+
+        var tile: Int { zoom2 / 2 }
+    }
+
+    private static let shown: [(from: Double, kinds: [MapPlace.Kind])] = [
+        (0, [.city]), (7.5, [.town]), (10, [.pass, .roadNumber]), (11, [.village]), (11.5, [.peak, .viewpoint]),
+        (12.5, [.fuel, .suburb, .hamlet]), (14, [.workshop, .cafe, .food, .stay, .camping, .sight, .hospital, .station]),
+    ]
+
+    /// The squares that make up an area.
+    public static func blocks(in b: MapSheet.Bounds, zoom: Double, turned: Bool = false) -> [Block] {
+        let zoom2 = max(0, Int((zoom * 2).rounded(.down))), n = pow(2, Double(zoom2 / 2)), last = Int(n) - 1
+        func y(_ lat: Double) -> Int {
+            let s = sin(max(-85, min(85, lat)) * .pi / 180)
+            return max(0, min(last, Int((0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * n)))
+        }
+        func x(_ lon: Double) -> Int { max(0, min(last, Int((lon + 180) / 360 * n))) }
+        var out: [Block] = []
+        for r in y(b.north)...max(y(b.north), y(b.south)) {
+            for c in x(b.west)...max(x(b.west), x(b.east)) { out.append(Block(zoom2: zoom2, x: c, y: r, turned: turned)) }
+        }
+        return out
+    }
+
+    /// The names of a square, the most important first, none over another.
+    public static func labels(of block: Block, sheets: [MapSheet]) -> [MapPlace] {
+        let zoom = Double(block.zoom2) / 2, points = 256 * pow(2, zoom)
+        // what stands just outside counts too: the square beside it finds the same there
+        let side = 256 * pow(2, zoom - Double(block.tile))
+        let around = MapPainter.bounds(block.tile, block.x, block.y, margin: 200 / side), own = MapPainter.bounds(block.tile, block.x, block.y, margin: 0)
         var byKind: [MapPlace.Kind: [(MapSheet, Int)]] = [:]
-        for s in sheets { s.eachPlace(in: b) { byKind[s.kind($0), default: []].append((s, $0)) } }
-        var out: [MapPlace] = []
-        for k in kinds {
-            for (s, i) in byKind[k] ?? [] where out.count < most {
-                let at = s.position(i)
-                let squeeze = cos(at.latitude * .pi / 180)
-                let near = k == .roadNumber ? gap * 0.8 : gap
-                if out.contains(where: { abs($0.position.longitude - at.longitude) < near && abs($0.position.latitude - at.latitude) < near * squeeze * 0.45 }) { continue }
-                out.append(s.place(i))
+        for s in sheets { s.eachPlace(in: around) { byKind[s.kind($0), default: []].append((s, $0)) } }
+
+        struct Taken { let x, y, w, h: Double, number: String? }
+        var taken: [Taken] = [], out: [MapPlace] = []
+        for k in shown.filter({ zoom >= $0.from }).flatMap(\.kinds) {
+            for (s, i) in byKind[k] ?? [] {
+                let at = s.position(i), sn = sin(at.latitude * .pi / 180)
+                let x = (at.longitude + 180) / 360 * points, y = (0.5 - log((1 + sn) / (1 - sn)) / (4 * .pi)) * points
+                // the ground a name takes, before the name itself is read: most find none left
+                func free(_ w: Double, _ h: Double, _ number: String?) -> Bool {
+                    !taken.contains { t in
+                        let dx = abs(t.x - x), dy = abs(t.y - y), gw = (t.w + w) / 2 + 14, gh = (t.h + h) / 2 + 12
+                        if number != nil && t.number == number && dx < 180 && dy < 180 { return true }
+                        return block.turned ? dx * dx + dy * dy < gw * gw * 0.8 : dx < gw && dy < gh
+                    }
+                }
+                guard free(20, 14, nil) else { continue }
+                let p = s.place(i), size = k.textSize, letters = Double(min(26, k == .fuel ? 0 : p.name.count))
+                let sign = k.isSettlement || k == .roadNumber ? 0 : 20.0
+                let w = max(sign, letters * size * 0.56 + 8), h = sign + (letters > 0 ? size * 1.25 + 4 : 0)
+                let number = k == .roadNumber ? p.name : nil
+                guard free(w, h, number) else { continue }
+                taken.append(Taken(x: x, y: y, w: w, h: h, number: number))
+                if at.latitude > own.south && at.latitude <= own.north && at.longitude >= own.west && at.longitude < own.east { out.append(p) }
             }
         }
         return out
+    }
+
+    /// The names of an area.
+    public static func labels(in b: MapSheet.Bounds, zoom: Double, sheets: [MapSheet], turned: Bool = false) -> [MapPlace] {
+        blocks(in: b, zoom: zoom, turned: turned).flatMap { labels(of: $0, sheets: sheets) }.filter { b.contains($0.position) }
     }
 }

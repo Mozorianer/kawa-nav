@@ -23,6 +23,10 @@ private struct NavMap: View {
     @State private var showMaps = BikeSession.demo && UserDefaults.standard.string(forKey: "demoMaps") != nil
     @State private var showNearby = BikeSession.demo && UserDefaults.standard.bool(forKey: "nearby")
     @State private var showHome = false
+    @State private var nearKind = MapPlace.Kind.fuel
+    /// What was found around, on the map and in the list; nil while it is looked for.
+    @State private var near: [NavEngine.Station]?
+    @State private var chosen: NavEngine.Station?
     /// A place taken from the map, to be asked about.
     @State private var picked: SavedPlace?
 
@@ -36,8 +40,8 @@ private struct NavMap: View {
         // the map goes on below the cards; what it shows stays between them
         GeometryReader { g in
             KawaMap(control: control, contents: contents, covered: g.safeAreaInsets,
-                    pressed: { at in if asking { Task { picked = await nav.place(at: at) } } },
-                    chosePlace: { p in if asking { picked = SavedPlace(p) } },
+                    pressed: { at in if asking && !showNearby { Task { picked = await nav.place(at: at) } } },
+                    chosePlace: { p in if asking && !showNearby { picked = SavedPlace(p) } },
                     movedByHand: { movedByHand = Date() })
                 .ignoresSafeArea()
         }
@@ -87,7 +91,7 @@ private struct NavMap: View {
         }
         .animation(.snappy, value: nav.phase)
         .onReceive(nav.fixes) { fix in
-            guard riding else { return }
+            guard riding, !showNearby else { return }
             if let t = movedByHand, Date().timeIntervalSince(t) < 12 { return }
             if movedByHand != nil { movedByHand = nil }
             control.ride(nav.view(at: fix))
@@ -97,6 +101,7 @@ private struct NavMap: View {
             if let line, nav.phase != .navigating { control.show(line.boundingMapRect) }
         }
         .onChange(of: nav.phase) { _, phase in
+            showNearby = false
             if riding { movedByHand = nil }
             if riding, let fix = nav.location { control.ride(nav.view(at: fix)) }
             if phase == .idle { control.showRider() }
@@ -118,9 +123,28 @@ private struct NavMap: View {
         .sheet(isPresented: $roundTrip) { RoundTripView(nav: nav) }
         .onReceive(nav.$shared) { if $0 != nil { roundTrip = true } }
         .sheet(isPresented: $showMaps) { NavigationStack { OfflineMapsView().toolbar { Button("Done") { showMaps = false } } } }
-        .sheet(isPresented: $showNearby) { NearbySheet(nav: nav) }
+        .task(id: showNearby ? nearKind : nil) {
+            near = nil
+            chosen = nil
+            guard showNearby else { return }
+            let found = await nav.around(nearKind)
+            guard !Task.isCancelled else { return }
+            near = found
+            see(Array(found.prefix(8)))
+        }
+        .onChange(of: showNearby) { _, on in if !on && nav.phase == .idle { control.showRider() } }
         .sheet(isPresented: $showHome) { HomeSheet(nav: nav) }
         .fullScreenCover(item: $editing) { RouteEditor(route: $0) }
+    }
+
+    /// The rider and these places, all on the map.
+    private func see(_ stations: [NavEngine.Station]) {
+        guard !stations.isEmpty else { return }
+        let points = (stations.map(\.place.coordinate) + [nav.location?.coordinate].compactMap { $0 }).map(MKMapPoint.init)
+        let all = points.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: $1, size: .init(width: 1, height: 1))) }
+        // a single one next to the rider: not closer than the streets around
+        let least = 1500 * MKMapPointsPerMeterAtLatitude(stations[0].place.coordinate.latitude)
+        control.show(all.insetBy(dx: min(0, (all.width - least) / 2), dy: min(0, (all.height - least) / 2)))
     }
 
     /// The route and what waits on it: not more than can be told apart.
@@ -152,6 +176,14 @@ private struct NavMap: View {
         for s in nav.following?.stops ?? [] {
             c.marks.append(.init(key: "stop \(s.name)", at: s.coordinate, image: MapArt.dot("mappin", size: 30, fill: warn, ink: .black), label: s.name))
         }
+        if showNearby {
+            for s in near ?? [] {
+                let on = s == chosen
+                c.marks.append(.init(key: "near \(s.id)", at: s.place.coordinate,
+                                     image: MapArt.dot(PlaceKinds.symbol(nearKind), size: on ? 46 : 32, fill: on ? UIColor(rgb: 0x80EE2D) : PlaceKinds.colour(nearKind), ink: on ? .black : .white),
+                                     label: s.place.name) { withAnimation(.snappy) { chosen = s } })
+            }
+        }
         if let place = nav.destination {
             c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 34, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
         }
@@ -159,6 +191,14 @@ private struct NavMap: View {
     }
 
     @ViewBuilder private var panel: some View {
+        if showNearby {
+            NearbyPanel(kind: $nearKind, found: near, chosen: $chosen, see: { see([$0]) }, close: { showNearby = false })
+        } else {
+            ownPanel
+        }
+    }
+
+    @ViewBuilder private var ownPanel: some View {
         switch nav.phase {
         case .idle: StartPanel(importing: $importing, roundTrip: $roundTrip, editing: $editing, showMaps: $showMaps, showNearby: $showNearby, showHome: $showHome)
         case .planning: PlanningPanel()
@@ -206,6 +246,8 @@ private struct StartPanel: View {
     @Binding var showHome: Bool
     @State private var query = ""
     @State private var open = false
+    /// Only the search: more of the map is seen. It stays so until the panel is pulled up again.
+    @AppStorage("startPanelSmall") private var small = false
     /// What was last searched for, not only typed.
     @State private var asked = ""
     @State private var choosing = false
@@ -219,15 +261,13 @@ private struct StartPanel: View {
     private var hasList: Bool { searching || !nav.routes.isEmpty || !nav.recents.isEmpty }
 
     var body: some View {
-        VStack(spacing: 12) {
-            if hasList {
-                Button { withAnimation(.snappy) { open.toggle() } } label: {
-                    Capsule().fill(Theme.inkSecondary.opacity(0.5)).frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 24).contentShape(Rectangle())
-                }
-                .accessibilityLabel(Text("Saved routes and recent places"))
-                .padding(.bottom, -12)
+        VStack(spacing: 10) {
+            Button { withAnimation(.snappy) { if small { small = false } else if hasList { open.toggle() } else { small = true } } } label: {
+                Capsule().fill(Theme.inkSecondary.opacity(0.5)).frame(width: 40, height: 5)
+                    .frame(maxWidth: .infinity, minHeight: 20).contentShape(Rectangle())
             }
+            .accessibilityLabel(hasList ? Text("Saved routes and recent places") : Text("Larger or smaller"))
+            .padding(.top, -8).padding(.bottom, -8)
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkSecondary)
                 TextField("Where to?", text: $query)
@@ -249,14 +289,13 @@ private struct StartPanel: View {
                         .accessibilityLabel(Text("Clear"))
                 }
             }
-            .font(.title3)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 46)
             .background(Theme.ink.opacity(0.08), in: Capsule())
             ErrorLine()
             if nav.searching && nav.results.isEmpty { ProgressView() }
             if !query.isEmpty && nothing { Text("Nothing found").font(.footnote).foregroundStyle(Theme.inkSecondary) }
-            if !searching && !typing {
+            if !searching && !typing && !small {
                 if !maps.outdated.isEmpty && maps.job == nil {
                     Button { showMaps = true } label: {
                         Label("Load your maps again: KawaNav then draws them itself and finds places without a network.", systemImage: "arrow.clockwise.circle.fill")
@@ -264,18 +303,19 @@ private struct StartPanel: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                HStack(spacing: 10) {
-                    tile("Ride home", "house.fill") { if nav.home == nil { showHome = true } else { nav.rideHome() } }
-                    tile("Nearby", "fuelpump.fill") { showNearby = true }
+                // one row, to push sideways: the map keeps the room
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        chip("Round trip", "arrow.triangle.capsulepath") { roundTrip = true }
+                        chip("Nearby", "fuelpump.fill") { showNearby = true }
+                        chip("Ride home", "house.fill") { if nav.home == nil { showHome = true } else { nav.rideHome() } }
+                        chip("Just ride", "speedometer") { if maps.graph == nil { showMaps = true } else { nav.rideFree() } }
+                        chip("Import", "square.and.arrow.down") { choosing = true }
+                        chip("Offline maps", maps.graph == nil ? "arrow.down.circle" : "checkmark.circle") { showMaps = true }
+                    }
+                    .padding(.horizontal, 12)
                 }
-                HStack(spacing: 10) {
-                    tile("Round trip", "arrow.triangle.capsulepath") { roundTrip = true }
-                    tile("Just ride", "speedometer") { if maps.graph == nil { showMaps = true } else { nav.rideFree() } }
-                }
-                HStack(spacing: 10) {
-                    tile("Import", "square.and.arrow.down") { choosing = true }
-                    tile("Offline maps", maps.graph == nil ? "arrow.down.circle" : "checkmark.circle") { showMaps = true }
-                }
+                .padding(.horizontal, -12)
             }
             if hasList && (open || searching) {
                 ScrollView { list }
@@ -283,17 +323,27 @@ private struct StartPanel: View {
                     .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .padding(14)
+        .padding(12)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .modifier(Floating())
+        // up: the search, the buttons, the lists; down the same way
         .gesture(DragGesture(minimumDistance: 15).onEnded { g in
-            if abs(g.translation.height) > 25 { withAnimation(.snappy) { open = g.translation.height < 0 } }
+            guard abs(g.translation.height) > 25, abs(g.translation.height) > abs(g.translation.width) else { return }
+            withAnimation(.snappy) {
+                if g.translation.height < 0 {
+                    if small { small = false } else { open = true }
+                } else {
+                    if open { open = false } else { small = true }
+                    typing = false
+                }
+            }
         })
         .onAppear {
             guard BikeSession.demo, let text = UserDefaults.standard.string(forKey: "demoSearch") else { return }
             query = text
             nav.search(text, asked: false)
         }
-        .onChange(of: typing) { _, on in if on { open = true } }
+        .onChange(of: typing) { _, on in if on { open = true } else if query.isEmpty { open = false } }
         // the maps on the phone answer while it is typed
         .onChange(of: query) { _, text in if text != asked && GoogleRoute.link(in: text) == nil { nav.search(text, asked: false) } }
         .onReceive(nav.$sharedLink.compactMap { $0 }.receive(on: DispatchQueue.main)) { link in
@@ -323,11 +373,10 @@ private struct StartPanel: View {
         if !mayOpen, let short = GoogleRoute.link(in: text), GoogleRoute.isShort(short) { link = short } else { nav.openGoogle(text) }
     }
 
-    private func tile(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .lineLimit(1).padding(.horizontal, 14).frame(minHeight: 44)
                 .background(Theme.accent.opacity(0.22), in: Capsule())
         }
     }
@@ -679,19 +728,31 @@ private struct LimitSign: View {
     var body: some View { Image(uiImage: MapArt.limit(kmh, size: size)).accessibilityLabel(Text("Speed limit \(kmh)")) }
 }
 
-/// What is around: petrol, food, a workshop… A tap leads there, and back to the route after it.
-private struct NearbySheet: View {
-    /// Not observed: the list must not be drawn anew each second.
-    let nav: NavEngine
-    @Environment(\.dismiss) private var dismiss
-    @State private var kind = MapPlace.Kind.fuel
-    @State private var stations: [NavEngine.Station]?
+/// What is around: petrol, food, a workshop… The map shows them all; the button leads there, and back to the
+/// route after it.
+private struct NearbyPanel: View {
+    @EnvironmentObject private var nav: NavEngine
+    @Binding var kind: MapPlace.Kind
+    let found: [NavEngine.Station]?
+    @Binding var chosen: NavEngine.Station?
+    let see: (NavEngine.Station) -> Void
+    let close: () -> Void
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
+                        if nav.home != nil && nav.phase != .idle {
+                            Button {
+                                nav.rideHome()
+                                close()
+                            } label: {
+                                Image(systemName: "house.fill").font(.headline).foregroundStyle(Theme.ink)
+                                    .frame(width: 52, height: 44).background(Theme.accent.opacity(0.22), in: Capsule())
+                            }
+                            .accessibilityLabel(Text("Ride home"))
+                        }
                         ForEach(PlaceKinds.around, id: \.self) { k in
                             Button { kind = k } label: {
                                 Label { Text(verbatim: PlaceKinds.name(k)) } icon: { Image(systemName: PlaceKinds.symbol(k)) }
@@ -701,55 +762,65 @@ private struct NearbySheet: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 8)
                 }
-                Group {
-                    if let stations, !stations.isEmpty {
-                        List(stations) { s in
-                            Button {
-                                nav.detour(to: s.place)
-                                dismiss()
-                            } label: {
-                                HStack {
-                                    Image(systemName: PlaceKinds.symbol(kind)).foregroundStyle(Theme.accentText).frame(width: 28)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(s.place.name).font(.title3).foregroundStyle(Theme.ink).lineLimit(1)
-                                        if !s.place.detail.isEmpty { Text(s.place.detail).font(.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(1) }
-                                    }
-                                    Spacer()
-                                    Text(Format.distance(s.metres)).font(Theme.numbers(22)).foregroundStyle(Theme.accentText)
-                                }
-                                .frame(minHeight: 56)
-                            }
-                        }
-                    } else if stations != nil {
-                        ContentUnavailableView("None found", systemImage: PlaceKinds.symbol(kind))
-                    } else {
-                        ProgressView()
-                    }
+                .clipShape(Capsule())
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.headline).foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: 44).background(Theme.ink.opacity(0.1), in: Circle())
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel(Text("Cancel"))
             }
-            .navigationTitle("Nearby")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                if nav.home != nil {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            nav.rideHome()
-                            dismiss()
-                        } label: { Label("Ride home", systemImage: "house.fill") }
+            if let found, !found.isEmpty {
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        VStack(spacing: 0) { ForEach(found) { row($0).id($0.id) } }
                     }
+                    .frame(height: min(3.4, Double(found.count)) * 58)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // one tapped on the map comes into view here
+                    .onChange(of: chosen) { _, s in if let s { withAnimation(.snappy) { scroll.scrollTo(s.id, anchor: .top) } } }
                 }
+            } else if found != nil {
+                Text("None found").foregroundStyle(Theme.inkSecondary).frame(minHeight: 58)
+            } else {
+                ProgressView().frame(minHeight: 58)
             }
         }
-        .presentationDetents([.medium, .large])
-        .task(id: kind) {
-            stations = nil
-            let found = await nav.around(kind)
-            if !Task.isCancelled { stations = found }
+        .padding(12)
+        .modifier(Floating())
+    }
+
+    private func row(_ s: NavEngine.Station) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                chosen = s
+                see(s)
+            } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.place.name).font(.headline).foregroundStyle(Theme.ink).lineLimit(1)
+                        if !s.place.detail.isEmpty { Text(s.place.detail).font(.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                    Text(Format.distance(s.metres)).font(Theme.numbers(20)).foregroundStyle(Theme.accentText)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows it on the map"))
+            Button {
+                nav.detour(to: s.place)
+                close()
+            } label: {
+                Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").font(.title3).foregroundStyle(Theme.onAccent)
+                    .frame(width: 56, height: 46).background(Theme.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Route there"))
         }
+        .padding(.leading, 12).padding(.trailing, 6)
+        .frame(height: 58)
+        .background(s == chosen ? Theme.accent.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 

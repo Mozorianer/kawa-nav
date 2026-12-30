@@ -42,7 +42,7 @@ final class MapNames {
 
     void draw(Canvas canvas, MapPlace p, float x, float y) {
         boolean number = p.kind == MapPlace.ROAD_NUMBER, town = MapPlace.settlement(p.kind);
-        float size = number ? 11 : p.kind == MapPlace.CITY ? 18 : p.kind == MapPlace.TOWN ? 15 : p.kind == MapPlace.VILLAGE ? 13 : 12;
+        float size = MapPlace.textSize(p.kind);
         // a petrol station's sign says enough
         String name = p.kind == MapPlace.FUEL ? "" : p.name.length() > 26 ? p.name.substring(0, 25) + "…" : p.name;
         Typeface face = town || number ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;

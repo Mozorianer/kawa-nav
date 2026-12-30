@@ -1491,6 +1491,16 @@
         }
       }
     },
+    "Larger or smaller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größer oder kleiner"
+          }
+        }
+      }
+    },
     "Later": {
       "localizations": {
         "de": {
@@ -3047,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protokoll anzeigen"
+          }
+        }
+      }
+    },
+    "Shows it on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt es auf der Karte"
           }
         }
       }

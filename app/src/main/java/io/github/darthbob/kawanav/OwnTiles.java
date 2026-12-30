@@ -9,6 +9,8 @@ import android.graphics.Path;
 import android.util.LruCache;
 
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -142,34 +144,37 @@ final class OwnTiles implements TileSource {
     // ------------------------------------------------------------------ names
 
     private volatile List<MapPlace> names = Collections.emptyList();
-    /** What {@link #names} was looked up for: the area {x0, y0, x1, y1} with a margin, and the zoom. */
-    private volatile double[] named;
-    private volatile double namedZoom;
+    /** The squares {@link #names} are of. */
+    private volatile List<MapSearch.Block> named = List.of();
     private volatile boolean naming;
+    /** Squares seen lately; only used by the one that is {@link #naming}. */
+    private final LruCache<MapSearch.Block, List<MapPlace>> known = new LruCache<>(200);
 
     /**
      * The names of an area (Web Mercator), the most important first. Those of the last look until new ones
      * are found, which is announced like a tile.
      */
-    List<MapPlace> names(double x0, double y0, double x1, double y1, double zoom) {
+    List<MapPlace> names(double x0, double y0, double x1, double y1, double zoom, boolean turned) {
         MapPainter p = painter;
-        double[] n = named;
-        boolean fits = n != null && x0 >= n[0] && y0 >= n[1] && x1 <= n[2] && y1 <= n[3] && Math.abs(zoom - namedZoom) < 0.35;
-        if (!fits && !naming && p != null && !closed) {
+        if (p == null || closed) return names;
+        List<MapSearch.Block> of = MapSearch.blocks(new MapSheet.Bounds(lat(y1), x0 * 360 - 180, lat(y0), x1 * 360 - 180), zoom, turned);
+        if (!naming && !of.equals(named)) {
             naming = true;
-            double mx = (x1 - x0) * 0.3, my = (y1 - y0) * 0.3;
-            double[] area = {x0 - mx, y0 - my, x1 + mx, y1 + my};
             pool.execute(() -> {
-                List<MapPlace> l = names;
+                List<MapPlace> l = new ArrayList<>();
                 try {
-                    l = MapSearch.labels(new MapSheet.Bounds(lat(area[3]), area[0] * 360 - 180, lat(area[1]),
-                            area[2] * 360 - 180), zoom, p.sheets, 160);
+                    for (MapSearch.Block k : of) {
+                        List<MapPlace> found = known.get(k);
+                        if (found == null) known.put(k, found = MapSearch.labels(k, p.sheets));
+                        l.addAll(found);
+                    }
                 } catch (RuntimeException e) {
                     Logger.log("Own map: names: " + e);
                 }
+                // those of the more important kinds first, whichever square they are of
+                l.sort(Comparator.comparingInt(q -> q.kind));
                 names = l;
-                named = area;
-                namedZoom = zoom;
+                named = of;
                 naming = false;
                 if (!closed) listener.tileReady();
             });

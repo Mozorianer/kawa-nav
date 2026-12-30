@@ -79,7 +79,7 @@ public final class RouteMapView extends View {
     private List<double[]> borderRings = new ArrayList<>(), borderBoxes = new ArrayList<>();
     private final Path path = new Path();
     private final Path arrow = new Path();
-    private final Rect src = new Rect(), dst = new Rect();
+    private final Rect src = new Rect(), dst = new Rect(), quarter = new Rect();
     private final ScaleGestureDetector scaler;
     private final GestureDetector gestures;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -818,11 +818,13 @@ public final class RouteMapView extends View {
     /** The names of KawaNav's own map, upright however the map is turned. */
     private void drawNames(Canvas canvas) {
         double r = reach() / ppw;
-        List<MapPlace> l = own.names(cx - r, cy - r, cx + r, cy + r, Math.log(ppw / tilePx) / Math.log(2));
+        List<MapPlace> l = own.names(cx - r, cy - r, cx + r, cy + r, Math.log(ppw / tilePx) / Math.log(2),
+                Math.abs(Math.IEEEremainder(bearing, 360)) > 20);
         names.begin();
+        float edge = 70 * density; // a name comes in from the side, not all at once
         for (MapPlace p : l) {
             float[] at = screen(MapTiles.x(p.lon), MapTiles.y(p.lat));
-            if (at[0] < 0 || at[1] < 0 || at[0] > getWidth() || at[1] > getHeight()) continue;
+            if (at[0] < -edge || at[1] < -edge || at[0] > getWidth() + edge || at[1] > getHeight() + edge) continue;
             names.draw(canvas, p, at[0], at[1]);
         }
     }
@@ -860,6 +862,15 @@ public final class RouteMapView extends View {
                     canvas.drawBitmap(p, src, dst, tilePaint);
                     stood = true;
                     break;
+                }
+                // zoomed out: the finer tiles seen until now
+                for (int k = 0; !stood && k < 4; k++) {
+                    int right = k & 1, below = k >> 1;
+                    Bitmap p = tiles.peek(z + 1, 2 * x + right, 2 * y + below);
+                    if (p == null) continue;
+                    int mx = (dst.left + dst.right) / 2, my = (dst.top + dst.bottom) / 2;
+                    quarter.set(right == 0 ? dst.left : mx, below == 0 ? dst.top : my, right == 0 ? mx : dst.right, below == 0 ? my : dst.bottom);
+                    canvas.drawBitmap(p, null, quarter, tilePaint);
                 }
                 if (!stood) missing = true;
             }
