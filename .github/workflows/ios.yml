@@ -15,8 +15,7 @@ permissions:
 
 concurrency:
   group: ios-build-${{ github.ref }}
-  # Macs are scarce: a run under way finishes, the newest push waits for it
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   # The Intel Macs are free sooner
@@ -59,7 +58,7 @@ jobs:
   store-screenshots:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15
+      runner: macos-26-intel
       screenshots: true
       store: true
 

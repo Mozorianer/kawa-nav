@@ -67,9 +67,16 @@ if [ "$store" = true ]; then
   exit
 fi
 
+# everything in the dark theme, in the light one what matters most: the slow Macs take a minute a picture
 for theme in dark light; do
   xcrun simctl ui "$sim" appearance $theme
   shot home-$theme 20 de -tab 0
+  shot trip-$theme 60 de -tab 2 -demoNav trip
+  shot limit-$theme 60 de -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
+  shot search-$theme 20 de -tab 2 -demoSearch Kochel
+  shot nearby-$theme 20 de -tab 2 -nearby YES
+  shot roundtrip-$theme 20 de -tab 2 -roundTrip YES
+  if [ $theme = light ]; then break; fi
   shot bike-$theme 20 de -tab 1
   shot navigation-$theme 20 de -tab 2
   shot settings-$theme 20 de -tab 3
@@ -78,11 +85,6 @@ for theme in dark light; do
   shot track-$theme 20 de -tab 1 -track YES
   shot gpx-$theme 60 de -tab 2 -demoNav gpx
   shot follow-$theme 60 de -tab 2 -demoNav ride
-  shot trip-$theme 60 de -tab 2 -demoNav trip
-  shot limit-$theme 60 de -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
-  shot search-$theme 20 de -tab 2 -demoSearch Kochel
-  shot nearby-$theme 20 de -tab 2 -nearby YES
-  shot roundtrip-$theme 20 de -tab 2 -roundTrip YES
   shot edit-$theme 20 de -tab 2 -editRoute YES
   shot maps-$theme 45 de -tab 2 -demoMaps list
   shot country-$theme 45 de -tab 2 -demoMaps germany

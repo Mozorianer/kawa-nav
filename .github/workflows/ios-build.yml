@@ -109,13 +109,14 @@ jobs:
       # the app with its sample values (-demo YES) on a simulator
       - name: Screenshots
         if: ${{ inputs.screenshots }}
-        timeout-minutes: 40
+        timeout-minutes: 55
         env:
           STORE: ${{ inputs.store }}
         run: bash ios/scripts/screenshots.sh "$STORE"
 
+      # also those of a run that ran out of time
       - name: Upload screenshots
-        if: ${{ inputs.screenshots }}
+        if: ${{ inputs.screenshots && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.store && 'ios-store-screenshots' || 'ios-screenshots' }}
@@ -126,7 +127,7 @@ jobs:
       # the pictures also go to a branch of their own (one commit, replaced each time): to look at
       # them without downloading the artifact. The App Store's are in its folder store/
       - name: Publish screenshots to the branch screenshots-ios
-        if: ${{ inputs.screenshots && github.event_name != 'pull_request' }}
+        if: ${{ inputs.screenshots && !cancelled() && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           STORE: ${{ inputs.store }}
