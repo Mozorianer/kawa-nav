@@ -86,9 +86,9 @@ public final class TurnIcon extends View {
         }
     }
 
-    /** Odd ids go left, even ones right (1 left, 2 right, ... 17 merge right). */
-    private static int side(int t) {
-        return t % 2 == 1 ? -1 : 1;
+    /** Odd ids go left up to the fork (1 left, 2 right, ... 10 right); after 11, its middle, even ones do (12 ramp left). */
+    static int side(int t) {
+        return (t % 2 == 1) == (t < 11) ? -1 : 1;
     }
 
     /**
