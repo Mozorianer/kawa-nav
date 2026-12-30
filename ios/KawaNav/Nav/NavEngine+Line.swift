@@ -264,7 +264,7 @@ extension NavEngine {
         for _ in 0..<20 where toLimit && report == nil { try? await Task.sleep(for: .seconds(0.5)) }
         guard let guide else { return }
         let turns = guide.maneuvers, limits = report?.limits ?? []
-        let lower = limits.indices.dropFirst().first { i in limits[i].from > 900 && (1..<limits[i - 1].kmh).contains(limits[i].kmh) && limits[i - 1].kmh >= 70 }
+        let lower = limits.indices.dropFirst().first { i in limits[i].from > 900 && limits[i - 1].kmh >= 70 && limits[i].kmh > 0 && limits[i].kmh < limits[i - 1].kmh }
         guard let target = toLimit ? lower.map({ limits[$0].from }) : turns.first(where: { $0.at > 900 && (1...4).contains($0.turn) })?.at ?? turns.last?.at else { return }
         let speed = toLimit ? 22.0 : 14.0
         manager.delegate = nil // the simulator stands still

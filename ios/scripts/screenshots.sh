@@ -32,6 +32,20 @@ else
 fi
 rm -f "$region.osm.pbf"
 
+# an app that crashed shows the home screen: say so, and where
+crashes() {
+  local report
+  sleep 5
+  for report in $(ls -t ~/Library/Logs/DiagnosticReports/KawaNav*.ips 2>/dev/null); do
+    echo "::error::the app crashed: $(basename "$report")"
+    tail -n +2 "$report" | python3 -c 'import json, sys
+r = json.load(sys.stdin)
+print(r.get("exception"), r.get("asi"))
+t = r["threads"][r.get("faultingThread", 0)]
+for f in t["frames"][:25]: print("  ", f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))' || true
+  done
+}
+
 # shot <file> <seconds to wait> <language> <arguments of the app>
 shot() {
   local file=$1 wait=$2 language=$3
@@ -51,7 +65,7 @@ if [ "$store" = true ]; then
   rm -f screenshots/store/warmup.png
   for l in de en; do
     price=$([ $l = de ] && echo '9,99 €' || echo '€9.99')
-    shot store/$l/trip 45 $l -tab 2 -demoNav trip
+    shot store/$l/trip 90 $l -tab 2 -demoNav trip
     shot store/$l/go 60 $l -tab 2 -demoNav go -demoTo 'Sylvensteinsee,47.5807,11.5461'
     shot store/$l/limit 45 $l -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
     shot store/$l/search 15 $l -tab 2 -demoSearch 'Kochel'
@@ -64,6 +78,7 @@ if [ "$store" = true ]; then
     shot store/$l/carplay 12 $l -tab 3 -carPlayOnSale YES -carPlayOwned NO -demoPrice "$price"
     shot store/$l/support 12 $l -tab 3 -settingsEnd YES -demoSupportPrice "$([ $l = de ] && echo '1,99 €' || echo '€1.99')"
   done
+  crashes
   exit
 fi
 
@@ -71,7 +86,7 @@ fi
 for theme in dark light; do
   xcrun simctl ui "$sim" appearance $theme
   shot home-$theme 20 de -tab 0
-  shot trip-$theme 60 de -tab 2 -demoNav trip
+  shot trip-$theme 90 de -tab 2 -demoNav trip
   shot limit-$theme 60 de -tab 2 -demoNav limit -demoTo 'Sylvensteinsee,47.5807,11.5461'
   shot search-$theme 20 de -tab 2 -demoSearch Kochel
   shot nearby-$theme 20 de -tab 2 -nearby YES
@@ -92,3 +107,4 @@ for theme in dark light; do
   shot there-$theme 20 de -tab 2 -roundTrip YES -demoTrip there -tripKind there
   shot throughstops-$theme 60 de -tab 2 -demoNav stops
 done
+crashes
