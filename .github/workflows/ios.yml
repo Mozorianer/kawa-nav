@@ -22,7 +22,7 @@ jobs:
   build:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-15-intel
+      runner: macos-26-intel
 
   # GitHub gives up after a quarter of an hour without a free Mac of the kind asked for: another kind then
   other-mac:
@@ -47,12 +47,12 @@ jobs:
     with:
       runner: macos-15-intel
 
-  # On Apple silicon: the simulator on the Intel Macs draws Apple's map in red. Apart from the build, so that
-  # the app does not wait for it
+  # Apart from the build, so that the app does not wait for it. An Intel Mac, free at once: its simulator draws
+  # Apple's map in red, but KawaNav's own map as it is
   screenshots:
     uses: ./.github/workflows/ios-build.yml
     with:
-      runner: macos-latest
+      runner: macos-26-intel
       screenshots: true
 
   store-screenshots:
