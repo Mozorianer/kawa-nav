@@ -91,6 +91,9 @@ final class BikeLink: NSObject {
 
     var isReady: Bool { state == .ready }
 
+    /// iOS lets the bike read calls and messages itself ("Share System Notifications" in its Bluetooth settings).
+    var sharesNotifications: Bool { peripheral?.ancsAuthorized ?? false }
+
     // MARK: pairing
 
     /// Looks for Kawasaki dashes nearby; the ignition has to be on. Results come through the delegate.
@@ -308,6 +311,11 @@ extension BikeLink: CBCentralManagerDelegate {
         retry()
     }
 
+    func centralManager(_ central: CBCentralManager, didUpdateANCSAuthorizationFor peripheral: CBPeripheral) {
+        guard peripheral == self.peripheral else { return }
+        log("iOS shares notifications with the bike: \(sharesNotifications ? "yes" : "no")")
+    }
+
     /// Waits for the bike again: the connect stays pending until it is back in range.
     private func retry() {
         reset()
@@ -362,7 +370,7 @@ extension BikeLink: CBPeripheralDelegate {
     }
 
     private func becomeReady() {
-        log("Ready")
+        log("Ready, iOS shares notifications with the bike: \(sharesNotifications ? "yes" : "no")")
         set(.ready)
     }
 
