@@ -668,7 +668,7 @@ connecting. 35 bytes, zero-filled, UTF-8 in 8-byte parts:
 
 **Other ways for a text** (the iPhone app's Settings → Dash test sends them): the phone name frame while
 connected, and an eight-byte block `02 72` or `05 72` in the last ten bytes of the turn frame, which Rideology
-leaves `FF`. A Z900 2026 accepts all three and shows no text ([Dash test](#dash-test-2026-12-31)).
+leaves `FF`. A Z900 2026 accepts all three, but shows only the phone name, and that in its list of devices only ([Dash test](#dash-test-2026-12-31)).
 
 ## 0x03 – model info / VIN
 
@@ -981,11 +981,16 @@ dash and filmed part of it. (observed, one session)
 - **An ACK of 0 does not mean the dash shows something**: the meter answered 0 to every frame below.
 - **Turn ids 42 to 255**: all show the same map pin with a star, with the distance under it. That includes Departure (42),
   Destination (43) and the waypoints (44-55), for which an earlier test had seen nothing.
-- **Voice (1-3) and riding log (1, 2) in 0x13** show their icons. Phone battery was sent as 3, 9 and the phone's own
-  level; the rider reported no other icon.
+- **Voice (1-3), riding log (1, 2) and the phone battery in 0x13** show: the battery icon followed the levels sent (3, 9 and
+  the phone's own).
 - **0x12**: no icon for any of the categories 0-11, call (1) and mail (6) included. Most were on for one to three seconds, the
-  call for 5.5 s. The frames are Rideology's, byte for byte.
-- **Texts**: neither the turn frame's `02 72` and `05 72` blocks nor the phone name showed.
+  call for 5.5 s, looked for in both views of the dash. The frames are Rideology's, byte for byte.
+  A guess, not tested: the categories are those of Apple's ANCS, so with an iPhone the dash may read calls and mail from iOS
+  itself, once "Share System Notifications" is on for the bike in iOS's Bluetooth settings, and pay no heed to 0x12.
+- **Texts**: the turn frame's `02 72` and `05 72` blocks showed nothing. The **phone name (0x0B) does show, in the dash's
+  list of devices only**, also when it is sent again while connected. The test's `♪ Song` read there as something with
+  "™ Song": its UTF-8 bytes `E2 99 AA` are `â™ª` in Windows-1252. So the dash most likely draws one character for each byte in
+  that character set and does not read UTF-8; a letter like `Ä` has not been tried.
 - **Buttons**: the rider pressed all of them one after the other. In 0x45/0x4A/0x4B only one rarely changing byte moved: 0x4A
   byte 87 went `00` → `01` for 1.2 s and back. That is the **cruise mode** bit, so most likely the cruise control button. No
   other button left a trace. Which button it was the rider has yet to confirm.
