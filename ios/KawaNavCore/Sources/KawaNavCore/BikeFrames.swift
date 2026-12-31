@@ -374,6 +374,10 @@ public enum BikeFrames {
         public let accelG: Double?
         /// Degrees, + right / − left.
         public let leanDeg: Double?
+        /// The cruise control is switched on; nil when the bike does not say.
+        public let cruiseReady: Bool?
+        /// It holds the speed.
+        public let cruiseWorking: Bool?
 
         init(_ v: [UInt8], _ c: InfoConfig?) {
             let u8 = { (i: Int) in FrameReader.u8(v, i) }
@@ -413,6 +417,9 @@ public enum BikeFrames {
             } else {
                 leanDeg = nil
             }
+            let cruise = v.count > 87 && v[85] != 0xFF && v[86] != 0xFF ? u8(87) : 0xFF
+            cruiseReady = cruise == 0xFF ? nil : cruise & 1 != 0
+            cruiseWorking = cruise == 0xFF ? nil : cruise & 2 != 0
         }
     }
 

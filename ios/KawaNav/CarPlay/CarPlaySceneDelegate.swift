@@ -467,10 +467,12 @@ extension CarSize {
     var arrow: CGFloat { self == .small ? 32 : self == .medium ? 44 : 120 }
 }
 
-/// The map behind the CarPlay templates: the rider's dot, turned to the way ridden, with its speed and the
-/// limit there, and the route.
+/// The map behind the CarPlay templates: the rider's dot, turned to the way ridden, and the route; the speed and its
+/// limit stand at the edge of the screen.
 final class CarMapViewController: UIViewController {
     private let mapView = RideMapView()
+    private let badge = CarSpeedView()
+    private var badgePlaced = false
     private let nav: NavEngine
     private var subscriptions = Set<AnyCancellable>()
     /// Not moved by hand: the map goes with the rider.
@@ -489,15 +491,24 @@ final class CarMapViewController: UIViewController {
         super.viewDidLoad()
         mapView.frame = view.bounds
         mapView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        mapView.showsSpeed = true
         mapView.follow(nav)
         view.addSubview(mapView)
+        badge.isHidden = true
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(badge)
         let maps = nav.maps
         maps.$graph.map { _ in () }.merge(with: maps.$look.map { _ in () }, nav.$consent.map { _ in () }).receive(on: DispatchQueue.main).sink { [weak self] in
             guard let self else { return }
             self.mapView.use(maps.painter, maps.sheets, look: maps.look, consent: self.nav.consent)
         }.store(in: &subscriptions)
-        nav.$limitAhead.map { $0?.kmh }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.draw() }.store(in: &subscriptions)
+        Publishers.CombineLatest4(nav.$phase, nav.$speedKmh, nav.$limit, nav.$limitAhead).receive(on: DispatchQueue.main).sink { [weak self] phase, kmh, limit, next in
+            guard let self else { return }
+            let hidden = (phase != .navigating && phase != .free) || kmh == nil
+            self.badge.show(kmh: kmh ?? 0, limit: limit, next: next)
+            guard hidden != self.badge.isHidden else { return }
+            self.badge.isHidden = hidden
+            self.fit()
+        }.store(in: &subscriptions)
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).map { _ in CarSize.chosen }.removeDuplicates()
             .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.fit() }.store(in: &subscriptions)
         mapView.showRider(animated: false)
@@ -505,6 +516,7 @@ final class CarMapViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        placeBadge()
         fit()
     }
 
@@ -519,12 +531,30 @@ final class CarMapViewController: UIViewController {
     private func fit() {
         let free = view.bounds.inset(by: view.safeAreaInsets)
         guard free.width > 0, free.height > 0 else { return }
-        mapView.keepClear(view.safeAreaInsets)
         let new = CarSize.chosen.scale(width: free.width, height: view.bounds.height)
-        guard abs(new - scale) > 0.01 else { return }
-        scale = new
-        mapView.riderScale = new
-        draw()
+        if abs(new - scale) > 0.01 {
+            scale = new
+            mapView.riderScale = new
+            badge.scale = new
+            draw()
+        }
+        // the rider keeps to the middle of what the speed leaves free
+        var covered = view.safeAreaInsets
+        if !badge.isHidden { covered.right += CarSize.badgeWidth * scale + CarMapViewController.edge }
+        mapView.keepClear(covered)
+    }
+
+    private static let edge: CGFloat = 6
+
+    /// In the lower corner away from CarPlay's panels; it steps aside while the map's buttons are there.
+    private func placeBadge() {
+        guard !badgePlaced, let window = view.window as? CPWindow else { return }
+        badgePlaced = true
+        let free = window.mapButtonSafeAreaLayoutGuide, safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            badge.trailingAnchor.constraint(equalTo: free.trailingAnchor, constant: -CarMapViewController.edge),
+            badge.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -CarMapViewController.edge),
+        ])
     }
 
     /// The next fix while riding.
@@ -565,16 +595,12 @@ final class CarMapViewController: UIViewController {
         if let route { if overview { mapView.show(route.boundingMapRect, animated: true) } } else { followRider() }
     }
 
-    /// The route, its end, and the sign where the next limit begins.
+    /// The route and its end.
     private func draw() {
         var c = MapContents()
         if let route { c.lines.append(.init(key: "route \(ObjectIdentifier(route).hashValue) \(scale)", polyline: route, width: 8 * scale)) }
         if let place = nav.destination, route != nil {
             c.marks.append(.init(key: "goal", at: place.coordinate, image: MapArt.dot("flag.checkered", size: 32 * scale, fill: UIColor(rgb: 0x111111), ink: UIColor(rgb: 0x80EE2D)), label: place.name))
-        }
-        if let next = nav.limitAhead, let along = nav.roadAlong, let report = nav.report {
-            let at = report.point(at: along + next.distance)
-            c.marks.append(.init(key: "limit", at: .init(latitude: at.latitude, longitude: at.longitude), image: MapArt.limit(next.kmh, size: 36 * scale)))
         }
         mapView.show(c)
     }

@@ -261,16 +261,7 @@
         }
       }
     },
-    "56 to 255 are not known: one of them may be a symbol nobody has seen yet. Going through them shows each for three seconds, with its number as the distance, so a video of the dash is all you need.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "56 bis 255 sind unbekannt: Darunter kann ein Symbol sein, das noch niemand gesehen hat. Beim Durchgehen erscheint jedes drei Sekunden lang, mit seiner Nummer als Entfernung. Ein Video vom Display reicht also."
-          }
-        }
-      }
-    },
+
     "A bend you come at too fast is always announced, unless bends are off. Hazards are gravel, level crossings, bumps, cattle grids, fords, wild animals and falling rocks, as far as OpenStreetMap knows them; they need an offline map. Speed cameras are not shown: German law forbids it while riding.": {
       "localizations": {
         "de": {
@@ -307,6 +298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Halt beendet die Fahrt"
+          }
+        }
+      }
+    },
+    "A Z900 2026 accepts these but shows no text. The turn frame has room for eight characters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Z900 2026 nimmt sie an, zeigt aber keinen Text. In die Abbiegedaten passen acht Zeichen."
           }
         }
       }
@@ -917,6 +918,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopierter Google-Maps-Link"
+          }
+        }
+      }
+    },
+    "Cruise control": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempomat"
           }
         }
       }
@@ -1591,16 +1602,7 @@
         }
       }
     },
-    "Kawasaki's own app sends no text but the phone's name, so the dash may ignore these. The turn frame has room for eight characters.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kawasakis eigene App sendet außer dem Handynamen keinen Text. Das Display ignoriert die anderen Wege also vielleicht. In die Abbiegedaten passen acht Zeichen."
-          }
-        }
-      }
-    },
+
     "Keep left": {
       "localizations": {
         "de": {
@@ -2547,6 +2549,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "An"
+          }
+        }
+      }
+    },
+    "On a Z900 2026, every symbol from 42 on is a pin with a star. Going through them shows each for three seconds, with its number as the distance, so a video of the dash is all you need.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf einer Z900 2026 ist ab 42 jedes Symbol eine Stecknadel mit Stern. Beim Durchgehen erscheint jedes drei Sekunden lang, mit seiner Nummer als Entfernung. Ein Video vom Display reicht also."
           }
         }
       }
@@ -4131,6 +4143,16 @@
         }
       }
     },
+    "Probably only the button of the cruise control reaches the app: its state is above and changes with it. For the others: log everything, press one button, note which one, wait a few seconds, then the next. The chassis number is never logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisher kommt wohl nur die Tempomat-Taste in der App an: Oben siehst du, ob er an ist. Für die anderen: alles protokollieren, eine Taste drücken, notieren welche, ein paar Sekunden warten, dann die nächste. Die Fahrgestellnummer wird nie protokolliert."
+          }
+        }
+      }
+    },
     "The purchase waits for approval.": {
       "localizations": {
         "de": {
@@ -4291,16 +4313,7 @@
         }
       }
     },
-    "To find out whether a button on the handlebar reaches the app: switch this on, press one button, write down which one, wait a few seconds, then the next. The chassis number is never logged.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So findest du heraus, ob eine Lenkertaste in der App ankommt: einschalten, eine Taste drücken, notieren welche, ein paar Sekunden warten, dann die nächste. Die Fahrgestellnummer wird nie protokolliert."
-          }
-        }
-      }
-    },
+
     "Toilets": {
       "localizations": {
         "de": {

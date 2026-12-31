@@ -39,11 +39,9 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     /// The rider moved the map.
     var movedByHand: (() -> Void)?
     var moved: ((CLLocationCoordinate2D) -> Void)?
-    /// The speed and its limit beside the rider: CarPlay has no other place for them.
-    var showsSpeed = false
-    /// How large the rider and what stands beside it are drawn (`CarSize`).
+    /// How large the rider is drawn (`CarSize`).
     var riderScale: CGFloat = 1 {
-        didSet { if riderScale != oldValue { rider.scale = riderScale; if showsSpeed { rider.tell(speed, dark: dark) } } }
+        didSet { if riderScale != oldValue { rider.scale = riderScale } }
     }
 
     private var painter: MapPainter?
@@ -66,7 +64,6 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     /// The camera comes with each fix of a ride.
     private var leading = false
     private var fixes: AnyCancellable?
-    private var speed: (kmh: Int?, limit: Int?, next: LimitAhead?) = (nil, nil, nil)
 
     private final class Spot: NSObject, MKAnnotation {
         @objc dynamic var coordinate: CLLocationCoordinate2D
@@ -271,7 +268,7 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
 
     // MARK: the rider
 
-    /// Each fix moves the motorcycle, and shows how fast it goes where that is wanted.
+    /// Each fix moves the rider.
     func follow(_ nav: NavEngine) {
         guard fixes == nil else { return }
         if let here = nav.location { place(here, nav.course, riding: false) }
@@ -279,7 +276,6 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
             guard let self, let nav else { return }
             let riding = nav.phase == .navigating || nav.phase == .free
             self.place(fix, nav.course, riding: riding)
-            if self.showsSpeed { self.tell(speed: riding ? nav.speedKmh : nil, limit: riding ? nav.limit : nil, next: riding ? nav.limitAhead : nil) }
         }
     }
 
@@ -309,16 +305,10 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
         }
     }
 
-    func tell(speed kmh: Int?, limit: Int?, next: LimitAhead?) {
-        speed = (kmh, limit, next)
-        if showsSpeed { rider.tell(speed, dark: dark) }
-    }
-
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
         if annotation is Spot {
             rider.annotation = annotation
             rider.turn(by: course - camera.heading)
-            if showsSpeed { rider.tell(speed, dark: dark) }
             return rider
         }
         if let a = annotation as? Mark {
@@ -484,17 +474,16 @@ final class RideMapView: MKMapView, MKMapViewDelegate, UIGestureRecognizerDelega
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
 
-/// The dot with its nose the way it rides, turned on its own; what stands beside it stays upright.
+/// The dot with its nose the way it rides.
 private final class RiderView: MKAnnotationView {
     private let dot = UIImageView(image: UIImage(named: "RiderMarker"))
-    private let speed = UIImageView(), limit = UIImageView(), coming = UIImageView()
 
     init() {
         super.init(annotation: nil, reuseIdentifier: nil)
         bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
         dot.frame = bounds
         dot.contentMode = .scaleAspectFit
-        for v in [dot, speed, limit, coming] { addSubview(v) }
+        addSubview(dot)
         displayPriority = .required
         zPriority = .max
         isEnabled = false
@@ -514,21 +503,6 @@ private final class RiderView: MKAnnotationView {
     }
 
     func turn(by degrees: Double) { dot.transform = CGAffineTransform(rotationAngle: degrees * .pi / 180) }
-
-    func tell(_ s: (kmh: Int?, limit: Int?, next: LimitAhead?), dark: Bool) {
-        let tooFast = s.kmh.flatMap { v in s.limit.map { v > $0 + LimitAhead.tolerance } } ?? false
-        // one on each side: the road runs up and down between them, and both fit on a small screen
-        func place(_ v: UIImageView, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
-            v.frame = CGRect(x: x * scale, y: y * scale, width: width * scale, height: height * scale)
-        }
-        speed.image = s.kmh.map { MapArt.speed($0, tooFast: tooFast, dark: dark, scale: scale) }
-        place(speed, x: -50, y: 1, width: 46, height: 42)
-        limit.image = s.limit.map { MapArt.limit($0, size: 42 * scale) }
-        place(limit, x: 48, y: 1, width: 42, height: 42)
-        coming.image = s.next.map { MapArt.limit($0.kmh, size: 28 * scale) }
-        place(coming, x: 55, y: -30, width: 28, height: 28)
-        coming.alpha = 0.85
-    }
 }
 
 // MARK: - SwiftUI

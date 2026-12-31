@@ -579,7 +579,8 @@ config says the bike has it.
   2 = Removed (ANCS's 1 = Modified is not used). ANCS also has 0 Other, 2 MissedCall, 3 Voicemail,
   4 Social, 5 Schedule, 7 News, 8 HealthAndFitness, 9 BusinessAndFinance, 10 Location and
   11 Entertainment. Rideology never sends those, and 0x1A declares nothing about categories, so
-  **whether a dash shows anything for them is unknown**. A debug test (KawaNav debug build, card
+  **whether another dash shows anything for them is unknown**: a Z900 2026 answers all of 0-11 with 0 and shows none,
+  not even call and mail ([Dash test](#dash-test-2026-12-31)). A debug test (KawaNav debug build, card
   "Bike data" → "Dash notification test"): show category 2 or 4 and look at the dash, then clear it.
 - Input is a `NotificationListenerService` classifying status-bar notifications by package
   (`MyNotificationListenerService`): calls from dialer packages (`com.google.android.dialer`,
@@ -665,9 +666,9 @@ connecting. 35 bytes, zero-filled, UTF-8 in 8-byte parts:
 0B 20 00 FF FF | 05 01 name[0..7] | 05 02 name[8..15] | 05 03 name[16..23]
 ```
 
-**Untried ways for a text** (the iPhone app's Settings → Dash test sends them): the phone name frame while
+**Other ways for a text** (the iPhone app's Settings → Dash test sends them): the phone name frame while
 connected, and an eight-byte block `02 72` or `05 72` in the last ten bytes of the turn frame, which Rideology
-leaves `FF`. That the dash shows any of them is a guess, as is a symbol behind the turn ids 56 to 254.
+leaves `FF`. A Z900 2026 accepts all three and shows no text ([Dash test](#dash-test-2026-12-31)).
 
 ## 0x03 – model info / VIN
 
@@ -736,8 +737,8 @@ when one is added here.
 
 - Semantics of the 0x08 parameters (120 / 1000 / 200 / 100) and whether the meter needs 0x08 before
   streaming 0x45/0x4A. The hypothesis (stream periods) and a test are in the riding-log section.
-- Whether a dash shows the 0x48 profile name, and whether it shows an icon for ANCS categories other
-  than 1 and 6 in 0x12.
+- Whether a dash shows the 0x48 profile name, and why a Z900 2026 shows no icon for 0x12, call and mail
+  included (tried with the ignition on and the engine off only).
 - Whether 0x1E can be written. Rideology only reads it: `1E 2A 01 FF FF` and three blocks
   `05 0C 00`, `05 0D 00`, `05 0E 00` in bytes 5, 15 and 25, the rest `FF` (`ne/c.java:191-208`). In
   0x48 and 0x1B, byte 7 = 1 turns a read into a write, so a 1 in bytes 7/17/27 might write the service
@@ -819,7 +820,7 @@ bike. (verified in the code; nothing here has been tried on a bike)
 | Bike data | 0x03, 0x40, 0x41, 0x45, 0x4A, 0x4B, 0x1A, 0x1B, 0x1D, 0x1E, 0x47, 0x48 | decoded and shown; the scaling comes from the 0x40 nibbles, not yet compared with a dash over a whole ride |
 | Connect sequence | 03, 40, 1A, 1D, 47, 0B, 41, 1B, 48, 1E, 08, 45 | sent after connecting (read-only level in release; the full one, with 0x08 and the phone name, in debug builds) |
 | Ride recording | 0x45, 0x4A, 0x4B + GPS | records locally; the suspension/IMU values (0x4B: travel, accelerations, rotation rates, filtered wheel speeds, TCS/KQS flags) and the rest of 0x4A (torque, brake pressures, ABS target, damping, cruise) are recorded per second since 0.8; nothing on the meter drives it (no start/stop frame); like Rideology, KawaNav asks for 0x45 at connect and when a recording starts without one |
-| Dash icons | 0x13 (battery, headset, riding log), 0x12 (call, mail) | sent; the riding-log icon follows the recorder. Not yet seen on a dash |
+| Dash icons | 0x13 (battery, headset, riding log), 0x12 (call, mail) | sent; the riding-log icon follows the recorder and shows on a Z900 2026, call and mail do not |
 | Clock | 0x1B write | optional setting, off by default; preserves the shift lamp |
 | Settings write | 0x48 (block 09, byte 7 = 1) | riding mode, power, KTRC, KQS; in all builds since 1.2.1 (debug only before), tried on a Z900 |
 | Shift lamp write | 0x1B (block 0x4A) | in all builds since 1.2.1 (debug only before), tried on a Z900 (2026-10-23), the dash clock stays as it was; range and modes taken from the meter's 0x1A answer |
@@ -831,7 +832,8 @@ Everything else in this document is protocol knowledge KawaNav does not use yet.
 - Turn frames work with no init sequence: connect, MTU, enable notifies, write the frame.
 - FLAG 1 (rerouting) and FLAG 2 (arrived): no visible effect. Rideology never sends 1; it sends 2 only on
   HERE `onDestinationReached` together with the last turn (normally 43 Destination).
-- Turn ids 44-55 (waypoints): nothing shown. Rideology never sends them.
+- Turn ids 44-55 (waypoints): nothing shown then, a pin with a star in the later [Dash test](#dash-test-2026-12-31).
+  Rideology never sends them.
 - => Useful set for a replacement app: turns 0-43, flags 0 (navigating) and 3 (clear).
 - Status icon frames (0x13): the dash redraws them about once a second; faster changes are not shown.
 - Pairing without Rideology (KawaNav's companion association + createBond) works.
@@ -970,6 +972,23 @@ switching them off to show. For the next ones: tap Mark the moment
 the thing is done, not before, and undo each thing with a mark of its own (high beam on, high beam
 off), at least 15 s apart. A byte that changes and changes back with them is the proof a single mark
 cannot give.
+
+### Dash test (2026-12-31)
+
+A Z900 2026 with the ignition on and the engine off, tried with the iPhone app's dash test. The rider watched the
+dash and filmed part of it. (observed, one session)
+
+- **An ACK of 0 does not mean the dash shows something**: the meter answered 0 to every frame below.
+- **Turn ids 42 to 255**: all show the same map pin with a star, with the distance under it. That includes Departure (42),
+  Destination (43) and the waypoints (44-55), for which an earlier test had seen nothing.
+- **Voice (1-3) and riding log (1, 2) in 0x13** show their icons. Phone battery was sent as 3, 9 and the phone's own
+  level; the rider reported no other icon.
+- **0x12**: no icon for any of the categories 0-11, call (1) and mail (6) included. Most were on for one to three seconds, the
+  call for 5.5 s. The frames are Rideology's, byte for byte.
+- **Texts**: neither the turn frame's `02 72` and `05 72` blocks nor the phone name showed.
+- **Buttons**: the rider pressed all of them one after the other. In 0x45/0x4A/0x4B only one rarely changing byte moved: 0x4A
+  byte 87 went `00` → `01` for 1.2 s and back. That is the **cruise mode** bit, so most likely the cruise control button. No
+  other button left a trace. Which button it was the rider has yet to confirm.
 
 ### Which exported values are still doubtful
 

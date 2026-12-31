@@ -28,6 +28,8 @@ struct BikeLive: Equatable {
     var leanDeg: Double?
     var waterC: Double?
     var intakeC: Double?
+    var cruiseReady: Bool?
+    var cruiseWorking: Bool?
 }
 
 /// What the dash test shows on the dash.
@@ -402,6 +404,11 @@ extension BikeSession: BikeLinkDelegate {
             l.gear = t.gear
             l.throttlePct = t.throttlePct
             l.leanDeg = t.leanDeg
+            l.cruiseReady = t.cruiseReady
+            l.cruiseWorking = t.cruiseWorking
+            if lab.on, l.cruiseReady != live.cruiseReady || l.cruiseWorking != live.cruiseWorking {
+                add("TEST cruise control: \(l.cruiseReady.map { $0 ? "on" : "off" } ?? "unknown")\(l.cruiseWorking == true ? ", holding the speed" : "")")
+            }
             if l != live { live = l }
             var p = peaks
             p.add(speedKmh: t.speedKmh, rpm: t.rpm, leanDeg: t.leanDeg)

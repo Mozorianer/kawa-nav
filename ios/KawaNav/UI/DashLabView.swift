@@ -36,6 +36,14 @@ struct DashLabView: View {
             }
             .disabled(!bike.lab.on)
             Section {
+                LabeledContent("Cruise control") {
+                    switch (bike.live.cruiseReady, bike.live.cruiseWorking) {
+                    case (nil, _): Text(verbatim: "–")
+                    case (_, true?): Text("Working")
+                    case (true?, _): Text("On")
+                    default: Text("Off")
+                    }
+                }
                 Toggle("Log everything the bike sends", isOn: $bike.lab.everything).disabled(!bike.lab.on)
                 Button("Show the log") { showLog = true }
                 ShareLink(item: LogExport(text: bike.logText), preview: SharePreview("KawaNav log")) {
@@ -44,7 +52,7 @@ struct DashLabView: View {
             } header: {
                 Text("Log")
             } footer: {
-                Text("To find out whether a button on the handlebar reaches the app: switch this on, press one button, write down which one, wait a few seconds, then the next. The chassis number is never logged.")
+                Text("Probably only the button of the cruise control reaches the app: its state is above and changes with it. For the others: log everything, press one button, note which one, wait a few seconds, then the next. The chassis number is never logged.")
             }
         }
         .navigationTitle("Dash test")
@@ -105,7 +113,7 @@ struct DashLabView: View {
         }
     }
 
-    /// Apple's names of the notice categories; the dash is only known to show calls and mail.
+    /// Apple's names of the notice categories; none of them showed on a Z900 2026.
     private static let kinds = ["Other", "Call", "Missed call", "Voicemail", "Social", "Schedule", "Email", "News",
                                 "Health", "Finance", "Location", "Entertainment"]
 
@@ -179,7 +187,7 @@ struct DashLabView: View {
         } header: {
             Text("Arrow")
         } footer: {
-            Text("56 to 255 are not known: one of them may be a symbol nobody has seen yet. Going through them shows each for three seconds, with its number as the distance, so a video of the dash is all you need.")
+            Text("On a Z900 2026, every symbol from 42 on is a pin with a star. Going through them shows each for three seconds, with its number as the distance, so a video of the dash is all you need.")
         }
     }
 
@@ -212,7 +220,7 @@ struct DashLabView: View {
         } header: {
             Text("Street name or song")
         } footer: {
-            Text("Kawasaki's own app sends no text but the phone's name, so the dash may ignore these. The turn frame has room for eight characters.")
+            Text("A Z900 2026 accepts these but shows no text. The turn frame has room for eight characters.")
         }
     }
 

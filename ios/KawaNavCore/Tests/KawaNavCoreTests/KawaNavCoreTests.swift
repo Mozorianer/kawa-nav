@@ -239,6 +239,20 @@ final class BikeFramesTests: XCTestCase {
         XCTAssertEqual(t.accelG ?? 0, 0.0, accuracy: 1e-9)
     }
 
+    /// Block 85: a Z900 2026 went 00, 01 for a second, 00 as a button was pressed.
+    func testCruiseControl() throws {
+        var v = blank(0x4A, 95)
+        XCTAssertNil(telemetry(nil, v)?.cruiseReady)
+        put(&v, 85, [0x02, 0x2A, 0x00])
+        XCTAssertEqual(telemetry(nil, v)?.cruiseReady, false)
+        put(&v, 87, [0x01])
+        XCTAssertEqual(telemetry(nil, v)?.cruiseReady, true)
+        XCTAssertEqual(telemetry(nil, v)?.cruiseWorking, false)
+        put(&v, 87, [0x03])
+        XCTAssertEqual(telemetry(nil, v)?.cruiseWorking, true)
+        XCTAssertNil(telemetry(nil, telemetryFrame())?.cruiseReady, "a shorter frame")
+    }
+
     func testTelemetryAbsentValues() {
         guard let t = telemetry(infoConfig(0x0F, 0xFF, 0xFF), telemetryFrame()) else { return XCTFail("no telemetry") }
         XCTAssertNil(t.speedKmh)

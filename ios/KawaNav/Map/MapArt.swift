@@ -96,18 +96,6 @@ enum MapArt {
             text.draw(at: at)
         }
     }
-
-    /// The speed ridden beside the rider on the CarPlay map: red when it is too much.
-    static func speed(_ kmh: Int, tooFast: Bool, dark: Bool, scale s: CGFloat) -> UIImage {
-        let font = UIFont.systemFont(ofSize: 26 * s, weight: .bold, width: .condensed), small = UIFont.systemFont(ofSize: 10 * s, weight: .semibold)
-        return make("speed \(kmh) \(tooFast) \(dark) \(s)", CGSize(width: 46 * s, height: 42 * s)) { r in
-            (tooFast ? UIColor(rgb: 0xC62828) : dark ? UIColor(rgb: 0x0E0F10) : .white).withAlphaComponent(0.92).setFill()
-            UIBezierPath(roundedRect: r, cornerRadius: 10 * s).fill()
-            let ink = tooFast || dark ? UIColor.white : UIColor(rgb: 0x171717)
-            centre(NSAttributedString(string: "\(kmh)", attributes: [.font: font, .foregroundColor: ink]), in: CGRect(x: 0, y: 0, width: 46 * s, height: 29 * s))
-            centre(NSAttributedString(string: "km/h", attributes: [.font: small, .foregroundColor: ink]), in: CGRect(x: 0, y: 27 * s, width: 46 * s, height: 12 * s))
-        }
-    }
 }
 
 /// How the kinds of places of the offline map look and are called.

@@ -13,7 +13,7 @@ same frames in both apps' tests.
 | Part | Where | State |
 |---|---|---|
 | Dash protocol: turn frame, status icons, read requests, connect sequence | `KawaNavCore` | ported, with the Android tests' frames |
-| Dash test (Settings → Dash test): symbols, arrows, texts and raw bytes by hand, with a log to share (`DashLab`, `LogFile`) | `KawaNavCore`, `KawaNav/UI` | new for iOS, not tried on a bike |
+| Dash test (Settings → Dash test): symbols, arrows, texts and raw bytes by hand, with a log to share (`DashLab`, `LogFile`) | `KawaNavCore`, `KawaNav/UI` | tried on a Z900 2026: arrows, voice and recording icons show, texts and notices do not |
 | Frame decoders: 0x03, 0x1A, 0x20, 0x40, 0x41, 0x45, 0x4A | `KawaNavCore` | ported; 0x4B, 0x1B, 0x1D, 0x1E, 0x47, 0x48 not yet |
 | Request queue (gap, timeout, three tries) | `KawaNavCore` | ported |
 | What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation, bends |
@@ -123,7 +123,7 @@ What KawaNav draws on the CarPlay map fits itself to the free part of the screen
 motorcycle displays) and can be made smaller or larger in the settings. The panels are CarPlay's own.
 
 By Apple's terms the CarPlay window shows a map and nothing else: no values of the bike, no media. The speed and its limit stand
-at the rider's place on the map, from the phone's GPS; whether Apple's review sees that as part of the map is not known yet. The
+at the lower edge of the map (`CarSpeedView`), from the phone's GPS; whether Apple's review sees that as part of the map is not known yet. The
 turns are handed over as `CPManeuver`, so that a car can show them in its instrument cluster too.
 
  To run on a phone without it, remove the `entitlements` block from

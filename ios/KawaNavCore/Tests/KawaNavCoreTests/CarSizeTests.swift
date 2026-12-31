@@ -6,6 +6,8 @@ final class CarSizeTests: XCTestCase {
     func testFitsBesideThePanelOfASmallScreen() {
         for size in CarSize.allCases {
             XCTAssertLessThanOrEqual(size.scale(width: 175, height: 240) * CarSize.clusterWidth, 175)
+            XCTAssertLessThanOrEqual(size.scale(width: 175, height: 240) * CarSize.badgeHeight, 200)
+            XCTAssertLessThanOrEqual(size.scale(width: 90, height: 240) * CarSize.clusterWidth, 90)
         }
         XCTAssertEqual(CarSize.medium.scale(width: 175, height: 240), 240.0 / 260, accuracy: 0.001)
     }
