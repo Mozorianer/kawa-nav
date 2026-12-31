@@ -34,7 +34,8 @@ same frames in both apps' tests.
 | Speed, its limit and the next one in time to ease off (`LimitAhead`), on the phone and on CarPlay | `KawaNavCore/Offline/RoadReport.swift` | rule tested, not ridden |
 | What waits on the road (`RoadReport`) and when it is said (`RoadAlerts`): bends, gravel, level crossings, bumps, cattle grids, fords, animals, falling rocks, speed limits, petrol stations and the bike's range | `KawaNavCore/Offline`, `KawaNav/Nav/NavEngine+Road.swift` | bends as on Android, the rest new for iOS, not ridden |
 | Just ride: all that without a destination | `KawaNav/Nav/NavEngine+Road.swift` | ported in part, not ridden |
-| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations | `KawaNav/CarPlay` | runs in the CarPlay simulator, not tried on a CarPlay display |
+| CarPlay: map, route, next maneuver, imported routes, recent places, search, petrol stations | `KawaNav/CarPlay` | runs on a CarPlay display |
+| CarPlay dashboard: the map beside music and calendar (`CarDashboardSceneDelegate`) | `KawaNav/CarPlay` | not tried on a CarPlay display |
 
 Not ported: charts of the rides, the diary (refuels, battery, maintenance), settings on the
 bike, call and mail icons, and seven of the nine languages. Speed cameras are left out on purpose: using such a warning while riding is forbidden in Germany

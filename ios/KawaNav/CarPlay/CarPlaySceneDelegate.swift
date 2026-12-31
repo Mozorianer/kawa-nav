@@ -7,8 +7,8 @@ import UIKit
 /// KawaNav on a CarPlay screen (a car's, or one of the CarPlay displays made for motorcycles): the
 /// map with the route, imported routes, the places ridden to before, a search, petrol stations and the
 /// next maneuver. The terms of Apple's entitlement: the window draws a map and nothing else, no
-/// instruments or other content anywhere on CarPlay (so none of the bike's values; the speed and its limit
-/// belong to the rider's place on the map and to the road), maneuvers go through
+/// instruments or other content anywhere on CarPlay (so none of the bike's values; the speed is the phone's and
+/// stands with its limit at the edge of the map), maneuvers go through
 /// `CPManeuver`, and no other CarPlay entitlement in the same app. It shows the
 /// same navigation as the phone and the dash: `NavEngine` is shared, this class only draws it.
 ///
@@ -70,16 +70,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if interface?.presentedTemplate != nil { interface?.dismissTemplate(animated: true, completion: nil) }
         mapTemplate.mapButtons = mapButtons()
         nav.watchPosition()
+        map?.open()
         // @Published tells before the value is set: read it on the next turn of the main queue
-        nav.fixes.receive(on: DispatchQueue.main).sink { [weak self] fix in
-            guard let self, self.nav.phase == .navigating || self.nav.phase == .free else { return }
-            self.map?.ride(self.nav.view(at: fix))
-        }.store(in: &subscriptions)
         nav.$phase.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.phaseChanged() }.store(in: &subscriptions)
-        nav.$route.map { $0?.polyline }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] line in
-            guard let self else { return }
-            self.map?.show(line, overview: self.nav.phase != .navigating)
-        }.store(in: &subscriptions)
         nav.$error.compactMap { $0 }.removeDuplicates().receive(on: DispatchQueue.main)
             .sink { [weak self] text in self?.alert(text) }.store(in: &subscriptions)
         bike.$snapshot.map { $0.lowFuel == true }.removeDuplicates().filter { $0 }.receive(on: DispatchQueue.main)
@@ -117,13 +110,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 shown = []
                 progressChanged()
             }
-            map?.followRider()
         case .free:
             session?.cancelTrip()
             session = nil
             trip = nil
             mapTemplate.hideTripPreviews()
-            map?.followRider()
         case .arrived:
             session?.finishTrip()
             session = nil
@@ -546,19 +537,36 @@ final class CarMapViewController: UIViewController {
 
     private static let edge: CGFloat = 6
 
-    /// In the lower corner away from CarPlay's panels; it steps aside while the map's buttons are there.
+    /// In the lower corner away from CarPlay's panels; it steps aside while the map's buttons are there. The dashboard has none.
     private func placeBadge() {
-        guard !badgePlaced, let window = view.window as? CPWindow else { return }
+        guard !badgePlaced, let window = view.window else { return }
         badgePlaced = true
-        let free = window.mapButtonSafeAreaLayoutGuide, safe = view.safeAreaLayoutGuide
+        let safe = view.safeAreaLayoutGuide, free = (window as? CPWindow)?.mapButtonSafeAreaLayoutGuide ?? safe
         NSLayoutConstraint.activate([
             badge.trailingAnchor.constraint(equalTo: free.trailingAnchor, constant: -CarMapViewController.edge),
             badge.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -CarMapViewController.edge),
         ])
     }
 
+    /// Shows the navigation from now on: until CarPlay is unlocked there is only the map.
+    func open() {
+        loadViewIfNeeded()
+        // @Published tells before the value is set: read it on the next turn of the main queue
+        nav.fixes.receive(on: DispatchQueue.main).sink { [weak self] fix in
+            guard let self, self.nav.phase == .navigating || self.nav.phase == .free else { return }
+            self.ride(self.nav.view(at: fix))
+        }.store(in: &subscriptions)
+        nav.$phase.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] phase in
+            if phase == .navigating || phase == .free { self?.followRider() }
+        }.store(in: &subscriptions)
+        nav.$route.map { $0?.polyline }.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] line in
+            guard let self else { return }
+            self.show(line, overview: self.nav.phase != .navigating)
+        }.store(in: &subscriptions)
+    }
+
     /// The next fix while riding.
-    func ride(_ v: (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double)) {
+    private func ride(_ v: (center: CLLocationCoordinate2D, metres: Double, heading: Double, pitch: Double)) {
         guard follows else { return }
         mapView.ride((v.center, v.metres * zoom, v.heading, v.pitch))
     }
