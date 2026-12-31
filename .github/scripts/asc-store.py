@@ -158,14 +158,19 @@ if version:
     for x in ask(f"appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50")["data"]:
         pictures(x, x["attributes"]["locale"])
     review = ask(f"appStoreVersions/{version['id']}/appStoreReviewDetail", quiet=True)
+    contact = ((review or {}).get("data") or {"attributes": {}})["attributes"]
+    there = contact.get("contactPhone") and contact.get("contactEmail")
+    print("Contact for Apple's review:", "there" if there else "MISSING")
     if not (review and review.get("data")):
         write("appStoreReviewDetails", "POST", {"type": "appStoreReviewDetails", "attributes": {"notes": settings["reviewNotes"], "demoAccountRequired": False},
               "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}})
-    elif review["data"]["attributes"].get("notes") != settings["reviewNotes"] and ours(review["data"]["attributes"].get("notes")):
+    elif contact.get("notes") == settings["reviewNotes"] or not ours(contact.get("notes")):
+        print("Notes for the review:", "up to date" if contact.get("notes") == settings["reviewNotes"] else "left as they are")
+    elif not there:
+        print("Notes for the review: an earlier text, Apple takes the new one once the contact is there")
+    else:
         write(f"appStoreReviewDetails/{review['data']['id']}", "PATCH", {"type": "appStoreReviewDetails", "id": review["data"]["id"],
               "attributes": {"notes": settings["reviewNotes"]}})
-    contact = ((review or {}).get("data") or {"attributes": {}})["attributes"]
-    print("Contact for Apple's review:", "there" if contact.get("contactPhone") and contact.get("contactEmail") else "MISSING")
     # just uploaded: Apple lists it after a moment and works on it for some minutes
     for _ in range(30 if os.environ.get("WAIT") == "yes" else 0):
         time.sleep(30)

@@ -170,7 +170,8 @@ To set it up, once, on a Mac with Xcode:
 `ios/store` holds the page: texts, pictures (`kawanav-N.jpg`), price, age rating and the purchase. The workflow
 "App Store texts" puts them into App Store Connect at each change and after each TestFlight build, and leaves alone
 what was written there by hand. It submits nothing. The pictures are made with `ios/scripts/store-pictures.js` from the
-screenshots in the folder `store/` of the branch `screenshots-ios`. By hand remain: the contact for the review, the
+screenshots in the folder `store/` of the branch `screenshots-ios`. By hand remain: the contact for the review with a video of the
+app and a motorcycle's dash (Apple asks for one, filmed, of apps for special hardware), the
 privacy questions, the rights to the content, the agreement for paid apps, and sending the version in.
 
 ### Distribution
