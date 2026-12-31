@@ -101,7 +101,12 @@ jobs:
             exit 0
           fi
           mv ./*.apk KawaNav-preview.apk
-          gh release delete android-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create android-preview KawaNav-preview.apk --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --prerelease --title "KawaNav for Android (preview)" \
-            --notes "Debug build of $GITHUB_SHA. It is signed with another key than the released app: uninstall that one first (export your rides before)."
+          # GitHub refuses one now and then, with the old one gone already: again until it is there
+          for try in 1 2 3 4 5; do
+            gh release delete android-preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+            gh release create android-preview KawaNav-preview.apk --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --prerelease --title "KawaNav for Android (preview)" \
+              --notes "Debug build of $GITHUB_SHA. It is signed with another key than the released app: uninstall that one first (export your rides before)." && exit 0
+            sleep $((try * 15))
+          done
+          exit 1
