@@ -30,6 +30,44 @@ struct BikeLive: Equatable {
     var intakeC: Double?
 }
 
+/// What the dash test shows on the dash.
+struct LabDash: Equatable {
+    static let lastTurn = 255
+    static let walkSeconds = 3
+
+    var on = false
+    /// Everything the bike sends goes to the log, not only the changes.
+    var everything = false
+    var notices: Set<Int> = []
+    /// nil: the phone's own.
+    var battery: Int?
+    var headset: Int?
+    var voice = 0
+    var recording = 0
+    var arrow = false
+    var turn = 1
+    var metres = 100
+    var unit = KawaProtocol.Unit.m
+    var flag = KawaProtocol.Flag.navigating
+    /// Goes through the symbols by itself; the distance then says which one it is.
+    var walking = false
+    var text: String?
+    var way = DashLab.TextWay.turnText
+    /// The test sent a text as the phone's name.
+    var named = false
+    /// Bytes typed by hand, sent once a second.
+    var repeated: [UInt8]?
+
+    var shownDistance: Int { walking ? turn : metres }
+    var turnName: String { KawaProtocol.turnNames.indices.contains(turn) ? KawaProtocol.turnNames[turn] : "unknown" }
+
+    var arrowFrame: [UInt8] {
+        let frame = KawaProtocol.naviFrame(flag: flag.rawValue, turn: turn, unit: unit.rawValue, distance: shownDistance)
+        guard let text, way != .phoneName else { return frame }
+        return DashLab.textFrame(text, way: way, turn: frame)
+    }
+}
+
 /// One connection to the bike: the connect sequence, the decoded values, and the frames that go to
 /// the dash every second (arrow) and every five (status icons). What `BridgeService` does on
 /// Android, without its recording and settings parts. Main thread only.
@@ -49,7 +87,18 @@ final class BikeSession: ObservableObject {
     @Published private(set) var onDash: DashArbiter.Output?
     /// The dash says it shows no turn-by-turn arrows.
     @Published private(set) var noTurnByTurn = false
+    /// The end of the log, for the screen; the file holds all of it.
     @Published private(set) var logLines: [String] = []
+    /// What the dash test shows on the dash instead of the navigation.
+    @Published var lab = LabDash() { didSet { if lab != oldValue { labChanged(oldValue) } } }
+    /// The last thing the dash test sent, and the dash's answer to it.
+    @Published private(set) var labSent: String?
+    @Published private(set) var labAnswer: String?
+
+    let logFile = LogFile(folder: URL.applicationSupportDirectory.appending(path: "Log"))
+    private var labType = -1
+    private var labHeard: [Int: [UInt8]] = [:]
+    private var labStep = 0
 
     private let link = BikeLink()
     private lazy var requests = BikeRequests(io: self)
@@ -68,6 +117,8 @@ final class BikeSession: ObservableObject {
             snapshot = saved
         }
         bikeName = link.bikeName
+        logLines = logFile.last(BikeSession.logShown)
+        add("KawaNav \(BikeSession.version) started, bike: \(bikeName == nil ? "none paired" : "paired")")
         UIDevice.current.isBatteryMonitoringEnabled = true
         link.delegate = self
         if BikeSession.demo { loadDemo() }
@@ -119,12 +170,113 @@ final class BikeSession: ObservableObject {
 
     func resetPeaks() { peaks = LivePeaks() }
 
+    // MARK: the log
+
+    private static let logShown = 300
+    static let version: String = {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] ?? "") (\(info?["CFBundleVersion"] ?? ""))"
+    }()
+
+    /// The whole log with what is needed to read it.
+    func logText() -> String {
+        let device = UIDevice.current
+        return "KawaNav \(BikeSession.version), iOS \(device.systemVersion), bike \(snapshot.model ?? "unknown")\n\n" + logFile.text()
+    }
+
+    func clearLog() {
+        logFile.clear()
+        logLines = []
+        add("Log cleared")
+    }
+
+    // MARK: the dash test
+
+    /// Standing, or no speed known.
+    var standing: Bool { (live.speedKmh ?? 0) < DashLab.standingKmh }
+
+    private func labTick(_ now: Date) {
+        if lab.walking {
+            labStep += 1
+            if labStep >= LabDash.walkSeconds {
+                labStep = 0
+                if lab.turn >= LabDash.lastTurn { lab.walking = false } else { lab.turn += 1 }
+            }
+        }
+        if now.timeIntervalSince(iconsAt) >= BikeSession.iconsEvery {
+            iconsAt = now
+            link.write(iconsFrame(now), label: "test icons", urgent: true)
+        }
+        if lab.arrow { link.write(lab.arrowFrame, label: "test arrow", urgent: true) }
+        if let raw = lab.repeated { link.write(raw, label: "test bytes", urgent: true) }
+    }
+
+    private func labChanged(_ old: LabDash) {
+        if lab.on != old.on {
+            add(lab.on ? "TEST started" : "TEST ended")
+            labHeard.removeAll()
+            labSent = nil
+            labAnswer = nil
+            iconsAt = .distantPast
+            cleared = false
+            if !lab.on {
+                // the dash gets back what it had: no notices, no test name
+                for c in old.notices.sorted() { labSend(DashLab.noticeFrame(category: c, on: false), "notice \(c) off") }
+                if old.named { labSend(KawaProtocol.phoneNameFrame(UIDevice.current.model), "phone name back") }
+                return
+            }
+        }
+        guard lab.on else { return }
+        for c in lab.notices.symmetricDifference(old.notices).sorted() {
+            let on = lab.notices.contains(c)
+            labSend(DashLab.noticeFrame(category: c, on: on), "notice \(c) \(on ? "on" : "off")")
+        }
+        if lab.battery != old.battery || lab.voice != old.voice || lab.headset != old.headset || lab.recording != old.recording {
+            iconsAt = Date()
+            labSend(iconsFrame(Date()), "icons battery \(lab.battery.map(String.init) ?? "real") voice \(lab.voice) headset \(lab.headset.map(String.init) ?? "real") recording \(lab.recording)")
+        }
+        if lab.arrow, !old.arrow || lab.arrowFrame != old.arrowFrame {
+            if lab.walking != old.walking { labStep = 0 }
+            labSend(lab.arrowFrame, "arrow \(lab.turn) \(lab.turnName) distance \(lab.shownDistance)" + (lab.text.map { " text \"\($0)\"" } ?? ""))
+        } else if old.arrow, !lab.arrow {
+            labSend(KawaProtocol.clearFrame(), "arrow off")
+        }
+    }
+
+    /// Sends one frame of the dash test and writes it down with the dash's answer.
+    func labSend(_ frame: [UInt8], _ what: String) {
+        labType = Int(frame.first ?? 0)
+        labSent = what
+        labAnswer = nil
+        // a newer urgent frame takes the place of a waiting one of its type: not for notices, sent several at once
+        let sent = link.write(frame, label: "test", urgent: labType == 0x13 || labType == 0x14)
+        add("TEST \(what)\(sent ? "" : " (not connected, not sent)"): \(KawaProtocol.hex(frame))")
+    }
+
+    /// What the rider sees on the dash, next to what was sent last.
+    func labNote(_ note: String) { add("TEST SEEN after [\(labSent ?? "nothing")]: \(note)") }
+
+    private func labReceived(_ frame: [UInt8]) {
+        guard DashLab.mayLog(frame), let type = frame.first.map(Int.init) else { return }
+        if let answer = DashLab.answer(frame), answer.type == labType, labAnswer == nil {
+            labAnswer = answer.result == 0 ? "0" : String(answer.result)
+            add("TEST answer to \(String(format: "%02X", answer.type)): \(answer.result)")
+        }
+        if DashLab.isStream(type), !lab.everything { return }
+        let key = type == BikeFrames.ack ? 0x100 + (DashLab.answer(frame)?.type ?? 0) : type
+        if !lab.everything, labHeard[key] == frame { return }
+        labHeard[key] = frame
+        add("RX \(KawaProtocol.hex(frame))")
+    }
+
     // MARK: the dash, once a second
 
     /// Sends what the dash should show this second, and the status icons when they are due.
     func tick(_ output: DashArbiter.Output?) {
         guard !BikeSession.demo, link.isReady else { return }
         let now = Date()
+        if lab.on, !standing { lab = LabDash() } // riding: the dash belongs to the navigation again
+        if lab.on { return labTick(now) }
         if now.timeIntervalSince(iconsAt) >= BikeSession.iconsEvery,
            BikeFrames.GeneralCaps.allowed(decoder.caps, supported: { $0.statusIcons }) {
             iconsAt = now
@@ -152,7 +304,12 @@ final class BikeSession: ObservableObject {
         let charging = device.batteryState == .charging || device.batteryState == .full
         let level = battery.percent.map { KawaProtocol.batteryLevel(percent: Double($0), charging: charging) }
             ?? KawaProtocol.batteryNone
-        return KawaProtocol.meterIndicationFrame(battery: level, headset: BikeSession.headsetConnected() ? 1 : 0)
+        let headset = BikeSession.headsetConnected() ? 1 : 0
+        if lab.on {
+            return KawaProtocol.meterIndicationFrame(battery: lab.battery ?? level, voice: lab.voice,
+                                                     headset: lab.headset ?? headset, ridingLog: lab.recording)
+        }
+        return KawaProtocol.meterIndicationFrame(battery: level, headset: headset)
     }
 
     /// A helmet intercom or headset is the audio output.
@@ -169,8 +326,8 @@ final class BikeSession: ObservableObject {
     }
 
     private func add(_ line: String) {
-        logLines.append(line)
-        if logLines.count > 300 { logLines.removeFirst(logLines.count - 300) }
+        logLines.append(logFile.add(line))
+        if logLines.count > BikeSession.logShown { logLines.removeFirst(logLines.count - BikeSession.logShown) }
     }
 }
 
@@ -195,6 +352,7 @@ extension BikeSession: BikeLinkDelegate {
         } else {
             live = BikeLive()
             onDash = nil
+            lab = LabDash()
         }
     }
 
@@ -208,6 +366,7 @@ extension BikeSession: BikeLinkDelegate {
 
     func link(_ link: BikeLink, received frame: [UInt8]) {
         requests.onFrame(frame)
+        if lab.on { labReceived(frame) }
         guard let decoded = decoder.decode(frame) else { return }
         switch decoded {
         case .modelInfo(let m):

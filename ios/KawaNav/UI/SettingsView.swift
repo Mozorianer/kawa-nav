@@ -130,6 +130,7 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    NavigationLink("Dash test") { DashLabView() }
                     Button("Show the log") { showLog = true }.id("end")
                 } footer: {
                     Text("Independent project, not affiliated with or endorsed by Kawasaki or Apple. A riding aid, not a safety system: directions can be late, missing or wrong. Ride by what you see on the road.")
@@ -147,29 +148,6 @@ struct SettingsView: View {
             .sheet(isPresented: $showLog) { LogSheet() }
             .sheet(isPresented: $homing) { HomeSheet(nav: nav) }
             .task { await carPlay.refresh() }
-        }
-    }
-}
-
-/// The link's log: what was sent and what came back. English, like the Android app's.
-private struct LogSheet: View {
-    @EnvironmentObject private var bike: BikeSession
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                Text(verbatim: bike.logLines.joined(separator: "\n"))
-                    .font(.system(.caption, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-                    .padding(12)
-            }
-            .navigationTitle("Log")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
         }
     }
 }

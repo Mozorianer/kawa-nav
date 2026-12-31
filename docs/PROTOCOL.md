@@ -665,6 +665,10 @@ connecting. 35 bytes, zero-filled, UTF-8 in 8-byte parts:
 0B 20 00 FF FF | 05 01 name[0..7] | 05 02 name[8..15] | 05 03 name[16..23]
 ```
 
+**Untried ways for a text** (the iPhone app's Settings → Dash test sends them): the phone name frame while
+connected, and an eight-byte block `02 72` or `05 72` in the last ten bytes of the turn frame, which Rideology
+leaves `FF`. That the dash shows any of them is a guess, as is a symbol behind the turn ids 56 to 254.
+
 ## 0x03 – model info / VIN
 
 35 bytes with ASCII blocks `02 71 <8>`, `02 72 <8>`, `02 73 <1…>`; the VIN is the concatenation

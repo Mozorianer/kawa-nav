@@ -5,14 +5,15 @@ Android app ([docs/PROTOCOL.md](../docs/PROTOCOL.md)); the bytes on the wire are
 same frames in both apps' tests.
 
 > **State:** builds with Xcode and runs in the simulator (the [iOS workflow](../.github/workflows/ios.yml)
-> checks both, and the core's tests, on every push to `main`). Not tried on a bike yet: the Bluetooth
-> link and the arrows on the dash are untested.
+> checks both, and the core's tests, on every push to `main`). On a Z900 (2026) the dash showed the
+> iPhone's arrow, distance and phone battery at a standstill (2026-12-30); a whole ride is still untested.
 
 ## What is there
 
 | Part | Where | State |
 |---|---|---|
 | Dash protocol: turn frame, status icons, read requests, connect sequence | `KawaNavCore` | ported, with the Android tests' frames |
+| Dash test (Settings → Dash test): symbols, arrows, texts and raw bytes by hand, with a log to share (`DashLab`, `LogFile`) | `KawaNavCore`, `KawaNav/UI` | new for iOS, not tried on a bike |
 | Frame decoders: 0x03, 0x1A, 0x20, 0x40, 0x41, 0x45, 0x4A | `KawaNavCore` | ported; 0x4B, 0x1B, 0x1D, 0x1E, 0x47, 0x48 not yet |
 | Request queue (gap, timeout, three tries) | `KawaNavCore` | ported |
 | What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation, bends |

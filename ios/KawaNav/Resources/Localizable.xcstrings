@@ -81,6 +81,16 @@
         }
       }
     },
+    "%lld bars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Balken"
+          }
+        }
+      }
+    },
     "%lld hairpins": {
       "localizations": {
         "de": {
@@ -251,6 +261,16 @@
         }
       }
     },
+    "56 to 255 are not known: one of them may be a symbol nobody has seen yet. Going through them shows each for three seconds, with its number as the distance, so a video of the dash is all you need.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "56 bis 255 sind unbekannt: Darunter kann ein Symbol sein, das noch niemand gesehen hat. Beim Durchgehen erscheint jedes drei Sekunden lang, mit seiner Nummer als Entfernung. Ein Video vom Display reicht also."
+          }
+        }
+      }
+    },
     "A bend you come at too fast is always announced, unless bends are off. Hazards are gravel, level crossings, bumps, cattle grids, fords, wild animals and falling rocks, as far as OpenStreetMap knows them; they need an offline map. Speed cameras are not shown: German law forbids it while riding.": {
       "localizations": {
         "de": {
@@ -297,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ungefähr so viel länger als der schnellste Weg, für schönere Straßen."
+          }
+        }
+      }
+    },
+    "Accepted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angenommen"
           }
         }
       }
@@ -447,6 +477,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ankunft"
+          }
+        }
+      }
+    },
+    "Arrived": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angekommen"
+          }
+        }
+      }
+    },
+    "Arrow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfeil"
+          }
+        }
+      }
+    },
+    "As it is": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie es ist"
           }
         }
       }
@@ -641,12 +701,42 @@
         }
       }
     },
+    "Blinking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinkt"
+          }
+        }
+      }
+    },
+    "Bytes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bytes"
+          }
+        }
+      }
+    },
     "Café": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Café"
+          }
+        }
+      }
+    },
+    "Call": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anruf"
           }
         }
       }
@@ -707,6 +797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route bearbeiten"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt"
           }
         }
       }
@@ -831,6 +931,16 @@
         }
       }
     },
+    "Dash test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display-Test"
+          }
+        }
+      }
+    },
     "Delete map": {
       "localizations": {
         "de": {
@@ -857,6 +967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route löschen"
+          }
+        }
+      }
+    },
+    "Delete the log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll löschen"
+          }
+        }
+      }
+    },
+    "Delete the log?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll löschen?"
           }
         }
       }
@@ -1121,6 +1251,16 @@
         }
       }
     },
+    "Go through all symbols": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Symbole durchgehen"
+          }
+        }
+      }
+    },
     "GPX file": {
       "localizations": {
         "de": {
@@ -1221,6 +1361,26 @@
         }
       }
     },
+    "Headset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headset"
+          }
+        }
+      }
+    },
+    "Hexadecimal. Allowed is what only shows something (0B, 12, 13, 14) and the questions the app asks anyway. Pairing and riding settings are locked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hexadezimal. Erlaubt ist, was nur etwas anzeigt (0B, 12, 13, 14), und die Abfragen, die die App ohnehin stellt. Kopplung und Fahreinstellungen sind gesperrt."
+          }
+        }
+      }
+    },
     "Hold a stop and drag it to change the order.": {
       "localizations": {
         "de": {
@@ -1257,6 +1417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hotel"
+          }
+        }
+      }
+    },
+    "I see it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich sehe es"
           }
         }
       }
@@ -1381,6 +1551,16 @@
         }
       }
     },
+    "KawaNav log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KawaNav-Protokoll"
+          }
+        }
+      }
+    },
     "KawaNav needs a dash that shows Rideology's turn-by-turn navigation.": {
       "localizations": {
         "de": {
@@ -1407,6 +1587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "KawaNavs eigene Karte: kurvige Straßen in Grün, unbefestigte gestrichelt. Sie wird auf dem Handy gezeichnet, wo du eine Offline-Karte hast; den Rest zeigt die von Apple, wenn du sie unten erlaubst."
+          }
+        }
+      }
+    },
+    "Kawasaki's own app sends no text but the phone's name, so the dash may ignore these. The turn frame has room for eight characters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kawasakis eigene App sendet außer dem Handynamen keinen Text. Das Display ignoriert die anderen Wege also vielleicht. In die Abbiegedaten passen acht Zeichen."
           }
         }
       }
@@ -1557,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bahnübergang"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hört zu"
           }
         }
       }
@@ -1721,12 +1921,52 @@
         }
       }
     },
+    "Locked: 0A deletes every phone the bike knows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: 0A löscht alle Handys, die das Motorrad kennt."
+          }
+        }
+      }
+    },
+    "Locked: nobody knows what this one does to the bike.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: Niemand weiß, was das am Motorrad bewirkt."
+          }
+        }
+      }
+    },
+    "Locked: that would change the bike's settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: Das würde Einstellungen am Motorrad ändern."
+          }
+        }
+      }
+    },
     "Log": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Protokoll"
+          }
+        }
+      }
+    },
+    "Log everything the bike sends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles protokollieren, was das Motorrad sendet"
           }
         }
       }
@@ -1757,6 +1997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Abbiegungen werden ermittelt. Du kannst schon losfahren."
+          }
+        }
+      }
+    },
+    "Low": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwach"
           }
         }
       }
@@ -1797,6 +2047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einfädeln: %@"
+          }
+        }
+      }
+    },
+    "Message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht"
           }
         }
       }
@@ -1851,6 +2111,16 @@
         }
       }
     },
+    "Navigating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation läuft"
+          }
+        }
+      }
+    },
     "NE": {
       "localizations": {
         "de": {
@@ -1861,12 +2131,52 @@
         }
       }
     },
+    "New route": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Route"
+          }
+        }
+      }
+    },
+    "No answer yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Antwort"
+          }
+        }
+      }
+    },
     "Normal": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Normal"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notieren"
+          }
+        }
+      }
+    },
+    "Nothing to see": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zu sehen"
           }
         }
       }
@@ -2231,6 +2541,16 @@
         }
       }
     },
+    "On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An"
+          }
+        }
+      }
+    },
     "On the dash now": {
       "localizations": {
         "de": {
@@ -2351,6 +2671,16 @@
         }
       }
     },
+    "Paused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert"
+          }
+        }
+      }
+    },
     "Peak": {
       "localizations": {
         "de": {
@@ -2397,6 +2727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apotheke"
+          }
+        }
+      }
+    },
+    "Phone battery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handyakku"
+          }
+        }
+      }
+    },
+    "Phone name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handyname"
           }
         }
       }
@@ -2541,6 +2891,16 @@
         }
       }
     },
+    "Raw bytes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohdaten"
+          }
+        }
+      }
+    },
     "Read %@": {
       "localizations": {
         "de": {
@@ -2591,6 +2951,16 @@
         }
       }
     },
+    "Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufzeichnung"
+          }
+        }
+      }
+    },
     "Recording your ride": {
       "localizations": {
         "de": {
@@ -2607,6 +2977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatik an"
+          }
+        }
+      }
+    },
+    "Refused (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgelehnt (%@)"
           }
         }
       }
@@ -2807,6 +3187,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "SO"
+          }
+        }
+      }
+    },
+    "Send every second": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Sekunde senden"
+          }
+        }
+      }
+    },
+    "Send it as": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden als"
+          }
+        }
+      }
+    },
+    "Send the bytes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bytes senden"
+          }
+        }
+      }
+    },
+    "Send the text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text senden"
+          }
+        }
+      }
+    },
+    "Share the log": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protokoll teilen"
+          }
+        }
+      }
+    },
+    "Show an arrow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfeil anzeigen"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Stop sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden beenden"
+          }
+        }
+      }
+    },
+    "Street name or song": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßenname oder Lied"
           }
         }
       }
@@ -3391,6 +3861,16 @@
         }
       }
     },
+    "Switch the ignition on and stand still: the bike has to be connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte die Zündung ein und bleib stehen: Das Motorrad muss verbunden sein."
+          }
+        }
+      }
+    },
     "Switch the ignition on. If Rideology is installed, close it first: the bike talks to one app at a time.": {
       "localizations": {
         "de": {
@@ -3401,12 +3881,42 @@
         }
       }
     },
+    "Symbol %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol %lld"
+          }
+        }
+      }
+    },
+    "Symbols": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole"
+          }
+        }
+      }
+    },
     "Take out": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Take over the last arrow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzten Pfeil übernehmen"
           }
         }
       }
@@ -3491,6 +4001,16 @@
         }
       }
     },
+    "Take the text away": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text entfernen"
+          }
+        }
+      }
+    },
     "Take this point": {
       "localizations": {
         "de": {
@@ -3521,12 +4041,42 @@
         }
       }
     },
+    "Test mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testmodus"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        }
+      }
+    },
     "Thank you! That helps KawaNav along.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Danke! Das hilft KawaNav weiter."
+          }
+        }
+      }
+    },
+    "That is not hexadecimal: two digits for each byte.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist nicht hexadezimal: zwei Stellen je Byte."
           }
         }
       }
@@ -3547,6 +4097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die beste Stimme auf diesem iPhone"
+          }
+        }
+      }
+    },
+    "The dash then shows what you pick here instead of the navigation. Test at a standstill: it ends by itself as soon as you ride.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Display zeigt dann, was du hier auswählst, statt der Navigation. Teste im Stand: Sobald du fährst, endet der Test von selbst."
           }
         }
       }
@@ -3731,6 +4291,16 @@
         }
       }
     },
+    "To find out whether a button on the handlebar reaches the app: switch this on, press one button, write down which one, wait a few seconds, then the next. The chassis number is never logged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So findest du heraus, ob eine Lenkertaste in der App ankommt: einschalten, eine Taste drücken, notieren welche, ein paar Sekunden warten, dann die nächste. Die Fahrgestellnummer wird nie protokolliert."
+          }
+        }
+      }
+    },
     "Toilets": {
       "localizations": {
         "de": {
@@ -3747,6 +4317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zu groß für das Handy"
+          }
+        }
+      }
+    },
+    "Too long: 45 bytes at most.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu lang: höchstens 45 Bytes."
           }
         }
       }
@@ -3831,6 +4411,26 @@
         }
       }
     },
+    "Turn frame, data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbiegedaten, Datenfeld"
+          }
+        }
+      }
+    },
+    "Turn frame, text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbiegedaten, Textfeld"
+          }
+        }
+      }
+    },
     "Turn left": {
       "localizations": {
         "de": {
@@ -3901,6 +4501,16 @@
         }
       }
     },
+    "Unit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheit"
+          }
+        }
+      }
+    },
     "Unlock": {
       "localizations": {
         "de": {
@@ -3951,6 +4561,16 @@
         }
       }
     },
+    "Untried notices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unerprobte Hinweise"
+          }
+        }
+      }
+    },
     "Up to %lld places the trip has to lead through.": {
       "localizations": {
         "de": {
@@ -3987,6 +4607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stimme"
+          }
+        }
+      }
+    },
+    "Voice control": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachsteuerung"
           }
         }
       }
@@ -4077,6 +4707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Westen"
+          }
+        }
+      }
+    },
+    "What does the dash show?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was zeigt das Display?"
           }
         }
       }
@@ -4177,6 +4817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steckt das iPhone in der Tasche, bekommt KawaNav die Position nur, wenn der Standortzugriff auf „Immer“ steht. Sie wird für deine Fahrten verwendet und bleibt auf dem iPhone."
+          }
+        }
+      }
+    },
+    "Working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitet"
           }
         }
       }
