@@ -38,7 +38,7 @@ def token():
 def ask(path, method="GET", data=None, included=None, quiet=False):
     """The answer; None when Apple refuses, after saying why."""
     request = urllib.request.Request("https://api.appstoreconnect.apple.com/" + (path if path.startswith("v2/") else "v1/" + path), method=method,
-                                     data=None if data is None else json.dumps({"data": data, **({"included": included} if included else {})}).encode(),
+                                     data=None if data is None and method != "PATCH" else json.dumps({"data": data, **({"included": included} if included else {})}).encode(),
                                      headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:

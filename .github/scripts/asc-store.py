@@ -146,6 +146,9 @@ if version is None and not versions:
     version = write("appStoreVersions", "POST", {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": settings["version"]},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": app["id"]}}}})["data"]
 if version:
+    if version["attributes"].get("versionString") != settings["version"]:
+        # a build of the old number would hold the version to it
+        write(f"appStoreVersions/{version['id']}/relationships/build", "PATCH", None)
     # released by hand only
     write(f"appStoreVersions/{version['id']}", "PATCH", {"type": "appStoreVersions", "id": version["id"],
           "attributes": {"versionString": settings["version"], "releaseType": "MANUAL", "copyright": settings["copyright"]}})
@@ -158,7 +161,7 @@ if version:
     if not (review and review.get("data")):
         write("appStoreReviewDetails", "POST", {"type": "appStoreReviewDetails", "attributes": {"notes": settings["reviewNotes"], "demoAccountRequired": False},
               "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}}}})
-    elif not review["data"]["attributes"].get("notes"):
+    elif review["data"]["attributes"].get("notes") != settings["reviewNotes"] and ours(review["data"]["attributes"].get("notes")):
         write(f"appStoreReviewDetails/{review['data']['id']}", "PATCH", {"type": "appStoreReviewDetails", "id": review["data"]["id"],
               "attributes": {"notes": settings["reviewNotes"]}})
     contact = ((review or {}).get("data") or {"attributes": {}})["attributes"]

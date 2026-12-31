@@ -24,12 +24,22 @@ final class CarPlayPass: ObservableObject, @unchecked Sendable {
     /// `-demoPrice` stands in for the App Store in the screenshots.
     var price: String { product?.displayPrice ?? (BikeSession.demo ? UserDefaults.standard.string(forKey: "demoPrice") : nil) ?? "…" }
 
+    /// Not from the App Store but from TestFlight, Xcode or signed by oneself: the dash test is for these.
+    @Published private(set) var testBuild = BikeSession.demo
+
     static let supportId = (Bundle.main.bundleIdentifier ?? "") + ".support"
     var supportPrice: String? { support?.displayPrice ?? (BikeSession.demo ? UserDefaults.standard.string(forKey: "demoSupportPrice") : nil) }
 
     var locked: Bool { onSale && !owned }
 
     init() {
+        Task { @MainActor [weak self] in
+            if case .verified(let app)? = try? await AppTransaction.shared, app.environment == .production {
+                self?.testBuild = false
+            } else {
+                self?.testBuild = true
+            }
+        }
         Task { @MainActor [weak self] in
             await self?.refresh()
             // bought on another device, approved by a parent, refunded

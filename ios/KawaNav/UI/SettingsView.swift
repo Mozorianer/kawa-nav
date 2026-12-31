@@ -130,7 +130,7 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    NavigationLink("Dash test") { DashLabView() }
+                    if carPlay.testBuild { NavigationLink("Dash test") { DashLabView() } }
                     Button("Show the log") { showLog = true }.id("end")
                 } footer: {
                     Text("Independent project, not affiliated with or endorsed by Kawasaki or Apple. A riding aid, not a safety system: directions can be late, missing or wrong. Ride by what you see on the road.")

@@ -992,8 +992,10 @@ dash and filmed part of it. (observed, one session)
   "™ Song": its UTF-8 bytes `E2 99 AA` are `â™ª` in Windows-1252. So the dash most likely draws one character for each byte in
   that character set and does not read UTF-8; a letter like `Ä` has not been tried.
 - **Buttons**: the rider pressed all of them one after the other. In 0x45/0x4A/0x4B only one rarely changing byte moved: 0x4A
-  byte 87 went `00` → `01` for 1.2 s and back. That is the **cruise mode** bit, so most likely the cruise control button. No
-  other button left a trace. Which button it was the rider has yet to confirm.
+  byte 87 went `00` → `01` for 1.2 s and back. That is the **cruise mode** bit, and a
+  second test confirmed it: each press of the cruise control's button, ignition on and standing, switches it on or off
+  and the app follows within a second. The cruise control's up and down keys, pressed in the same test, and all other
+  buttons left no trace in these frames, and bit 1 (working) stayed `0`; neither has been tried while riding.
 
 ### Which exported values are still doubtful
 
@@ -1010,7 +1012,7 @@ cell on a bike that does not send it.
 | `imu_ay_psip1` | which sign is nose up | it is the pitch rate (0x4B section: Bosch's layout, and in bends it carries the turn × sin(lean)); the sign needs a test at the bike |
 | `imu_ax_g`, `imu_ay_g`, `imu_az_g` | the IMU's mounting angle | 45°, measured at a standstill on one bike and confirmed on the 2026-10-17 rides; a model that mounts its IMU differently needs its own angle, which the same check reveals |
 | `wheel_speed_setting` | what the number says | Rideology's own column name points at a wheel circumference, not a speed; `0` in every second of all five rides |
-| `cruise_on`, `cruise_mode` | what the mode values mean | present but always `0` on this bike, all five rides |
+| `cruise_on`, `cruise_mode` | what the mode values mean | always `0` in all five rides; on a Z900 2026 `cruise_mode` follows the button (see the dash test above), `cruise_on` has not been seen set |
 | `abs`, `abs_target`, `abs_ind` | what a value other than "ready" says | `abs` read `2` in 8 isolated seconds of 2026-10-17, not all under braking, with ordinary wheel slip; `abs_ind` `1` only in the ABS self-test at the start of a ride (0x4A section); `abs_target` always `0` |
 | `wheelie_flag` | the values other than the `0` it read all ride (the 2-bit field's `3` is the all-ones byte, i.e. no value) | only `0` seen, all five rides |
 

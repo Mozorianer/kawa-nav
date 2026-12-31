@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "1.0.0",
   "primaryCategory": "NAVIGATION",
   "secondaryCategory": "TRAVEL",
   "supportUrl": "https://github.com/Mozorianer/kawa-nav",
@@ -44,12 +44,12 @@
       }
     }
   ],
-  "replace": [
-    "description"
-  ],
   "earlier": [
     "248fa83e55e6615072539d9d5981eac3dc92dcb3bfe8dd66ea6cfe56e6bd7041",
-    "ec256ef213aee32e1b2ea3a26a73e2f472ab0b007e80a894769d90a726707d1c"
+    "ec256ef213aee32e1b2ea3a26a73e2f472ab0b007e80a894769d90a726707d1c",
+    "ae8bb88684e0cd0d1261dd17f6ddd97d05f6f9e02e9936821305960388f24ad2",
+    "bd05ad3f0ec1bad23a0807416c4a8641df9a0cc2cd650fae5e74b623d043ffba",
+    "f8c2ad1022919c9aa94a6d6acd0280bec1194aedcec89a3aadaf3dd3abab9343"
   ],
   "copyright": "2026 Darthbob, jackyes and contributors",
   "territory": "DEU",
@@ -82,5 +82,5 @@
     "violenceRealisticProlongedGraphicOrSadistic": "NONE",
     "violenceRealistic": "NONE"
   },
-  "reviewNotes": "KawaNav needs no account and no motorcycle: planning, round trips, GPX import, navigation, offline maps and ride recording all work on the iPhone alone.\n\nTo try it: open Navigation, tap Round trip, choose a length and plan it, then tap Start. Apple Maps is asked only after agreeing to it in the app.\n\nCarPlay (navigation entitlement granted): the map, the route and the next turns. It is a one-time in-app purchase, bought on the iPhone under Settings > CarPlay. Without it the CarPlay screen shows the map and says where to unlock it.\n\nBluetooth: compatible Kawasaki motorcycles show the next turn on their own dash and send values such as fuel level. Without one, the Bike tab stays empty.\n\nBackground location is used while navigating and while recording a ride, background Bluetooth to reach the paired motorcycle, background audio for spoken directions.\n\nIndependent project, not affiliated with Kawasaki."
+  "reviewNotes": "KawaNav needs no account and no motorcycle: planning, round trips, GPX import, navigation, offline maps and ride recording all work on the iPhone alone.\n\nTo try it: open Navigation, tap Round trip, choose a length and plan it, then tap Start. Apple Maps is asked only after agreeing to it in the app.\n\nCarPlay (navigation entitlement granted): the map, the route and the next turns. The rider's speed and the speed limit stand at the edge of the map. The CarPlay Dashboard shows the same map. It is a one-time in-app purchase, bought on the iPhone under Settings > CarPlay. Without it the CarPlay screen shows the map and says where to unlock it.\n\nBluetooth: compatible Kawasaki motorcycles show the next turn on their own dash and send values such as fuel level. Without one, the Bike tab stays empty. The Dash test (Settings, near the end) sends test symbols to such a dash; it is a tool for our testers, there in TestFlight and review builds and hidden in the App Store.\n\nBackground location is used while navigating and while recording a ride, background Bluetooth to reach the paired motorcycle, background audio for spoken directions.\n\nIndependent project, not affiliated with Kawasaki."
 }

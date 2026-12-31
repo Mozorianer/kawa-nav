@@ -13,7 +13,7 @@ same frames in both apps' tests.
 | Part | Where | State |
 |---|---|---|
 | Dash protocol: turn frame, status icons, read requests, connect sequence | `KawaNavCore` | ported, with the Android tests' frames |
-| Dash test (Settings → Dash test): symbols, arrows, texts and raw bytes by hand, with a log to share (`DashLab`, `LogFile`) | `KawaNavCore`, `KawaNav/UI` | tried on a Z900 2026: arrows, voice and recording icons show, texts and notices do not |
+| Dash test (Settings → Dash test; hidden in the App Store's copy): symbols, arrows, texts and raw bytes by hand, with a log to share (`DashLab`, `LogFile`) | `KawaNavCore`, `KawaNav/UI` | tried on a Z900 2026: arrows, voice and recording icons show, texts and notices do not |
 | Frame decoders: 0x03, 0x1A, 0x20, 0x40, 0x41, 0x45, 0x4A | `KawaNavCore` | ported; 0x4B, 0x1B, 0x1D, 0x1E, 0x47, 0x48 not yet |
 | Request queue (gap, timeout, three tries) | `KawaNavCore` | ported |
 | What the dash shows (`DashArbiter`) | `KawaNavCore` | navigation, bends |
